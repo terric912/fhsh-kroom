@@ -1,0 +1,95 @@
+body { 
+	padding-top: 70px; 
+	padding-bottom: 75px; 
+}
+dt {
+	margin-top:20px;
+}
+dd {
+	padding-left:20px;
+}
+.navbar-default .navbar-nav>li>a:hover {
+	background-color:beige;
+}
+.navbar-nav>li>a {
+	padding-left:7px;
+	padding-right:7px;
+	min-width:50px;
+	text-align:center;
+}
+.loginIcon {
+	border-radius:30px;
+}
+div.collapsed>a {
+	text-decoration:none;
+}
+div.myForm {
+	width:40%;
+	min-width:240px;
+	margin:auto;
+	text-align:center;
+}
+div.footer {
+	line-height: 30px;
+	color: white;
+	text-align: right;
+	padding-top: 5px;
+	padding-right: 20px;
+	left: 0;	
+	bottom: 0;
+	width: 100%;
+	min-height: 70px;
+	position: fixed;
+	background-color: #808080;
+	background-image: url("../img/footer_bg.png");
+	background-repeat: no-repeat;
+	cursor:default;
+}
+@media only screen and (max-width: 750px) {
+	div.footer {display: none;}
+}
+@media only screen and (max-width: 480px) {
+	.tabtext {display:none;}
+}
+@media only screen and (max-width: 240px) {
+	body {
+		width:240px;
+	}
+}
+.isseat {
+	background-color: lightcyan;
+	border: 1pt solid lightgray;
+	height: 30px;
+	width: 60px;
+	min-width: 60px;
+}
+.noseat {
+	background-color:transparent;
+	border-style: none;
+	height: 30px;
+	width: 10px;
+	min-width: 5px;
+	max-width: 30px;
+}
+.isseat.can 	{ background-color: lightgreen; }
+.isseat.full	{ background-color: lightpink; }
+.reserved	{ background-color: wheat; }
+.reserved.r301 { background-color:hsl(0,100%,75%); }
+.reserved.r302 { background-color:hsl(19,100%,75%); }
+.reserved.r303 { background-color:hsl(38,100%,75%); }
+.reserved.r304 { background-color:hsl(57,100%,75%); }
+.reserved.r305 { background-color:hsl(76,100%,75%); }
+.reserved.r306 { background-color:hsl(95,100%,75%); }
+.reserved.r307 { background-color:hsl(114,100%,75%); }
+.reserved.r308 { background-color:hsl(133,100%,75%); }
+.reserved.r309 { background-color:hsl(152,100%,75%); }
+.reserved.r310 { background-color:hsl(171,100%,75%); }
+.reserved.r311 { background-color:hsl(190,100%,75%); }
+.reserved.r312 { background-color:hsl(209,100%,75%); }
+.reserved.r313 { background-color:hsl(228,100%,75%); }
+.reserved.r314 { background-color:hsl(247,100%,75%); }
+.reserved.r315 { background-color:hsl(266,100%,75%); }
+.reserved.r316 { background-color:hsl(285,100%,75%); }
+.reserved.r317 { background-color:hsl(304,100%,75%); }
+.reserved.r318 { background-color:hsl(323,100%,75%); }
+.reserved.r319 { background-color:hsl(342,100%,75%); }

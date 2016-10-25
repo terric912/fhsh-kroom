@@ -1,0 +1,93 @@
+<?php
+require_once("util_session.php");
+require_once("util_DEF.php");
+require_once("util_db.php");
+include_once("util_html.php");
+require_once("Classes/PHPExcel/IOFactory.php");
+date_default_timezone_set('Asia/Taipei');
+
+function isAuthorized() {
+	$login=getSession("login");
+	if(!isset($login)) return false;
+	return ($login["auth"] & AUTH_MANAGE)==AUTH_MANAGE;
+}
+function isAdmin() {
+	$login=getSession("login");
+	if(!isset($login)) return false;
+	return ($login["auth"] & AUTH_ADMIN)==AUTH_ADMIN;
+}
+function isDisabled() {
+	$login=getSession("login");
+	if(!isset($login)) return false;
+	return ($login["auth"] & AUTH_DISABLE)?true:false;
+}
+function isLogined() {
+	return (issetSession("login"));
+}
+function encryptPW($pw,$id) {
+	return crypt($pw,"$$".$id."&^%*@**");
+}
+function indent($level) {
+	return str_repeat("\t",$level);	
+}
+function getExcel($filename) {
+	$data=array();
+	foreach(PHPExcel_IOFactory::load($filename)->getAllSheets() as $sheet) {
+			$data[$sheet->getTitle()]=$sheet->toArray(null,false,false,false);
+	}
+	return $data;
+}
+function showRoom($roomid) {
+		printf("<table id='%s' class='text-center' width='100%%'>","RS".$roomid);
+		$fp=fopen("../data/".$roomid.".txt","r");
+		while($data=fgetcsv($fp)) {
+			printf("<tr><td>&nbsp;</td>");
+			foreach($data as $d) {
+				$d=trim($d);
+				if(is_numeric($d)) {
+					$sid=$roomid.$d;
+					printf("<td id='%s' class='isseat'>%s</td>",$sid,$sid);
+				} else {
+					switch($d) {
+						case "D": $str="門"; break;
+						case "T": $str="柱"; break;
+						case "W": $str="廁"; break;
+						case "C": $str="所"; break;
+						default:  $str="&nbsp;"; break;
+					}
+					printf("<td class='noseat'>%s</td>",$str);
+				}
+			}
+			printf("<td>&nbsp;</td></tr>");
+		}
+		fclose($fp);
+		printf("</table>\n");
+}
+function doPenalty($uid) {
+	global $myDB;
+	$user=$myDB->doQuery("SELECT penalty,authority FROM account WHERE user_id=?",array($uid),true);
+	$penalty=$user["penalty"]+1;
+	$auth=$user["authority"] | AUTH_DISABLE;
+	if($penalty>=3) {
+		$strtime="+1 week";
+	} else if($penalty==2) {
+		$strtime="+2 days";
+	} else {
+		$strtime="+1 day";
+	}
+	$myDB->doQuery("UPDATE account SET penalty=?,authority=?,disabled_until=? WHERE user_id=?",array($penalty,$auth,date("Ymd",strtotime($strtime)),$uid));
+}
+function getPages($nowpage,$maxpage) {
+	$pages=($maxpage<6)?range(1,$maxpage):
+		range(($nowpage<4)?1:$nowpage-2,($nowpage>$maxpage-2)?$maxpage:$nowpage+2);
+	if($pages[0]>1) {
+		if($pages[0]>2) array_unshift($pages,0);
+		array_unshift($pages,1);
+	}
+	if($pages[count($pages)-1]<$maxpage) {
+		if($pages[count($pages)-1]<$maxpage-1) array_push($pages,0);
+		array_push($pages,$maxpage);
+	}
+	return $pages;
+}
+?>
