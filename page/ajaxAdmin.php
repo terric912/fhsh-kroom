@@ -352,6 +352,11 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	//-----------------
+	case "getAnn": {
+		$data=$myDB->doQuery("SELECT * FROM announce WHERE id=?",array($_POST["id"]),true);
+		echo json_encode($data);
+		exit;
+	}
 	case "delAnn": {
 		$attachment=$myDB->doQuery("SELECT attachment FROM announce WHERE id=?",array($_POST["id"]),true)[0];
 		if($attachment) {

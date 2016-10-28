@@ -16,7 +16,7 @@
 		$click=sprintf("<code id='click%s' style='float:right'></code>",$id);
 		$body=str_replace("\n","<br>",$d["content"]);
 		$top=($d["topmost"])?"<span class=\"fa fa-thumb-tack\" style=\"color:red;\"></span> ":"";
-		$attachment=($d["attachment"])?sprintf("<a target=\"_blank\" href='%s/%s'><span class='fa fa-paperclip'></span></a>",UPLOAD_DIR,$d["attachment"]):"　";
+		$attachment=($d["attachment"])?sprintf("<a target=\"_blank\" href='%s%s'><span class='fa fa-paperclip'></span></a>",UPLOAD_DIR,$d["attachment"]):"　";
 		
 		printf("\t\t<tr id='tr%s'><td width='92px' style='min-width:92px;'>%s",$id,$date);
 		printf("</td><td style=\"cursor:pointer;\" data-toggle=\"collapse\" href=\"#ann%s\" onclick=\"doClick(%s);\">%s%s%s",
