@@ -36,6 +36,7 @@ EOT;
 				putLink("kroom.php?rule","違規管理",5);
 				putLink("kroom.php?reservation","訂位紀錄",5);
 				putLink("history.php","歷史統計",5);
+				putLink("longReserve.php","長期訂位",5);
 				printf("%s</ul>\n%s</li>\n",indent(4),indent(3));
 			}
 		}

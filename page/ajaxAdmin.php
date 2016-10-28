@@ -191,6 +191,43 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	//-----------------
+	case "longReserve": {
+		$user=array();
+		$seat=array();
+		for($i=1;$i<count($_POST["data"]);$i++) {
+			$clsno=$_POST["data"][$i][0];
+			$uid_like=G2U(substr($clsno,0,1));
+			$num=$clsno%100;
+			$class=($clsno%10000-$num)/100;
+			$user[$i]=$myDB->doQuery("SELECT user_id FROM account WHERE class=? AND num=? AND user_id LIKE ?",
+				array($class,$num,$uid_like."%"),true)[0];
+			$seat[$i]=$_POST["data"][$i][1];
+		}
+		$check=array();
+		$data=array();
+		$dt=strtotime($_POST["data"][0][0]);
+		$dtend=strtotime($_POST["data"][0][1]);
+		while($dt <= $dtend){
+			$week=date("w",$dt);
+			$date=date("Ymd",$dt);
+			for($i=1;$i<count($_POST["data"]);$i++) {
+				$days=$_POST["data"][$i][2];
+				if($days[$week]==1) {
+					array_push($check,array($seat[$i],TIME_NT,$date));
+					array_push($data,array($user[$i],$seat[$i],TIME_NT,$date));
+				}
+			}
+			$dt=strtotime("+1 day",$dt);
+		}
+		$myDB->beginTransaction();
+		for($i=0;$i<count($data);$i++){
+			if(0==$myDB->getCount("SELECT user FROM reservation WHERE seat=? AND booked=? AND bookdate=? AND unbook_time is NULL",$check[$i])) {
+				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",$data[$i]);
+			}
+		}
+		$myDB->commit();
+		exit;
+	}
 	case "saveReservedSeat": {
 		$myDB->setPrepare("UPDATE room SET avail".join("=?, avail",range(1,7))."=? WHERE room_id=?");
 		foreach($_POST["chks"] as $week) {

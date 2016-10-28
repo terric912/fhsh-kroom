@@ -44,10 +44,12 @@ function chkAny() {
 		$("#btnBanAll").removeClass("disabled");
 		$("#btnEnaAll").removeClass("disabled");
 		$("#btnDelAll").removeClass("disabled");
+		$("#btnLongResr").removeClass("disabled");
 	} else {
 		$("#btnBanAll").addClass("disabled");
 		$("#btnEnaAll").addClass("disabled");
 		$("#btnDelAll").addClass("disabled");
+		$("#btnLongResr").addClass("disabled");
 	}
 }
 function doSearch(target) {
@@ -129,8 +131,8 @@ function listAjax(opt) {
 			if (d.length == 0) {
 				$("#list").html("找不到結果。");
 			} else {
-				var a=[],s=[],t=["停用勾選","啟用勾選","刪除勾選"],id=["btnBanAll","btnEnaAll","btnDelAll"];
-				for(j=0;j<3;j++) {
+				var a=[],s=[],t=["停用勾選","啟用勾選","刪除勾選","長期訂位"],id=["btnBanAll","btnEnaAll","btnDelAll","btnLongResr"];
+				for(j=0;j<t.length;j++) {
 					a[j]=document.createElement("a");
 					a[j].id=id[j];
 					s[j]=document.createElement("span");
@@ -144,6 +146,8 @@ function listAjax(opt) {
 				a[1].setAttribute("onclick","enable();");
 				a[2].className="btn btn-danger fa fa-user-times disabled";
 				a[2].setAttribute("onclick","del();");
+				a[3].className="btn btn-success fa fa-calendar-check-o disabled";
+				a[3].setAttribute("onclick","longResr();");
 				createListTable(d);
 			}
 			$("#accountTab a[href='#list']").tab("show");
@@ -320,6 +324,20 @@ function disChg() {
 	var chk=$("#editDis").prop("checked");
 	$("#editDisDate").prop("required",chk);
 	$("#editDisDate").prop("disabled",!chk);
+}
+function longResr() {
+	var form=$('<form></form>');
+	form.attr("method","post");
+	form.attr("action","longReserve.php");
+	$("input[name=chk]:checked").each(function(){
+		var clsno=$(this).parent().next().next().text();
+		var field = $('<input>');
+		field.attr("type","hidden");
+		field.attr("name","uid[]");
+		field.attr("value",clsno);
+		form.append(field);
+	});
+	$(form).appendTo('body').submit();
 }
 $(document).ready(function(){
 	$("#searchAccount").submit(function(e){
