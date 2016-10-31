@@ -78,10 +78,10 @@ function setWeek(date,week) {
 		success: function(data) {
 			room=JSON.parse(data);
 			setBooked(date);
+			avA=$("td[class='isseat'][id^='A']").length;
 			avB=$("td[class='isseat'][id^='B']").length;
 			avC=$("td[class='isseat'][id^='C']").length;
-			avD=$("td[class='isseat'][id^='D']").length;
-			var avn=[avD,avC,0,avB];//CBDA
+			var avn=[0,avA,avB,avC];//ABCD
 			var rid=["A","B","C","D"];
 			for(i in rid) {
 				r=rid[i];
