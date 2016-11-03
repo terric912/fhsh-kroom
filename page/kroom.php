@@ -369,7 +369,10 @@ $(document).ready(function(){
 ?>
 <div class="container">
 <h4>訂位紀錄管理</h4>
-	<div class="form-inline text-center">
+	<div class="form-inline text-center well">
+		<div class="input-group">
+			<div class="btn btn-primary" onclick="$('#addModal').modal('show');">新增訂位</div>
+		</div>　
 		<div class="input-group">
 			<input id="s_id" type="text" class="form-control" placeholder="輸入學號">
 			<span class="input-group-btn">
@@ -382,7 +385,7 @@ $(document).ready(function(){
 				<button type="button" onclick="searchDate(1);" class="btn btn-default"><span class="fa fa-search"></span></button>
 			</span>
 		</div>
-	</div><br>
+	</div>
 	<div id="searchResult" class="table-responsive"></div>
 	<div class="text-center"><ul id="pagination" class="pagination"></ul></div>
 	<div id="infoModal" class="modal fade" tabindex="-1" role="dialog">
@@ -394,6 +397,44 @@ $(document).ready(function(){
 					<div id="top10resv"></div>
 					<div id="top10viol"></div>
 				</div>
+			</div>
+		</div>
+	</div>
+	<div id="addModal" class="modal fade" tabindex="-1" role="dialog">
+		<div class="modal-dialog">
+			<div class="modal-content">
+				<div class="modal-header"><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+					<h5 class="modal-title">新增訂位</h5></div>
+				<div class="modal-body">
+				<form id="frmAdd" class="form-horizontal" method="post">
+					<div class="form-group">
+						<label class="col-sm-3 control-label">帳號：</label>
+						<div class="col-sm-6"><input type="text" name="uid" class="form-control" placeholder="請輸入學號(6碼)或班級座號(5碼)" required></div>
+					</div>
+					<div class="form-group">
+						<label class="col-sm-3 control-label">日期：</label>
+						<div class="col-sm-6"><input type="date" name="date" class="form-control" min="<?php echo date("Y-m-d");?>" required></div>
+					</div>
+					<div class="form-group">
+						<label class="col-sm-3 control-label">時段：</label>
+						<div class="col-sm-6">
+							<div class="btn-group" data-toggle="buttons">
+								<label class="btn btn-default"><input type="radio" name="time" value="<?php echo TIME_AM;?>">早上</label>
+								<label class="btn btn-default"><input type="radio" name="time" value="<?php echo TIME_PM;?>">下午</label>
+								<label class="btn btn-default active"><input type="radio" name="time" value="<?php echo TIME_NT;?>" checked>晚上</label>
+							</div>
+						</div>
+					</div>
+					<div class="form-group">
+						<label class="col-sm-3 control-label">座位：</label>
+						<div class="col-sm-6"><input type="text" name="seat" list="seats" class="form-control" disabled required></div>
+					</div>
+				</form>
+				</div>
+				<div class="modal-footer">
+					<button id="btnAdd" type="button" class="btn btn-warning" onclick="doBooking();">確定新增</button>
+				</div>
+				<datalist id="seats"></datalist>
 			</div>
 		</div>
 	</div>
@@ -541,6 +582,50 @@ function showPage(p,page,func) {
 		ul.appendChild(li);
 	}
 }
+function getAvailSeats() {
+	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
+		data:{cmd:"getAvSeats",date:$("input[name='date']").val(),time:$("input[name='time']:checked").val()},
+		beforeSend: function() {
+			$("input[name='seat']").prop("disabled");
+			$("#seats").html("");
+		},
+		success: function(data) {
+			data=JSON.parse(data);
+			for(i in data) {
+				$("#seats").append($("<option>").attr("value",data[i]));
+			}
+			if(data.length<=0) {
+				$("input[name='seat']").prop("disabled","disabled");
+				alert("沒有位子或未開放！")
+			} else {
+				$("input[name='seat']").removeProp("disabled");
+			}
+		}
+	});
+}
+function doBooking() {
+	var data={
+		uid:$("input[name='uid']").val(),
+		date:$("input[name='date']").val(),
+		time:$("input[name='time']:checked").val(),
+		seat:$("input[name='seat']").val(),
+	};
+	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
+		data:{cmd:"doBooking",data:data},
+		beforeSend: function() {
+			var len1=$("input[name='uid']").val().length;
+			var len2=$("input[name='seat']").val().length;
+			return (len1==5 || len1==6) && (len2>0);
+		},
+		success: function(data) {
+			data=JSON.parse(data);
+			alert(data.msg);
+			if(data.error==0) {
+				$("#addModal").modal("hide");
+			}
+		}
+	});
+}
 $(document).ready(function(){
 	$("#s_id").keydown(function(e){
 		if(e.which == 13) searchID(1);
@@ -548,6 +633,8 @@ $(document).ready(function(){
 	$("#s_date").keydown(function(e){
 		if(e.which == 13) searchDate(1);
 	});
+	$("input[name='date']").on("change",getAvailSeats);
+	$("input[name='time']").on("change",getAvailSeats);
 });
 </script>
 <?php

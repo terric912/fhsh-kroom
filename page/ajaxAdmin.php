@@ -228,6 +228,41 @@ switch(@$_POST["cmd"]) {
 		$myDB->commit();
 		exit;
 	}
+	case "doBooking": {
+		$seat=$_POST["data"]["seat"];
+		$date=date("Ymd",strtotime($_POST["data"]["date"]));
+		$time=$_POST["data"]["time"];
+		$uid=$_POST["data"]["uid"];
+		if(strlen($uid)==5) {
+			$uid_like=G2U(substr($uid,0,1));
+			$num=$uid%100;
+			$class=($uid%10000-$num)/100;
+			$user=$myDB->doQuery("SELECT user_id FROM account WHERE class=? AND num=? AND user_id LIKE ?",array($class,$num,$uid_like."%"),true)[0];
+		} else {
+			$user=$myDB->doQuery("SELECT user_id FROM account WHERE user_id=?",array($uid),true)[0];
+		}
+		if(strlen($user)==6) {
+			$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",array($user,$seat,$time,$date));
+			echo json_encode(["error"=>0,"msg"=>"訂位成功！"]);
+		} else {
+			echo json_encode(["error"=>1,"msg"=>"查無此人！"]);
+		}
+		exit;
+	}
+	case "getAvSeats": {
+		$avr=$myDB->doQuery("SELECT room_id FROM room WHERE avail".date("N",strtotime($_POST["date"]))."&".$_POST["time"]);
+		$avrs="'[";
+		foreach($avr as $r) $avrs.=$r["room_id"];
+		$avrs.="]'";
+		$allseats=$myDB->doQuery("SELECT seat_id FROM seat WHERE reserved=0 AND seat_id REGEXP ".$avrs);
+		$booked=$myDB->doQuery("SELECT seat FROM reservation WHERE bookdate=? AND booked=? AND unbook_time IS NULL",
+			[date("Ymd",strtotime($_POST["date"])),$_POST["time"]]);
+		$a=array(); $b=array();
+		foreach($allseats as $x) array_push($a,$x["seat_id"]);
+		foreach($booked as $x) array_push($b,$x["seat"]);
+		echo json_encode(array_diff($a,$b));
+		exit;
+	}
 	case "saveReservedSeat": {
 		$myDB->setPrepare("UPDATE room SET avail".join("=?, avail",range(1,7))."=? WHERE room_id=?");
 		foreach($_POST["chks"] as $week) {
