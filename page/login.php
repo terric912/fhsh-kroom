@@ -74,6 +74,11 @@ EOT;
 	</form>
 	</div>
 </div>
+<script>
+$(document).ready(function(){
+	$("input[name='name']").focus();
+});
+</script>
 <?php	
 	putHtmlFooter();
 ?>
