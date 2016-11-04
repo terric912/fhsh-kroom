@@ -63,7 +63,7 @@ function addRow() {
 	td.innerHTML="<input id=\"tr"+num+"st\" list=\"seats\" size=3>";
 	for(i=1;i<=5;i++) {
 		td=tr.insertCell(-1);
-		td.innerHTML="<input id=\"tr"+num+"-"+i+"\" type=\"checkbox\" value=\""+i+"\">";
+		td.innerHTML="<input id=\"tr"+num+"-"+i+"\" type=\"checkbox\" value=\""+i+"\" checked>";
 	}
 }
 function selectAll(t,s) {
@@ -113,6 +113,7 @@ function doBooking() {
 					seats.push(s);
 				}
 			});
+			if(!ret) alert("請檢查是否全部填寫正確！");
 			return ret;
 		},
 		success: function(data) {

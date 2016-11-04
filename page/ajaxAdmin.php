@@ -219,13 +219,21 @@ switch(@$_POST["cmd"]) {
 			}
 			$dt=strtotime("+1 day",$dt);
 		}
+		$msg="";
 		$myDB->beginTransaction();
 		for($i=0;$i<count($data);$i++){
 			if(0==$myDB->getCount("SELECT user FROM reservation WHERE seat=? AND booked=? AND bookdate=? AND unbook_time is NULL",$check[$i])) {
 				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",$data[$i]);
+			} else {
+				$msg.=sprintf("　%s %s %s\n",$data[$i][0],$data[$i][3],$data[$i][1]);
 			}
 		}
 		$myDB->commit();
+		if(strlen($msg)>0) {
+			$msg="以下資料預訂失敗：\n".$msg;
+		} else {
+			$msg="完成預訂！";
+		}
 		exit;
 	}
 	case "doBooking": {
