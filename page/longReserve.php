@@ -63,7 +63,7 @@ function addRow() {
 	td.innerHTML="<input id=\"tr"+num+"st\" list=\"seats\" size=3>";
 	for(i=1;i<=5;i++) {
 		td=tr.insertCell(-1);
-		td.innerHTML="<input id=\"tr"+num+"-"+i+"\" type=\"checkbox\" value=\""+i+"\" checked>";
+		td.innerHTML="<input id=\"tr"+num+"-"+i+"\" type=\"checkbox\" value=\""+i+"\" tabindex=-1 checked>";
 	}
 }
 function selectAll(t,s) {
