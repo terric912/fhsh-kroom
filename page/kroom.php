@@ -374,6 +374,12 @@ $(document).ready(function(){
 			<div class="btn btn-primary" onclick="$('#addModal').modal('show');">新增訂位</div>
 		</div>　
 		<div class="input-group">
+			<input id="s_seat" type="text" class="form-control" placeholder="輸入座位">
+			<span class="input-group-btn">
+				<button type="button" onclick="searchSeat(1);" class="btn btn-default"><span class="fa fa-search"></span></button>
+			</span>
+		</div>　
+		<div class="input-group">
 			<input id="s_id" type="text" class="form-control" placeholder="輸入學號">
 			<span class="input-group-btn">
 				<button type="button" onclick="searchID(1);" class="btn btn-default"><span class="fa fa-search"></span></button>
@@ -521,6 +527,25 @@ function getInfo(uid) {
 				}
 			}
 			$("#infoModal").modal('show');
+		}
+	});
+}
+function searchSeat(page) {
+	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
+		data:{cmd:"getReservation",opt:3,data:$("#s_seat").val(),page:page,recperpage:20},
+		beforeSend: function() {
+			return ($("#s_seat").val().length > 0);
+		},
+		success: function(data) {
+			data=JSON.parse(data);
+			$("#searchResult").html("");
+			$("#pagination").html("");
+			if(data.count>0) {
+				createTable(data);
+				showPage(page,data.pages,"searchSeat");
+			} else {
+				$("#searchResult").html("找不到訂位紀錄。");
+			}
 		}
 	});
 }

@@ -345,6 +345,11 @@ switch(@$_POST["cmd"]) {
 				$max=$myDB->getCount("SELECT id FROM reservation WHERE bookdate=?",array($date));
 				$reservation=$myDB->doQuery("SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND bookdate=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($date));
 				break;
+			case 3:
+				$seat=$_POST["data"];
+				$max=$myDB->getCount("SELECT id FROM reservation WHERE seat=?",array($seat));
+				$reservation=$myDB->doQuery("SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND seat=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($seat));
+				break;
 			default: exit;
 		}
 		$max=ceil($max/$RPP);
