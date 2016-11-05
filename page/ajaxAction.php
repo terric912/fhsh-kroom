@@ -152,7 +152,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "cancelBooking": {
-		$myDB->doQuery("UPDATE reservation SET absent=-1,unbook_time=? WHERE id=?",array(date("Y-m-d H:i:s"),$_POST["id"]));
+		$myDB->doQuery("UPDATE reservation SET unbook_time=? WHERE id=?",[date("Y-m-d H:i:s"),$_POST["id"]]);
 		exit;
 	}
 	case "getMyBooked": {
@@ -209,33 +209,60 @@ switch(@$_POST["cmd"]) {
 	case "getBookedNow": {
 		$rav=getRoomAvail(date("N"));
 		$bookdate=date("Ymd");
-		$booked=$_POST["time"];
-		$sql="SELECT seat,name,user,absent FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL";
-		$bookSeat=$myDB->doQuery($sql,array($bookdate,$booked));
+		$time=$_POST["time"];
+		$absent=[];
+		$data=$myDB->doQuery("SELECT seat FROM absent WHERE date=? AND time=?",[date("Y-m-d"),$time]);
+		foreach($data as $d) array_push($absent,$d["seat"]);
+		$bookSeat=$myDB->doQuery("SELECT seat,name,user FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$bookdate,$time]);
 		$data=array();
 		foreach($bookSeat as $a) {
 			$seat["id"]=$a["seat"];
-			$seat["class"]=($a["absent"]>0)?"absent":"attend";
 			$seat["name"]=sprintf("<code>%s</code><small>%s<br>%s</small>",$a["seat"],$a["user"],$a["name"]);
 			array_push($data,$seat);
 		}
 		$n=count($data);
 		$data["count"]=$n;
+		$data["absent"]=$absent;
 		echo json_encode($data);
 		exit;
 	}
 	case "doRollcall": {
-		$bookdate=date("Ymd");
-		$tval=array(TIME_OFF,TIME_AM,TIME_PM,TIME_NT,TIME_NT);
-		$booked=$tval[$_POST["time"]];
 		$admin=getSession("login")["id"];
+		$tval=array(TIME_OFF,TIME_AM,TIME_PM,TIME_NT,TIME_NT);
+		$time=$tval[$_POST["time"]];
 		$doPenalty=($_POST["time"]<count($tval)-1);
 		$fault=$myDB->doQuery("SELECT rule FROM rules WHERE id=1",null,true)[0];
+
+		$allrsv=[];
+		$data=$myDB->doQuery("SELECT seat_id,reserved FROM seat WHERE reserved > 1");
+		foreach($data as $d) $allrsv[$d["seat_id"]]=$d["reserved"];
+		$allusr=[];
+		$data=$myDB->doQuery("SELECT seat,user FROM reservation WHERE bookdate=? AND booked=? AND unbook_time is NULL",[date("Ymd"),$time]);
+		foreach($data as $d) $allusr[$d["seat"]]=$d["user"];
+		$allcls=[];
+		$data=$myDB->doQuery("SELECT reserved as C,COUNT(reserved) as N FROM seat WHERE reserved > 1 GROUP BY reserved");
+		foreach($data as $d) $allcls[$d["C"]]=[$d["N"],0];
+
 		foreach($_POST["data"] as $d) {
-			$user=$myDB->doQuery("SELECT id,user FROM reservation WHERE bookdate=? AND booked=? AND seat=? AND absent=0",array($bookdate,$booked,$d),true);
-			$myDB->doQuery("UPDATE reservation SET absent=1 WHERE id=?",array($user['id']));
-			$myDB->doQuery("INSERT INTO violation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",array($user['user'],$admin,$d,$fault,date("Ymd")));
-			if($doPenalty) doPenalty($user);
+			/* 記缺席 */
+			if($myDB->getCount("SELECT id FROM absent WHERE date=? AND time=? AND seat=?",[date("Y-m-d"),$time,$d])) {
+				continue;
+			}
+			$myDB->doQuery("INSERT INTO absent (date,time,seat) VALUES (?,?,?)",[date("Y-m-d"),$time,$d]);
+			/* 記個人違規 */
+			if(array_key_exists($d,$allusr)) {
+				$myDB->doQuery("INSERT INTO violation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
+					[$allusr[$d],$admin,$d,$fault,date("Ymd")]);
+				if($doPenalty) doPenalty($allusr[$d]);
+			}
+			/* 記班級缺席數 */
+			if(array_key_exists($d,$allrsv)) {
+				$allcls[$allrsv[$d]][1]++;
+			}
+		}
+		foreach(array_keys($allcls) as $k) {
+			$myDB->doQuery("INSERT INTO senior (date,time,class,num,absent) VALUES (?,?,?,?,?)",
+				[date("Y-m-d"),$time,$k,$allcls[$k][0],$allcls[$k][1]]);
 		}
 		exit;
 	}

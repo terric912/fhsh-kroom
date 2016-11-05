@@ -11,6 +11,7 @@
 			到<input id="toDate" type="date" class="form-control" min="2016-01-01" max="<?php echo date("Y-m-d");?>">
 			<input type="button" class="btn btn-default btn-success" value="統計人數" onClick="getHistory();">
 			<input type="button" class="btn btn-default btn-warning" value="統計前三十名" onClick="getRank(30);">
+			<input type="button" class="btn btn-default btn-info" value="高三班級統計" onClick="getSenior();">
 		</div>
 	</div>
 	<div id="result" class="table-responsive"></div>
@@ -150,6 +151,30 @@ function getInfo(uid) {
 				}
 			}
 			$("#infoModal").modal('show');
+		}
+	});
+}
+function getSenior() {
+	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
+		data:{cmd:"getSenior",date1:$("#fromDate").val(),date2:$("#toDate").val()},
+		beforeSend: function() {
+			return ($("#fromDate").val().length > 0) && ($("#toDate").val().length > 0);
+		},
+		success: function(data) {
+			$("#result").html("");
+			data=JSON.parse(data);
+			var table=document.createElement("table");
+			document.getElementById("result").appendChild(table);
+			table.className="table table-bordered table-striped table-condensed text-center";
+			var tr,x;
+			var td=data.data;
+			for(i=0;i<data.count;i++) {
+				x=td[i];
+				tr=table.insertRow(-1);
+				for(j=0;j<data.length;j++) {
+					(tr.insertCell(j)).innerHTML=x[j];
+				}
+			}
 		}
 	});
 }

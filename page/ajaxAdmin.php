@@ -475,6 +475,32 @@ switch(@$_POST["cmd"]) {
 		echo json_encode($data);
 		exit;
 	}
+	case "getSenior": {
+		$date1=date("Y-m-d",strtotime($_POST["date1"]));
+		$date2=date("Y-m-d",strtotime($_POST["date2"]));
+		$result=[];$data=[["缺席/保留人數"]];$date=[""];
+
+		$acls=$myDB->doQuery("SELECT class FROM senior WHERE date BETWEEN ? AND ? GROUP BY class",[$date1,$date2]);
+		foreach($acls as $c) array_push($data[0],$c["class"]);
+		$result["length"]=count($data[0]);
+
+		$dates=$myDB->doQuery("SELECT date FROM senior WHERE date BETWEEN ? AND ? GROUP BY date",[$date1,$date2]);
+		foreach($dates as $d) {
+			array_push($data,array_pad([$d["date"]],$result["length"],""));
+			array_push($date,$d["date"]);
+		}
+		$result["count"]=count($date);
+
+		$all=$myDB->doQuery("SELECT date,class,num,absent FROM senior WHERE date BETWEEN ? AND ? ORDER BY date ASC",[$date1,$date2]);
+		foreach($all as $a) {
+			$d=array_search($a["date"],$date);
+			$c=array_search($a["class"],$data[0]);
+			if($c) $data[$d][$c]=sprintf("%d/%d",$a["absent"],$a["num"]);
+		}
+		$result["data"]=$data;
+		echo json_encode($result);
+		exit;
+	}
 	default: exit;
 }
 ?>

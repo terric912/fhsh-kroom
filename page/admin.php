@@ -74,11 +74,11 @@
 </div>
 <script>
 function toggleAttend(id) {
-	$("#"+id).toggleClass("attend");
+	$("#"+id+":not(.reserved)").toggleClass("attend");
 	$("#"+id).toggleClass("absent");
 }
 function setReserved() {
-	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
+	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,async:false,
 		data:{cmd:"getReservedSeat"},
 		success: function(data) {
 			var seat=JSON.parse(data);
@@ -86,6 +86,7 @@ function setReserved() {
 				$("#"+seat[i][0]).addClass("reserved");
 				if(seat[i][1]>1) {
 					$("#"+seat[i][0]).addClass("r"+seat[i][1]);
+					$("#"+seat[i][0]).attr("onclick","toggleAttend('"+seat[i][0]+"');");
 					$("#"+seat[i][0]).attr("data-toggle","tooltip");
 					$("#"+seat[i][0]).tooltip({container:"body",placement:"auto top",title:seat[i][1]});
 				}
@@ -94,7 +95,7 @@ function setReserved() {
 		}
 	});
 }
-function setBooked(date) {
+function setBooked() {
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,async:false,
 		data:{cmd:"getBookedNow",time:<?php echo $tval[$t_now];?>},
 		success: function(data) {
@@ -104,9 +105,13 @@ function setBooked(date) {
 			});
 			for(i=0;i<seat.count;i++) {
 				var x=seat[i];
-				$("#"+x.id).addClass(x.class);
 				$("#"+x.id).html(x.name);
+				$("#"+x.id).addClass("attend");
 				$("#"+x.id).attr("onclick","toggleAttend('"+x.id+"');");
+			}
+			for(i in seat.absent) {
+				$("#"+seat.absent[i]).removeClass("attend");
+				$("#"+seat.absent[i]).addClass("absent");
 			}
 		}
 	});
@@ -120,13 +125,13 @@ function rollcall() {
 		data:{cmd:"doRollcall",data:data,time:<?php echo $t_now;?>},
 		success: function(data) {
 			alert("登記完成");
-			setBooked(<?php echo date("'Ymd'");?>);
+			setBooked();
 		}
 	});
 }
 $(document).ready(function(){
 	setReserved();
-	setBooked(<?php echo date("'Ymd'");?>);
+	setBooked();
 });
 </script>
 <style>
