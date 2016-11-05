@@ -248,15 +248,16 @@ switch(@$_POST["cmd"]) {
 			if($myDB->getCount("SELECT id FROM absent WHERE date=? AND time=? AND seat=?",[date("Y-m-d"),$time,$d])) {
 				continue;
 			}
-			$myDB->doQuery("INSERT INTO absent (date,time,seat) VALUES (?,?,?)",[date("Y-m-d"),$time,$d]);
 			/* 記個人違規 */
 			if(array_key_exists($d,$allusr)) {
+				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allusr[$d]]);
 				$myDB->doQuery("INSERT INTO violation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
 					[$allusr[$d],$admin,$d,$fault,date("Ymd")]);
 				if($doPenalty) doPenalty($allusr[$d]);
 			}
 			/* 記班級缺席數 */
 			if(array_key_exists($d,$allrsv)) {
+				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allrsv[$d]]);
 				$allcls[$allrsv[$d]][1]++;
 			}
 		}
