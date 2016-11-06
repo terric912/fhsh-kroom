@@ -371,16 +371,17 @@ $(document).ready(function(){
 <h4>訂位紀錄管理</h4>
 	<div class="form-inline text-center well">
 		<div class="input-group">
+			<a class="btn btn-success" href="seat.php">座位表查詢</a>　
 			<div class="btn btn-primary" onclick="$('#addModal').modal('show');">新增訂位</div>
 		</div>　
 		<div class="input-group">
-			<input id="s_seat" type="text" class="form-control" placeholder="輸入座位">
+			<input id="s_seat" type="text" class="form-control" placeholder="輸入座位" size=6>
 			<span class="input-group-btn">
 				<button type="button" onclick="searchSeat(1);" class="btn btn-default"><span class="fa fa-search"></span></button>
 			</span>
 		</div>　
 		<div class="input-group">
-			<input id="s_id" type="text" class="form-control" placeholder="輸入學號">
+			<input id="s_id" type="text" class="form-control" placeholder="輸入學號" size=8>
 			<span class="input-group-btn">
 				<button type="button" onclick="searchID(1);" class="btn btn-default"><span class="fa fa-search"></span></button>
 			</span>

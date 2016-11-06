@@ -506,6 +506,30 @@ switch(@$_POST["cmd"]) {
 		echo json_encode($result);
 		exit;
 	}
+	case "getSeat": {
+		$date=date("Ymd",strtotime($_POST["data"]["date"]));
+		$time=$_POST["data"]["time"];
+		$result=[];$absent=[];$reserved=[];
+		$data=$myDB->doQuery("SELECT seat,user FROM absent WHERE date=? AND time=?",[$date,$time]);
+		foreach($data as $d) array_push($absent,$d["seat"]);
+		$data=$myDB->doQuery("SELECT seat_id,reserved FROM seat WHERE reserved > 0");
+		foreach($data as $a) {
+			$seat["id"]=$a["seat_id"];
+			$seat["name"]=($a["reserved"]>1)? $a["reserved"]:$a["seat_id"];
+			$seat["class"]=($a["reserved"]>1)? "reserved r".$a["reserved"]:"reserved";
+			array_push($result,$seat);
+			array_push($reserved,$a["seat_id"]);
+		}
+		$data=$myDB->doQuery("SELECT seat,name,user FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$date,$time]);
+		foreach($data as $a) {
+			$seat["id"]=$a["seat"];
+			$seat["name"]=sprintf("<code>%s</code><small>%s<br>%s</small>",$a["seat"],$a["user"],$a["name"]);
+			$seat["class"]=(in_array($a["seat"],$absent))?"absent":"attend";
+			array_push($result,$seat);
+		}
+		echo json_encode($result);
+		exit;
+	}
 	default: exit;
 }
 ?>
