@@ -383,7 +383,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "delReservation": {
-		$myDB->doQuery("DELETE FROM reservation WHERE id=?",array($_POST["id"]));
+		$myDB->doQuery("DELETE FROM reservation WHERE id IN (?)",[join(",",$_POST["data"])]);
 		exit;
 	}
 	case "getInfo": {

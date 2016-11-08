@@ -447,6 +447,9 @@ $(document).ready(function(){
 	</div>
 </div>
 <script>
+function chkAll(all) {
+	$("input[id^='cbx']").prop("checked",all.checked);
+}
 function createTable(data) {
 	var table=document.createElement("table");
 	document.getElementById("searchResult").appendChild(table);
@@ -458,6 +461,7 @@ function createTable(data) {
 		td[i]=tr.insertCell(i);
 		td[i].innerHTML=th[i];
 	}
+	(tr.insertCell(0)).innerHTML="<input type='checkbox' onclick='chkAll(this);'>　<span class='fa fa-trash' onclick='delReservations();'></span>";
 	for(i=0;i<data.count;i++) {
 		x=data[i];
 		tr=table.insertRow(-1);
@@ -476,6 +480,11 @@ function createTable(data) {
 		info.setAttribute("onClick","getInfo("+x.uid+");");
 		td[3].appendChild(info);
 		td[td.length-1].appendChild(span);
+		str="";
+		if(x.date > "<?php echo date("Ymd");?>" && x.t0 == "--") {
+			str="<input type='checkbox' id='cbx"+x.id+"' value='"+x.id+"'>";
+		}
+		(tr.insertCell(0)).innerHTML=str;
 	}
 	$('[data-toggle="tooltip"]').tooltip();
 }
@@ -487,9 +496,25 @@ function createTooltip(elem,tooltip) {
 		title:tooltip
 	});
 }
-function delReservation(id) {
+function delReservations() {
+	data=[];
+	$("input[id^='cbx']:checked").each(function(){ data.push($(this).val()); });
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"delReservation",id:id},
+		data:{cmd:"delReservation",data:data},
+		beforeSend: function() {
+			return (data.length > 0) && confirm("確定要刪除所有勾選項目嗎？");
+		},
+		success: function(s) {
+			for(i in data) {
+				$("#tr"+data[i]).remove();
+			}
+		}
+	});
+}
+function delReservation(id) {
+	data=[id];
+	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
+		data:{cmd:"delReservation",data:data},
 		beforeSend: function() {
 			return confirm("確定要刪除記錄嗎？");
 		},
@@ -658,6 +683,9 @@ $(document).ready(function(){
 	});
 	$("#s_date").keydown(function(e){
 		if(e.which == 13) searchDate(1);
+	});
+	$("#s_seat").keydown(function(e){
+		if(e.which == 13) searchSeat(1);
 	});
 	$("input[name='date']").on("change",getAvailSeats);
 	$("input[name='time']").on("change",getAvailSeats);
