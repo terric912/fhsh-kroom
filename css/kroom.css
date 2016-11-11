@@ -17,6 +17,9 @@ dd {
 	min-width:50px;
 	text-align:center;
 }
+.pagination>.active>a {
+	z-index:0;
+}
 .loginIcon {
 	border-radius:30px;
 }
