@@ -30,6 +30,16 @@ function encryptPW($pw,$id) {
 function indent($level) {
 	return str_repeat("\t",$level);	
 }
+function ClsNo2Uid($clsno) {
+	if(strlen($clsno)!=5) return $clsno;
+	global $myDB;
+	$uid_like=G2U(substr($clsno,0,1));
+	$num=$clsno%100;
+	$class=($clsno%10000-$num)/100;
+	$uid=$myDB->doQuery("SELECT user_id FROM account WHERE class=? AND num=? AND user_id LIKE ?",[$class,$num,$uid_like."%"],true)[0];
+	if(strlen($uid)!=6) return $clsno;
+	return $uid;
+}
 function getExcel($filename) {
 	$data=array();
 	foreach(PHPExcel_IOFactory::load($filename)->getAllSheets() as $sheet) {

@@ -169,7 +169,7 @@ $(document).ready(function(){
 			<div class="panel-body">
 				<div class="form-inline text-center">
 					<div class="input-group">
-						<input id="s_id" type="search" class="form-control" placeholder="輸入帳號">
+						<input id="s_id" type="search" class="form-control" placeholder="輸入學號或班級座號">
 						<span class="input-group-btn">
 							<button type="button" onclick="searchID();" class="btn btn-default"><span class="fa fa-search"></span></button>
 						</span>
@@ -325,7 +325,8 @@ function searchID() {
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
 		data:{cmd:"getViolation",opt:1,data:$("#s_id").val()},
 		beforeSend: function() {
-			return ($("#s_id").val().length > 0);
+			var len=$("#s_id").val().length;
+			return ((len==5)||(len==6));
 		},
 		success: function(data) {
 			createTable(data);
@@ -381,7 +382,7 @@ $(document).ready(function(){
 			</span>
 		</div>　
 		<div class="input-group">
-			<input id="s_id" type="text" class="form-control" placeholder="輸入學號" size=8>
+			<input id="s_id" type="text" class="form-control" placeholder="輸入學號或班級座號" size=8>
 			<span class="input-group-btn">
 				<button type="button" onclick="searchID(1);" class="btn btn-default"><span class="fa fa-search"></span></button>
 			</span>
@@ -579,7 +580,8 @@ function searchID(page) {
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
 		data:{cmd:"getReservation",opt:1,data:$("#s_id").val(),page:page,recperpage:20},
 		beforeSend: function() {
-			return ($("#s_id").val().length > 0);
+			var len=$("#s_id").val().length;
+			return ((len==5)||(len==6));
 		},
 		success: function(data) {
 			data=JSON.parse(data);

@@ -195,12 +195,7 @@ switch(@$_POST["cmd"]) {
 		$user=array();
 		$seat=array();
 		for($i=1;$i<count($_POST["data"]);$i++) {
-			$clsno=$_POST["data"][$i][0];
-			$uid_like=G2U(substr($clsno,0,1));
-			$num=$clsno%100;
-			$class=($clsno%10000-$num)/100;
-			$user[$i]=$myDB->doQuery("SELECT user_id FROM account WHERE class=? AND num=? AND user_id LIKE ?",
-				array($class,$num,$uid_like."%"),true)[0];
+			$user[$i]=ClsNo2Uid($_POST["data"][$i][0]);
 			$seat[$i]=$_POST["data"][$i][1];
 		}
 		$check=array();
@@ -241,14 +236,7 @@ switch(@$_POST["cmd"]) {
 		$date=date("Ymd",strtotime($_POST["data"]["date"]));
 		$time=$_POST["data"]["time"];
 		$uid=$_POST["data"]["uid"];
-		if(strlen($uid)==5) {
-			$uid_like=G2U(substr($uid,0,1));
-			$num=$uid%100;
-			$class=($uid%10000-$num)/100;
-			$user=$myDB->doQuery("SELECT user_id FROM account WHERE class=? AND num=? AND user_id LIKE ?",array($class,$num,$uid_like."%"),true)[0];
-		} else {
-			$user=$myDB->doQuery("SELECT user_id FROM account WHERE user_id=?",array($uid),true)[0];
-		}
+		$user=ClsNo2Uid($uid);
 		if(strlen($user)==6) {
 			$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",array($user,$seat,$time,$date));
 			echo json_encode(["error"=>0,"msg"=>"訂位成功！"]);
@@ -303,7 +291,7 @@ switch(@$_POST["cmd"]) {
 	case "getViolation": {
 		switch($_POST["opt"]) {
 			case 1:
-				$id=$_POST["data"];
+				$id=ClsNo2Uid($_POST["data"]);
 				$violation=$myDB->doQuery("SELECT id,user,fault,name,date,class,num,penalty FROM violation,account WHERE user=user_id AND user=? ORDER BY timestamp DESC",array($id));
 				break;
 			case 2:
@@ -336,7 +324,7 @@ switch(@$_POST["cmd"]) {
 		$RPP=$_POST["recperpage"];
 		switch($_POST["opt"]) {
 			case 1:
-				$uid=$_POST["data"];
+				$uid=ClsNo2Uid($_POST["data"]);
 				$max=$myDB->getCount("SELECT id FROM reservation WHERE user=?",array($uid));
 				$reservation=$myDB->doQuery("SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND user=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($uid));
 				break;
