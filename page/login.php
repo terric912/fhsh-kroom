@@ -3,8 +3,11 @@
 	
 	function doLogin() {
 		global $myDB;
-		$data=$myDB->doQuery("SELECT * FROM account WHERE user_id=?",array($_POST["name"]),true);
-		if(!$data || count($data)==0 || strlen($_POST["name"])==0) return 1;//user not exist
+
+		if(!isset($_POST["name"])) return 1; //user not exist
+		$data=$myDB->doQuery("SELECT * FROM account WHERE user_id=?",[$_POST["name"]],true);
+		if(!$data || count($data)==0) return 1;//user not exist
+
 		if($_POST["pass"]===$data["def_pw"] || encryptPW($_POST["pass"],$_POST["name"])===$data["pswd"]) {
 			if($data["authority"] & AUTH_DISABLE) { //user disabled
 				if(date("Ymd") > $data["disabled_until"]) {
