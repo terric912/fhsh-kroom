@@ -451,6 +451,30 @@ $(document).ready(function(){
 function chkAll(all) {
 	$("input[id^='cbx']").prop("checked",all.checked);
 }
+function sortColumn() {
+	idx=this.cellIndex;
+	if(idx<1 || idx>6) return;
+	table=$("#searchResult table").get(0);
+	data=[];
+	for(i=1;i<table.rows.length;i++) {
+		tr=table.rows[i];
+		data.push(["#"+tr.id,tr.cells[idx].textContent]);
+	}
+	if($(this).hasClass("fa")) {
+		$(this).toggleClass("fa-sort-desc fa-sort-asc");
+	} else {
+		$("td.fa").removeClass("fa fa-sort-asc fa-sort-desc");
+		$(this).addClass("fa fa-sort-asc");
+	}
+	if($(this).hasClass("fa-sort-asc")) {
+		data.sort(function(a,b){return a[1].toLowerCase().localeCompare(b[1].toLowerCase());});
+	} else {
+		data.sort(function(b,a){return a[1].toLowerCase().localeCompare(b[1].toLowerCase());});
+	}
+	$newtable=$("<table>").addClass(table.className).append($("#trHead"));
+	for(i in data) $newtable.append($(data[i][0]));
+	$("#searchResult").html($newtable);
+}
 function createTable(data) {
 	var table=document.createElement("table");
 	document.getElementById("searchResult").appendChild(table);
@@ -458,8 +482,10 @@ function createTable(data) {
 	var tr=table.insertRow(0);
 	var th=["日期","時段","座位","訂位者","預訂時間","取消時間","刪除"];
 	var td=[];
+	tr.id="trHead";
 	for(i=0;i<th.length;i++) {
 		td[i]=tr.insertCell(i);
+		td[i].addEventListener("click",sortColumn);
 		td[i].innerHTML=th[i];
 	}
 	(tr.insertCell(0)).innerHTML="<input type='checkbox' onclick='chkAll(this);'>　<span class='fa fa-trash' onclick='delReservations();'></span>";
