@@ -469,8 +469,8 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "getSenior": {
-		$date1=date("Y-m-d",strtotime($_POST["date1"]));
-		$date2=date("Y-m-d",strtotime($_POST["date2"]));
+		$date1=date("Ymd",strtotime($_POST["date1"]));
+		$date2=date("Ymd",strtotime($_POST["date2"]));
 		$result=[];$data=[["缺席/保留人數"]];$date=[""];
 
 		$acls=$myDB->doQuery("SELECT class FROM senior WHERE date BETWEEN ? AND ? GROUP BY class",[$date1,$date2]);
@@ -491,6 +491,17 @@ switch(@$_POST["cmd"]) {
 			if($c) $data[$d][$c]=sprintf("%d/%d",$a["absent"],$a["num"]);
 		}
 		$result["data"]=$data;
+
+		$alert_times=3;
+		$user=$myDB->doQuery("SELECT user FROM reservation WHERE bookdate>? GROUP BY user",[date("Ymd",strtotime("+1 week"))]);
+		$data=$myDB->doQuery("SELECT user,name,class,num,COUNT(user) as N FROM violation,account WHERE user=user_id AND user IN (".join(",",array_column($user,"user")).") AND date BETWEEN ? AND ? GROUP BY user HAVING N>=? ORDER BY N DESC,user ASC",[$date1,$date2,$alert_times]);
+		$result["msg"]="";
+		if(count($data)>0) {
+			$result["msg"]=sprintf("違規次數 %d 次以上的有：",$alert_times);
+			foreach($data as $d) {
+				$result["msg"].=sprintf("<br>　%d年%02d班%02d號 %s(%s) 違規%d次",U2G($d["user"]),$d["class"],$d["num"],$d["name"],$d["user"],$d["N"]);
+			}
+		}
 		echo json_encode($result);
 		exit;
 	}

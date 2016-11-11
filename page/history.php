@@ -11,7 +11,7 @@
 			到<input id="toDate" type="date" class="form-control" min="2016-01-01" max="<?php echo date("Y-m-d");?>">
 			<input type="button" class="btn btn-default btn-success" value="統計人數" onClick="getHistory();">
 			<input type="button" class="btn btn-default btn-warning" value="統計前三十名" onClick="getRank(30);">
-			<input type="button" class="btn btn-default btn-info" value="高三班級統計" onClick="getSenior();">
+			<input type="button" class="btn btn-default btn-info" value="高三人數統計" onClick="getSenior();">
 		</div>
 	</div>
 	<div id="result" class="table-responsive"></div>
@@ -175,6 +175,9 @@ function getSenior() {
 					(tr.insertCell(j)).innerHTML=x[j];
 				}
 			}
+			if(data.msg.length>0) {
+				$("#result").append($("<div>").addClass("well").html(data.msg));
+			};
 		}
 	});
 }
