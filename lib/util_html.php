@@ -81,7 +81,12 @@ function putHtmlHeader() { print<<<EOT
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
-	<link rel="icon" href="../img/favicon.ico">
+	<link rel="icon" href="../img/fhsh_icon.png">
+	<link rel="apple-touch-icon" href="../img/fhsh_icon.png">
+	<link rel="apple-touch-icon" href="../img/fhsh_icon.png" sizes="76x76">
+	<link rel="apple-touch-icon" href="../img/fhsh_icon.png" sizes="120x120">
+	<link rel="apple-touch-icon" href="../img/fhsh_icon.png" sizes="152x152">
+
 	<title>鳳新高中Ｋ書中心訂位系統</title>
 
 	<link href="../css/bootstrap.min.css" rel="stylesheet">
