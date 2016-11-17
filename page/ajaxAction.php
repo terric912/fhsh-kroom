@@ -213,11 +213,11 @@ switch(@$_POST["cmd"]) {
 		$absent=[];
 		$data=$myDB->doQuery("SELECT seat FROM absent WHERE date=? AND time=?",[date("Y-m-d"),$time]);
 		foreach($data as $d) array_push($absent,$d["seat"]);
-		$bookSeat=$myDB->doQuery("SELECT seat,name,user FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$bookdate,$time]);
+		$bookSeat=$myDB->doQuery("SELECT seat,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$bookdate,$time]);
 		$data=array();
 		foreach($bookSeat as $a) {
 			$seat["id"]=$a["seat"];
-			$seat["name"]=sprintf("<code>%s</code><small>%s<br>%s</small>",$a["seat"],$a["user"],$a["name"]);
+			$seat["name"]=sprintf("<code>%s</code><small> %d%02d%02d<br>%s</small>",$a["seat"],U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
 			array_push($data,$seat);
 		}
 		$n=count($data);
