@@ -471,38 +471,121 @@ switch(@$_POST["cmd"]) {
 	case "getSenior": {
 		$date1=date("Ymd",strtotime($_POST["date1"]));
 		$date2=date("Ymd",strtotime($_POST["date2"]));
-		$result=[];$data=[["缺席/保留人數"]];$date=[""];
+		$result=[];$data=[["出席人數"]];$date=[""];
 
-		$acls=$myDB->doQuery("SELECT class FROM senior WHERE date BETWEEN ? AND ? GROUP BY class",[$date1,$date2]);
+		//班級
+		$acls=$myDB->doQuery("SELECT class FROM senior WHERE date BETWEEN ? AND ? GROUP BY class ORDER BY class",[$date1,$date2]);
 		foreach($acls as $c) array_push($data[0],$c["class"]);
-		$result["length"]=count($data[0]);
+		array_push($data[0],"總共");
+		$lenCol=count($data[0]);
 
-		$dates=$myDB->doQuery("SELECT date FROM senior WHERE date BETWEEN ? AND ? GROUP BY date",[$date1,$date2]);
+		//日期
+		$dates=$myDB->doQuery("SELECT date FROM senior WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",[$date1,$date2]);
 		foreach($dates as $d) {
-			array_push($data,array_pad([$d["date"]],$result["length"],""));
 			array_push($date,$d["date"]);
+			array_push($data,array_pad([$d["date"]],$lenCol,""));
 		}
-		$result["count"]=count($date);
+		array_push($data,array_pad(["平均"],$lenCol,0));
+		$lenRow=count($date);
 
-		$all=$myDB->doQuery("SELECT date,class,num,absent FROM senior WHERE date BETWEEN ? AND ? ORDER BY date ASC",[$date1,$date2]);
+		//預設填入保留人數
+		$all=$myDB->doQuery("SELECT date,class,num FROM senior WHERE date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
 		foreach($all as $a) {
 			$d=array_search($a["date"],$date);
 			$c=array_search($a["class"],$data[0]);
-			if($c) $data[$d][$c]=sprintf("%d/%d",$a["absent"],$a["num"]);
+			$data[$d][$c]=$a["num"];
+
+			$data[$lenRow][$c]+=$a["num"];
+			$data[$d][$lenCol-1]+=$a["num"];
+			$data[$lenRow][$lenCol-1]+=$a["num"];
 		}
+
+		//找出有缺席的最小值，修改出席人數
+		$all=$myDB->doQuery("SELECT date,class,num,MIN(absent) as min FROM senior WHERE absent>0 AND absent<num AND date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
+		foreach($all as $a) {
+			$d=array_search($a["date"],$date);
+			$c=array_search($a["class"],$data[0]);
+			$data[$d][$c]=sprintf("%d/%d",$a["num"]-$a["min"],$a["num"]);
+
+			$data[$lenRow][$c]-=$a["min"];
+			$data[$d][$lenCol-1]-=$a["min"];
+			$data[$lenRow][$lenCol-1]-=$a["min"];
+		}
+		for($j=1;$j<$lenCol;$j++) $data[$lenRow][$j]=round($data[$lenRow][$j]/($lenRow-1),2);
+
+		$result["d1"]=$date[1];
+		$result["d2"]=$date[$lenRow-1];
+		$result["length"]=$lenCol;
+		$result["count"]=$lenRow+1;
 		$result["data"]=$data;
 
 		$alert_times=3;
 		$user=$myDB->doQuery("SELECT user FROM reservation WHERE bookdate>? GROUP BY user",[date("Ymd",strtotime("+1 week"))]);
-		$data=$myDB->doQuery("SELECT user,name,class,num,COUNT(user) as N FROM violation,account WHERE user=user_id AND user IN (".join(",",array_column($user,"user")).") AND date BETWEEN ? AND ? GROUP BY user HAVING N>=? ORDER BY N DESC,user ASC",[$date1,$date2,$alert_times]);
+		$data=$myDB->doQuery("SELECT user,name,class,num,COUNT(user) as N FROM violation,account WHERE user=user_id AND user IN (".join(",",array_column($user,"user")).") AND date BETWEEN ? AND ? GROUP BY user HAVING N>=? ORDER BY N DESC,class ASC,num ASC",[$date1,$date2,$alert_times]);
 		$result["msg"]="";
 		if(count($data)>0) {
 			$result["msg"]=sprintf("違規次數 %d 次以上的有：",$alert_times);
 			foreach($data as $d) {
-				$result["msg"].=sprintf("<br>　%d年%02d班%02d號 %s(%s) 違規%d次",U2G($d["user"]),$d["class"],$d["num"],$d["name"],$d["user"],$d["N"]);
+				$color=($d["N"]>4)?"text-danger bg-danger":(($d["N"]<4)?"text-primary":"text-danger bg-warning");
+				$result["msg"].=sprintf("<br>　<span class=\"%s\">%d年%02d班%02d號 %s(%s) 違規%d次</span>",$color,U2G($d["user"]),$d["class"],$d["num"],$d["name"],$d["user"],$d["N"]);
 			}
 		}
 		echo json_encode($result);
+		exit;
+	}
+	case "exportSenior": {
+		$date1=date("Ymd",strtotime($_POST["date1"]));
+		$date2=date("Ymd",strtotime($_POST["date2"]));
+		$data=[["出席人數"]];$date=[""];
+
+		//班級
+		$acls=$myDB->doQuery("SELECT class FROM senior WHERE date BETWEEN ? AND ? GROUP BY class ORDER BY class",[$date1,$date2]);
+		foreach($acls as $c) array_push($data[0],$c["class"]);
+		array_push($data[0],"總共");
+		$lenCol=count($data[0]);
+
+		//日期
+		$dates=$myDB->doQuery("SELECT date FROM senior WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",[$date1,$date2]);
+		foreach($dates as $d) {
+			array_push($date,$d["date"]);
+			array_push($data,array_pad([$d["date"]],$lenCol,0));
+		}
+		array_push($data,array_pad(["平均"],$lenCol,0));
+		$lenRow=count($date);
+
+		//預設填入保留人數
+		$all=$myDB->doQuery("SELECT date,class,num FROM senior WHERE date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
+		foreach($all as $a) {
+			$d=array_search($a["date"],$date);
+			$c=array_search($a["class"],$data[0]);
+			$data[$d][$c]=$a["num"];
+
+			$data[$lenRow][$c]+=$a["num"];
+			$data[$d][$lenCol-1]+=$a["num"];
+			$data[$lenRow][$lenCol-1]+=$a["num"];
+		}
+
+		//找出有缺席的最小值，修改出席人數
+		$all=$myDB->doQuery("SELECT date,class,num,MIN(absent) as min FROM senior WHERE absent>0 AND absent<num AND date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
+		foreach($all as $a) {
+			$d=array_search($a["date"],$date);
+			$c=array_search($a["class"],$data[0]);
+			$data[$d][$c]=$a["num"]-$a["min"];
+
+			$data[$lenRow][$c]-=$a["min"];
+			$data[$d][$lenCol-1]-=$a["min"];
+			$data[$lenRow][$lenCol-1]-=$a["min"];
+		}
+		for($j=1;$j<$lenCol;$j++) $data[$lenRow][$j]=round($data[$lenRow][$j]/($lenRow-1),2);
+
+		//下載csv檔
+		$content="";
+		foreach($data as $row) {
+			$content.=join(",",$row)."\n";
+		}
+		header("Content-type: text/csv;");
+		header("Content-Disposition: attachment; filename=kroom_".date("Ymd_His").".csv");
+		echo mb_convert_encoding($content,"Big5");
 		exit;
 	}
 	case "getSeat": {

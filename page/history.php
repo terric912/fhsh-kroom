@@ -163,6 +163,12 @@ function getSenior() {
 		success: function(data) {
 			$("#result").html("");
 			data=JSON.parse(data);
+			var frm=$("<form>").attr({method:"post",target:"_blank",action:"ajaxAdmin.php"});
+			frm.append($("<input>").attr({type:"hidden",name:"cmd",value:"exportSenior"}));
+			frm.append($("<input>").attr({type:"hidden",name:"date1",value:data.d1}));
+			frm.append($("<input>").attr({type:"hidden",name:"date2",value:data.d2}));
+			frm.append($("<input>").attr({type:"submit",value:"匯出表格"}).addClass("btn btn-default btn-sm"));
+			$("#result").append($("<div>").addClass("text-right").append(frm));
 			var table=document.createElement("table");
 			document.getElementById("result").appendChild(table);
 			table.className="table table-bordered table-striped table-condensed text-center";
