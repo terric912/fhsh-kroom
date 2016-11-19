@@ -375,6 +375,14 @@ $(document).ready(function(){
 			<a class="btn btn-success" href="seat.php">座位表查詢</a>　
 			<div class="btn btn-primary" onclick="$('#addModal').modal('show');">新增訂位</div>
 		</div>　
+		<div class="form-group">
+			<select class="form-control" id="perpage">
+				<option value="-1">顯示全部</option>
+				<option value="20" selected>每頁20筆</option>
+				<option value="50">每頁50筆</option>
+				<option value="100">每頁100筆</option>
+			</select>
+		</div>　
 		<div class="input-group">
 			<input id="s_seat" type="text" class="form-control" placeholder="輸入座位" size=6>
 			<span class="input-group-btn">
@@ -474,8 +482,10 @@ function sortColumn() {
 	$newtable=$("<table>").addClass(table.className).append($("#trHead"));
 	for(i in data) $newtable.append($(data[i][0]));
 	$("#searchResult").html($newtable);
+	$("#searchResult").prepend($("<div>").addClass("text-right text-info small").text("註：點擊標題可排序"));
 }
 function createTable(data) {
+	$("#searchResult").append($("<div>").addClass("text-right text-info small").text("註：點擊標題可排序"));
 	var table=document.createElement("table");
 	document.getElementById("searchResult").appendChild(table);
 	table.className="table table-striped table-condensed text-center";
@@ -585,7 +595,7 @@ function getInfo(uid) {
 }
 function searchSeat(page) {
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"getReservation",opt:3,data:$("#s_seat").val(),page:page,recperpage:20},
+		data:{cmd:"getReservation",opt:3,data:$("#s_seat").val(),page:page,recperpage:$("#perpage").val()},
 		beforeSend: function() {
 			return ($("#s_seat").val().length > 0);
 		},
@@ -604,7 +614,7 @@ function searchSeat(page) {
 }
 function searchID(page) {
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"getReservation",opt:1,data:$("#s_id").val(),page:page,recperpage:20},
+		data:{cmd:"getReservation",opt:1,data:$("#s_id").val(),page:page,recperpage:$("#perpage").val()},
 		beforeSend: function() {
 			var len=$("#s_id").val().length;
 			return ((len==5)||(len==6));
@@ -624,7 +634,7 @@ function searchID(page) {
 }
 function searchDate(page) {
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"getReservation",opt:2,data:$("#s_date").val(),page:page,recperpage:20},
+		data:{cmd:"getReservation",opt:2,data:$("#s_date").val(),page:page,recperpage:$("#perpage").val()},
 		beforeSend: function() {
 			return ($("#s_date").val().length > 0);
 		},
@@ -642,23 +652,18 @@ function searchDate(page) {
 	});
 }
 function showPage(p,page,func) {
-	ul=document.getElementById("pagination");
 	for(i in page) {
-		q=page[i];
-		var li=document.createElement("li");
-		var a=document.createElement("a");
+		var q=page[i];
+		var li=$("<li>");
 		if(q==0) {
-			a.innerHTML="…";
-			li.setAttribute("class","disabled");
+			li.addClass("disabled").append($("<a>").text("…"));
 		} else {
-			if (p==q) {
-				li.setAttribute("class","active");
+			li.attr("onclick",func+"("+q+");").append($("<a>").text(q));
+			if(p==q) {
+				li.addClass("active");
 			}
-			a.innerHTML=q;
-			li.setAttribute("onclick",func+"("+q+");");
 		}
-		li.appendChild(a);
-		ul.appendChild(li);
+		$("#pagination").append(li);
 	}
 }
 function getAvailSeats() {

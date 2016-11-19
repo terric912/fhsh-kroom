@@ -324,23 +324,28 @@ switch(@$_POST["cmd"]) {
 		$RPP=$_POST["recperpage"];
 		switch($_POST["opt"]) {
 			case 1:
-				$uid=ClsNo2Uid($_POST["data"]);
-				$max=$myDB->getCount("SELECT id FROM reservation WHERE user=?",array($uid));
-				$reservation=$myDB->doQuery("SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND user=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($uid));
+				$id="user";
+				$opt=ClsNo2Uid($_POST["data"]);
 				break;
 			case 2:
-				$date=date("Ymd",strtotime($_POST["data"]));
-				$max=$myDB->getCount("SELECT id FROM reservation WHERE bookdate=?",array($date));
-				$reservation=$myDB->doQuery("SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND bookdate=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($date));
+				$id="bookdate";
+				$opt=date("Ymd",strtotime($_POST["data"]));
 				break;
 			case 3:
-				$seat=$_POST["data"];
-				$max=$myDB->getCount("SELECT id FROM reservation WHERE seat=?",array($seat));
-				$reservation=$myDB->doQuery("SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND seat=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($seat));
+				$id="seat";
+				$opt=$_POST["data"];
 				break;
 			default: exit;
 		}
-		$max=ceil($max/$RPP);
+		$sql="SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND ".$id."=? ORDER BY timestamp DESC";
+		if($RPP>0) {
+			$sql.=sprintf(" LIMIT %d,%d",($page-1)*$RPP,$RPP);
+			$max=$myDB->getCount("SELECT id FROM reservation WHERE ".$id."=?",[$opt]);
+			$max=ceil($max/$RPP);
+		} else {
+			$max=1;
+		}
+		$reservation=$myDB->doQuery($sql,[$opt]);
 		$count=count($reservation);
 		$tval=array(TIME_AM,TIME_PM,TIME_NT);
 		$tname=array("上午","下午","晚上");
