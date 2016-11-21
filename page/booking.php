@@ -75,8 +75,17 @@ function setWeek(date,week) {
 	$("#showdate").attr("date",date);
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,async:false,
 		data:{cmd:"getRoomAvail",week:week},
+		beforeSend: function() {
+			$('[data-toggle="tooltip"]').tooltip("destroy");
+			$('[data-toggle="popover"]').popover("destroy");
+			$("td.isseat").each(function(){
+				var td=$("<td>").attr({id:$(this).attr("id"),class:"isseat"}).text($(this).attr("id"));
+				$(this).replaceWith(td);
+			});
+		},
 		success: function(data) {
 			room=JSON.parse(data);
+			setReserved();
 			setBooked(date);
 			avA=$("td[class='isseat'][id^='A']").length;
 			avB=$("td[class='isseat'][id^='B']").length;
@@ -108,6 +117,7 @@ function setReserved() {
 					$("#"+seat[i][0]).tooltip({container:"body",placement:"auto top",title:seat[i][1]});
 				}
 			}
+			$('[data-toggle="tooltip"]').tooltip();
 		}
 	});
 }
@@ -116,15 +126,20 @@ function setBooked(date) {
 		data:{cmd:"getBookedSeat",date:date},
 		success: function(data) {
 			var seat=JSON.parse(data);
-			$('[data-toggle="popover"]').popover("hide");
 			$("td.isseat:not(.reserved)").each(function() {
-				$(this).attr("class","isseat");
-				$(this).attr("data-content",toPopoverContent($(this).attr("id"),"--","--","--"));
+				$(this).attr({"data-toggle":"popover", "data-container":"body",
+					"data-placement":"auto right", "data-trigger":"focus click", "data-html":"true",
+					"data-title": $(this).attr("id") + "<span class='close' onclick='clspop(this);'>&times;</span>",
+					"data-content":toPopoverContent($(this).attr("id"),"--","--","--")});
 			});
 			for(i=0;i<seat.count;i++) {
 				var x=seat[i];
+				$("#"+x.id).removeClass("reserved");
 				$("#"+x.id).addClass(x.class);
-				$("#"+x.id).attr("data-content",toPopoverContent(x.id,x.am,x.pm,x.nt));
+				$("#"+x.id).attr({"data-toggle":"popover", "data-container":"body",
+					"data-placement":"auto right", "data-trigger":"focus click", "data-html":"true",
+					"data-title": x.id + "<span class='close' onclick='clspop(this);'>&times;</span>",
+					"data-content":toPopoverContent(x.id,x.am,x.pm,x.nt)});
 			}
 			for(i=0;i<3;i++) {
 				if(seat.self[i] != "--") {
@@ -133,6 +148,7 @@ function setBooked(date) {
 					$("#book"+(i+1)).html("--");
 				}
 			}
+			$('[data-toggle="popover"]').popover();
 		}
 	});
 }
@@ -189,16 +205,6 @@ function clspop(x) {
 	$("#"+pid).popover("hide");
 }
 $(document).ready(function(){
-	setReserved();
-	$("td.isseat:not(.reserved)").each(function(){
-		$(this).attr("data-toggle","popover");
-		$(this).attr("data-container","body");
-		$(this).attr("data-placement","auto right");
-		$(this).attr("data-trigger","focus click");
-		$(this).attr("data-html","true");
-		$(this).attr("data-title",$(this).attr("id")+"<span class='close' onclick='clspop(this);'>&times;</span>");
-	});
-	$('[data-toggle="popover"]').popover();
 	setWeek(<?php echo date("'Ymd',N",strtotime((date("Hi")<"1830")?"today":"tomorrow"));?>);
 });
 </script>
