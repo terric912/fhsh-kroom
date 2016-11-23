@@ -165,21 +165,21 @@ switch(@$_POST["cmd"]) {
 		$count=count($reservation);
 		$tval=array(TIME_AM,TIME_PM,TIME_NT);
 		$tname=array("上午","下午","晚上");
-		$tcancel=array("060000","100000","153000");
+		$tcancel=array("120000","170000","220000");
 		$data=array();
 		for($i=0;$i<$count;$i++) {
 			$cancel=(date("Ymd") < $reservation[$i]["bookdate"]);
 			for($t=0;$t<count($tval);$t++) {
 				if($reservation[$i]["booked"] & $tval[$t]) {
-					$data[$i]["id"]=$reservation[$i]["id"];
-					$data[$i]["date"]=$reservation[$i]["bookdate"];
-					$data[$i]["seat"]=$reservation[$i]["seat"];
 					$data[$i]["time"]=$tname[$t];
 					if((date("Ymd") == $reservation[$i]["bookdate"]) && (date("His") < $tcancel[$t])) {
 						$cancel=true;
 					}
 				}
 			}
+			$data[$i]["id"]=$reservation[$i]["id"];
+			$data[$i]["date"]=$reservation[$i]["bookdate"];
+			$data[$i]["seat"]=$reservation[$i]["seat"];
 			$data[$i]["cancel"]=$cancel;
 		}
 		$data["count"]=$count;

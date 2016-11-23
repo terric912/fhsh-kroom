@@ -101,9 +101,6 @@ $(document).ready(function(){
 ?>
 <div class="container">
 <h4>我的訂位紀錄</h4>
-	<div class="well well-sm">
-		註：早上六點前可取消早上時段；早上十點前可取消下午時段；下午三點半前可取消晚上時段。
-	</div>
 	<div id="resevation" class="table-responsive"></div>
 	<div class="text-center"><ul id="pagination" class="pagination"></ul></div>
 </div>
@@ -149,7 +146,7 @@ function cancel(id) {
 }
 function getBooked(page) {
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
-		data:{cmd:"getMyBooked",page:page,recperpage:10},
+		data:{cmd:"getMyBooked",page:page,recperpage:20},
 		success: function(data) {
 			data=JSON.parse(data);
 			if(data.count>0) {
