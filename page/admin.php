@@ -6,7 +6,7 @@
 	}
 	if(@$_POST["cmd"]=="punish") {
 		$admin=getSession("login")["id"];
-		$user=$_POST["sid"];
+		$user=ClsNo2Uid($_POST["sid"]);
 		$seat=(@$_POST["seat"])?$_POST["seat"]:null;
 		$date=date("Ymd",strtotime($_POST["date"]));
 		if($_POST["rules"] == 0) {
@@ -162,7 +162,7 @@ $(document).ready(function(){
 					<input type="hidden" name="cmd" value="punish">
 					<div class="form-group">
 						<label class="col-sm-2 control-label" for="sid">學號：</label>
-						<div class="col-sm-6"><input type="text" id="sid" name="sid" class="form-control" required></div>
+						<div class="col-sm-6"><input type="text" id="sid" name="sid" class="form-control" placeholder="請輸入學號(6碼)或班級座號(5碼)" required></div>
 					</div>
 					<div class="form-group">
 						<label class="col-sm-2 control-label" for="seat">座位：</label>
@@ -202,17 +202,21 @@ $(document).ready(function(){
 		<div id="todayViolation" class="panel-collapse collapse" role="tabpanel">
 			<div class="panel-body text-center">
 <?php
-	$data=$myDB->doQuery("SELECT * FROM violation WHERE timestamp like ? ORDER BY timestamp DESC",array(date("Y-m-d %")));
-	printf("%s<table class=\"table table-bordered table-striped text-center\">\n",indent(4));
+	$data=$myDB->doQuery("SELECT id,user,fault,timestamp,class,num,name FROM violation,account WHERE user=user_id AND timestamp like ? ORDER BY timestamp DESC",[date("Y-m-d %")]);
+	printf("%s<div class='text-right text-info small'>註：點擊標題可排序</div>\n",indent(4));
+	printf("%s<table id='tableVio'>\n",indent(4));
+	printf("%s<tr id='trHead'><th>%s</th></tr>\n",indent(4),join("</th><th>",["學號","班級座號","姓名","違規","登記時間","刪除"]));
 	foreach($data as $d) {
 		$id=$d["id"];
 		$user=$d["user"];
 		$fault=$d["fault"];
+		$name=$d["name"];
+		$time=$d["timestamp"];
+		$clsno=sprintf("%d%02d%02d",U2G($user),$d["class"],$d["num"]);
 		$del=sprintf("<span class='fa fa-trash' onclick='delPunish(%s);'></span>",$id);
 
-		printf("%s<tr id=\"tr%s\"><td width='100px'>%s",indent(5),$id,$user);
-		printf("</td><td class=\"text-left\">%s",$fault);
-		printf("</td><td width='30px'>%s</td></tr>\n",$del);
+		printf("%s<tr id=\"tr%s\"><td>%s",indent(4),$id,join("</td><td>",[$user,$clsno,$name,$fault,$time]));
+		printf("</td><td width='40px'>%s</td></tr>\n",$del);
 	}
 	printf("%s</table>\n",indent(4));
 ?>
@@ -242,6 +246,32 @@ function delPunish(id) {
 		}
 	});
 }
+function sortColumn() {
+	idx=this.cellIndex;
+	if(idx<0 || idx>4) return;
+	table=$("#tableVio").get(0);
+	data=[];
+	for(i=1;i<table.rows.length;i++) {
+		tr=table.rows[i];
+		data.push([tr.id,tr.cells[idx].textContent]);
+	}
+	if($(this).hasClass("fa")) {
+		$(this).toggleClass("fa-sort-desc fa-sort-asc");
+	} else {
+		$("th.fa").removeClass("fa fa-sort-asc fa-sort-desc");
+		$(this).addClass("fa fa-sort-asc");
+	}
+	if($(this).hasClass("fa-sort-asc")) {
+		data.sort(function(a,b){return a[1].toLowerCase().localeCompare(b[1].toLowerCase());});
+	} else {
+		data.sort(function(b,a){return a[1].toLowerCase().localeCompare(b[1].toLowerCase());});
+	}
+	for(i in data) $(table).append($("#"+data[i][0]));
+}
+$(document).ready(function(){
+	$("#tableVio").addClass("table table-bordered table-striped table-condensed text-center");
+	$("#trHead th").addClass("text-center").on("click",sortColumn);
+});
 </script>
 <?php
 		}
