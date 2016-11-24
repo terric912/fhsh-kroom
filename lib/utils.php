@@ -32,6 +32,7 @@ function indent($level) {
 }
 function ClsNo2Uid($clsno) {
 	if(strlen($clsno)!=5) return $clsno;
+	if(intval($clsno)!=$clsno) return $clsno;
 	global $myDB;
 	$uid_like=G2U(substr($clsno,0,1));
 	$num=$clsno%100;
