@@ -472,17 +472,14 @@ function sortColumn() {
 		$(this).toggleClass("fa-sort-desc fa-sort-asc");
 	} else {
 		$("td.fa").removeClass("fa fa-sort-asc fa-sort-desc");
-		$(this).addClass("fa fa-sort-asc");
+		$(this).addClass("fa fa-sort-desc");
 	}
 	if($(this).hasClass("fa-sort-asc")) {
 		data.sort(function(a,b){return a[1].toLowerCase().localeCompare(b[1].toLowerCase());});
 	} else {
 		data.sort(function(b,a){return a[1].toLowerCase().localeCompare(b[1].toLowerCase());});
 	}
-	$newtable=$("<table>").addClass(table.className).append($("#trHead"));
-	for(i in data) $newtable.append($(data[i][0]));
-	$("#searchResult").html($newtable);
-	$("#searchResult").prepend($("<div>").addClass("text-right text-info small").text("註：點擊標題可排序"));
+	for(i in data) $(table).append($(data[i][0]));
 }
 function createTable(data) {
 	$("#searchResult").append($("<div>").addClass("text-right text-info small").text("註：點擊標題可排序"));

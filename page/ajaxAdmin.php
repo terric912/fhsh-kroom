@@ -376,7 +376,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "delReservation": {
-		$myDB->doQuery("DELETE FROM reservation WHERE id IN (?)",[join(",",$_POST["data"])]);
+		$myDB->doQuery("DELETE FROM reservation WHERE id IN (".join(",",$_POST["data"]).")");
 		exit;
 	}
 	case "getInfo": {
@@ -525,7 +525,7 @@ switch(@$_POST["cmd"]) {
 		$result["data"]=$data;
 
 		$alert_times=3;
-		$user=$myDB->doQuery("SELECT user FROM reservation WHERE bookdate>? GROUP BY user",[date("Ymd",strtotime("+1 week"))]);
+		$user=$myDB->doQuery("SELECT user FROM reservation WHERE bookdate>? AND unbook_time is NULL GROUP BY user",[date("Ymd",strtotime("+1 week"))]);
 		$data=$myDB->doQuery("SELECT user,name,class,num,COUNT(user) as N FROM violation,account WHERE user=user_id AND user IN (".join(",",array_column($user,"user")).") AND date BETWEEN ? AND ? GROUP BY user HAVING N>=? ORDER BY N DESC,class ASC,num ASC",[$date1,$date2,$alert_times]);
 		$result["msg"]="";
 		if(count($data)>0) {
