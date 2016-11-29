@@ -80,7 +80,7 @@ function doBooking() {
 		$("input[id^='tr"+i+"-']").each(function(){
 			day[$(this).val()]=($(this).prop("checked"))?1:0;
 		});
-		data.push([$(id+"id").val(),$(id+"st").val(),day]);
+		data.push([$(id+"id").val(),$(id+"st").val().toUpperCase(),day]);
 	}
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
 		data:{cmd:"longReserve",data:data},
@@ -105,8 +105,9 @@ function doBooking() {
 			});
 			var seats=[];
 			$("input[id$='st']").each(function(){
-				var s=$(this).val();
-				if((s=="")||(-1!==seats.indexOf(s))) {
+				var s=$(this).val().toUpperCase();
+				var a=s.charCodeAt(0);
+				if((s=="")||(-1!==seats.indexOf(s))||(a<65||a>68)) {
 					$(this).addClass("bg-danger");ret=false;
 				} else {
 					$(this).removeClass("bg-danger");

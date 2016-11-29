@@ -196,7 +196,7 @@ switch(@$_POST["cmd"]) {
 		$seat=array();
 		for($i=1;$i<count($_POST["data"]);$i++) {
 			$user[$i]=ClsNo2Uid($_POST["data"][$i][0]);
-			$seat[$i]=$_POST["data"][$i][1];
+			$seat[$i]=strtoupper($_POST["data"][$i][1]);
 		}
 		$check=array();
 		$data=array();
@@ -232,7 +232,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "doBooking": {
-		$seat=$_POST["data"]["seat"];
+		$seat=strtoupper($_POST["data"]["seat"]);
 		$date=date("Ymd",strtotime($_POST["data"]["date"]));
 		$time=$_POST["data"]["time"];
 		$uid=$_POST["data"]["uid"];
