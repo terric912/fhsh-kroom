@@ -89,12 +89,14 @@ function putHtmlHeader() { print<<<EOT
 
 	<title>鳳新高中Ｋ書中心訂位系統</title>
 
-	<link href="../css/bootstrap.min.css" rel="stylesheet">
-	<link href="../css/font-awesome.min.css" rel="stylesheet">
+	<script src="../js/jquery-3.1.1.min.js"></script>
+	<script src="../js/bootstrap-3.3.7.min.js"></script>
+	<script src="../js/ie10-viewport-bug-workaround.js"></script>
+
+	<link href="../css/bootstrap-3.3.7.min.css" rel="stylesheet">
+	<link href="../css/font-awesome-4.7.0.min.css" rel="stylesheet">
 	<link href="../css/ie10-viewport-bug-workaround.css" rel="stylesheet">
 	<link href="../css/kroom.css" rel="stylesheet">
-
-	<script src="../js/jquery-1.12.4.min.js"></script>
 </head>
 <body>
 
@@ -108,10 +110,6 @@ function putHtmlFooter() { print<<<EOT
 	<a rel="license" target="_blank" href="http://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh_TW">
 	<img alt="創用 CC 授權條款" style="border-width:0;width:90px;" src="../img/cc-by-nc-sa-sm.png"></a>
 </div>
-
-<!-- Placed at the end of the document so the pages load faster -->
-<script src="../js/bootstrap.min.js"></script>
-<script src="../js/ie10-viewport-bug-workaround.js"></script>
 </body>
 </html>
 EOT;
