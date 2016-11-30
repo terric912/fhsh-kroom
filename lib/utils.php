@@ -79,14 +79,10 @@ function doPenalty($uid) {
 	$user=$myDB->doQuery("SELECT penalty,authority FROM account WHERE user_id=?",array($uid),true);
 	$penalty=$user["penalty"]+1;
 	$auth=$user["authority"] | AUTH_DISABLE;
-	if($penalty>=3) {
-		$strtime="+1 week";
-	} else if($penalty==2) {
-		$strtime="+2 days";
-	} else {
-		$strtime="+1 day";
+	if($penalty>0) {
+		$myDB->doQuery("UPDATE account SET penalty=?,authority=?,disabled_until=? WHERE user_id=?",[$penalty,$auth,date("Ymd",strtotime("+5 days")),$uid]);
+		$myDB->doQuery("DELETE FROM reservation WHERE user=? AND bookdate>? AND unbook_time is NULL",[$uid,date("Ymd")]);
 	}
-	$myDB->doQuery("UPDATE account SET penalty=?,authority=?,disabled_until=? WHERE user_id=?",array($penalty,$auth,date("Ymd",strtotime($strtime)),$uid));
 }
 function getPages($nowpage,$maxpage) {
 	$pages=($maxpage<6)?range(1,$maxpage):
