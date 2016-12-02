@@ -678,7 +678,7 @@ function getAvailSeats() {
 				$("input[name='seat']").prop("disabled","disabled");
 				alert("沒有位子或未開放！")
 			} else {
-				$("input[name='seat']").removeProp("disabled");
+				$("input[name='seat']").removeAttr("disabled");
 			}
 		}
 	});
