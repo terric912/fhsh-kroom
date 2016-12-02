@@ -596,22 +596,29 @@ switch(@$_POST["cmd"]) {
 	case "exportSeat": {
 		$date=date("Ymd",strtotime($_POST["date"]));
 		$time=$_POST["time"];
-		$result=[];$absent=[];
+		$result=[];$seats=[];$absent=[];
+
+		$data=$myDB->doQuery("SELECT seat_id FROM seat");
+		foreach($data as $d) array_push($seats,$d["seat_id"]);
+		natsort($seats);
+
 		$data=$myDB->doQuery("SELECT seat,user FROM absent WHERE date=? AND time=?",[$date,$time]);
 		foreach($data as $d) array_push($absent,$d["seat"]);
-		$data=$myDB->doQuery("SELECT seat,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL ORDER BY seat",[$date,$time]);
+
+		$data=$myDB->doQuery("SELECT seat,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$date,$time]);
 		foreach($data as $a) {
 			$clsno=sprintf("%d%02d%02d",U2G($a["user"]),$a["class"],$a["num"]);
-			$absent=(in_array($a["seat"],$absent))?"缺":"";
-			array_push($result,[$a["seat"],$clsno,$a["name"],$absent]);
+			$result[$a["seat"]]=[$a["seat"],$clsno,$a["name"],((in_array($a["seat"],$absent))?"缺":"")];
 		}
 		//下載csv檔
-		$content="";
-		foreach($result as $row) {
+		$content=join(",",["座位","班級座號","姓名","缺席"])."\n";
+		foreach($seats as $s) {
+			$row=(array_key_exists($s,$result)?$result[$s]:[$s]);
 			$content.=join(",",$row)."\n";
 		}
+		$filename=sprintf("seat_%s%s.csv",$date,($time==1)?"NT":(($time==2)?"PM":"AM"));
 		header("Content-type: text/csv;");
-		header("Content-Disposition: attachment; filename=kroom_".date("Ymd_His").".csv");
+		header("Content-Disposition: attachment; filename=".$filename);
 		echo mb_convert_encoding($content,"Big5");
 		exit;
 	}
