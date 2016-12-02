@@ -372,7 +372,6 @@ $(document).ready(function(){
 <h4>訂位紀錄管理</h4>
 	<div class="form-inline text-center well">
 		<div class="input-group">
-			<a class="btn btn-success" href="seat.php">座位表查詢</a>　
 			<div class="btn btn-primary" onclick="$('#addModal').modal('show');">新增訂位</div>
 		</div>　
 		<div class="form-group">

@@ -24,6 +24,7 @@ EOT;
 			putLink("admin.php?list","點名簿",4);
 			putLink("admin.php?punish","違規登記",4);
 			if (isAdmin()) {
+				putLink("seat.php","座位表查詢",4);
 				print<<<EOT
 			<li class="dropdown">
 				<a href="#" class="dropdown-toggle" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">系統管理<span class="caret"></span></a>
