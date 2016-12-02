@@ -593,6 +593,28 @@ switch(@$_POST["cmd"]) {
 		echo mb_convert_encoding($content,"Big5");
 		exit;
 	}
+	case "exportSeat": {
+		$date=date("Ymd",strtotime($_POST["date"]));
+		$time=$_POST["time"];
+		$result=[];$absent=[];
+		$data=$myDB->doQuery("SELECT seat,user FROM absent WHERE date=? AND time=?",[$date,$time]);
+		foreach($data as $d) array_push($absent,$d["seat"]);
+		$data=$myDB->doQuery("SELECT seat,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL ORDER BY seat",[$date,$time]);
+		foreach($data as $a) {
+			$clsno=sprintf("%d%02d%02d",U2G($a["user"]),$a["class"],$a["num"]);
+			$absent=(in_array($a["seat"],$absent))?"缺":"";
+			array_push($result,[$a["seat"],$clsno,$a["name"],$absent]);
+		}
+		//下載csv檔
+		$content="";
+		foreach($result as $row) {
+			$content.=join(",",$row)."\n";
+		}
+		header("Content-type: text/csv;");
+		header("Content-Disposition: attachment; filename=kroom_".date("Ymd_His").".csv");
+		echo mb_convert_encoding($content,"Big5");
+		exit;
+	}
 	case "getSeat": {
 		$date=date("Ymd",strtotime($_POST["data"]["date"]));
 		$time=$_POST["data"]["time"];
@@ -607,10 +629,10 @@ switch(@$_POST["cmd"]) {
 			array_push($result,$seat);
 			array_push($reserved,$a["seat_id"]);
 		}
-		$data=$myDB->doQuery("SELECT seat,name,user FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$date,$time]);
+		$data=$myDB->doQuery("SELECT seat,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$date,$time]);
 		foreach($data as $a) {
 			$seat["id"]=$a["seat"];
-			$seat["name"]=sprintf("<code>%s</code><small>%s<br>%s</small>",$a["seat"],$a["user"],$a["name"]);
+			$seat["name"]=sprintf("<code>%s</code><small>%d%02d%02d<br>%s</small>",$a["seat"],U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
 			$seat["class"]=(in_array($a["seat"],$absent))?"absent":"attend";
 			array_push($result,$seat);
 		}

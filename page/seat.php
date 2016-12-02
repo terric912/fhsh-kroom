@@ -10,6 +10,8 @@
 <div class="container">
 <h4>座位表查詢</h4>
 	<div class="well form-inline text-center">
+		<form method="post" target="_blank" action="ajaxAdmin.php">
+		<input type="hidden" name="cmd" value="exportSeat">
 		<input type="date" name="date" class="form-control" placeholder="輸入日期">　
 		<div class="btn-group" data-toggle="buttons">
 			<label class="btn btn-default"><input type="radio" name="time" value="<?php echo TIME_AM;?>">早上</label>
@@ -17,6 +19,8 @@
 			<label class="btn btn-default active"><input type="radio" name="time" value="<?php echo TIME_NT;?>" checked>晚上</label>
 		</div>　
 		<div class="btn btn-success" onclick="getSeat();">查　詢</div>
+		<div class="btn btn-default" onclick="exportSeat();">匯　出</div>
+		</form>
 	</div>
 	<div class="panel-group" id="rooms" role="tablist">
 <?php
@@ -41,6 +45,13 @@
 	</div>
 </div>
 <script>
+function exportSeat() {
+	if($("input[name='date']").val().length > 0) {
+		$("form").submit();
+	} else {
+		alert("請先輸入日期");
+	}
+}
 function getSeat() {
 	var data={
 		date:$("input[name='date']").val(),
