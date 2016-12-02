@@ -610,16 +610,29 @@ switch(@$_POST["cmd"]) {
 			$clsno=sprintf("%d%02d%02d",U2G($a["user"]),$a["class"],$a["num"]);
 			$result[$a["seat"]]=[$a["seat"],$clsno,$a["name"],((in_array($a["seat"],$absent))?"缺":"")];
 		}
-		//下載csv檔
-		$content=join(",",["座位","班級座號","姓名","缺席"])."\n";
-		foreach($seats as $s) {
-			$row=(array_key_exists($s,$result)?$result[$s]:[$s]);
-			$content.=join(",",$row)."\n";
+		//下載xlsx檔
+		$rows=[];
+		foreach(range('A','D') as $a) {
+			$rows[$a]=[];
+			array_push($rows[$a],["座位","班級座號","姓名","缺席"]);
 		}
-		$filename=sprintf("seat_%s%s.csv",$date,($time==1)?"NT":(($time==2)?"PM":"AM"));
-		header("Content-type: text/csv;");
-		header("Content-Disposition: attachment; filename=".$filename);
-		echo mb_convert_encoding($content,"Big5");
+		foreach($seats as $s) {
+			$a=substr($s,0,1);
+			array_push($rows[$a],(array_key_exists($s,$result)?$result[$s]:[$s]));
+		}
+		$excel=new PHPExcel(); $sheet=[];
+		$excel->removeSheetByIndex($excel->getActiveSheetIndex());
+		foreach(range('A','D') as $r) {
+			$sheet[$r]=new PHPExcel_Worksheet($excel,$r);
+			$sheet[$r]->fromArray($rows[$r]);
+			$excel->addSheet($sheet[$r]);
+		}
+		$filename=sprintf("seat_%s%s.xlsx",$date,($time==1)?"NT":(($time==2)?"PM":"AM"));
+		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+		header('Content-Disposition: attachment;filename='.$filename);
+		$objWriter = new PHPExcel_Writer_Excel2007($excel);
+		$objWriter->setPreCalculateFormulas(false);
+		$objWriter->save('php://output');
 		exit;
 	}
 	case "getSeat": {

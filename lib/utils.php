@@ -3,7 +3,7 @@ require_once("util_session.php");
 require_once("util_DEF.php");
 require_once("util_db.php");
 include_once("util_html.php");
-require_once("Classes/PHPExcel/IOFactory.php");
+require_once("Classes/PHPExcel.php");
 date_default_timezone_set('Asia/Taipei');
 
 function isAuthorized() {
