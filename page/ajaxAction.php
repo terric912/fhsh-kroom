@@ -253,7 +253,13 @@ switch(@$_POST["cmd"]) {
 				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allusr[$d]]);
 				$myDB->doQuery("INSERT INTO violation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
 					[$allusr[$d],$admin,$d,$fault,date("Ymd")]);
-				if($doPenalty) doPenalty($allusr[$d]);
+
+				if($myDB->getCount("SELECT id FROM reservation WHERE user=? AND bookdate=?",
+					[$allusr[$d],date("Ymd",strtotime("+1 week"))])) {
+					/* 下週仍有訂位記錄者，表示為長期訂位，違規另外處理。*/
+				} else if($doPenalty) {
+					doPenalty($allusr[$d]);
+				}
 			}
 			/* 記班級缺席數 */
 			if(array_key_exists($d,$allrsv)) {
