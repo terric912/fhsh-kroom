@@ -583,14 +583,53 @@ switch(@$_POST["cmd"]) {
 		}
 		for($j=1;$j<$lenCol;$j++) $data[$lenRow][$j]=round($data[$lenRow][$j]/($lenRow-1),2);
 
-		//下載csv檔
-		$content="";
-		foreach($data as $row) {
-			$content.=join(",",$row)."\n";
+		//統計每天各座位的出席情況
+		$excel=new PHPExcel(); $sheet=[];
+		$activeSheet=$excel->getSheet(0)->setTitle("高三班級統計")->fromArray($data);
+		$activeSheet->getColumnDimension("A")->setAutoSize(true);
+
+		$result=[];$seats=[]; $rows=[]; $dates=["出席座位"];
+		$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE bookdate BETWEEN ? AND ? GROUP BY bookdate ORDER BY bookdate",[$date1,$date2]);
+		foreach($data as $d) array_push($dates,$d["bookdate"]);
+		foreach(range('A','D') as $a) {
+			$rows[$a]=[];
+			array_push($rows[$a],$dates);
 		}
-		header("Content-type: text/csv;");
-		header("Content-Disposition: attachment; filename=kroom_".date("Ymd_His").".csv");
-		echo mb_convert_encoding($content,"Big5");
+		$len=count($dates);
+		$data=$myDB->doQuery("SELECT seat_id FROM seat");
+		foreach($data as $d) {
+			$result[$d["seat_id"]]=array_fill(0,$len+1,"");
+			$result[$d["seat_id"]][0]=$d["seat_id"];
+			array_push($seats,$d["seat_id"]);
+		}
+		natsort($seats);
+
+		$data=$myDB->doQuery("SELECT seat,bookdate,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate BETWEEN ? AND ? AND booked=? AND unbook_time is NULL",[$date1,$date2,TIME_NT]);
+		foreach($data as $a) {
+			$idx=array_search($a["bookdate"],$dates);
+			if(0==$myDB->getCount("SELECT id FROM absent WHERE user=? AND seat=? AND date=? AND time=?",[$a["user"],$a["seat"],date("Y-m-d",strtotime($a["bookdate"])),TIME_NT])) {
+				$result[$a["seat"]][$idx]=sprintf("%d%02d%02d\n%s",U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
+			}
+		}
+		foreach($seats as $s) array_push($rows[substr($s,0,1)],$result[$s]);
+		//下載xlsx檔
+		foreach(range('A','D') as $r) {
+			$sheet[$r]=new PHPExcel_Worksheet($excel,$r);
+			$sheet[$r]->fromArray($rows[$r]);
+			foreach($sheet[$r]->getCellCollection(false) as $cell) {
+				$sheet[$r]->getCell($cell)->getStyle()->getAlignment()
+					->setHorizontal(PHPExcel_Style_Alignment::HORIZONTAL_CENTER)
+					->setVertical(PHPExcel_Style_Alignment::VERTICAL_CENTER)
+					->setWrapText(true);
+			}
+			$excel->addSheet($sheet[$r]);
+		}
+		$filename=sprintf("kroom_%s-%s.xlsx",$date1,$date2);
+		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+		header('Content-Disposition: attachment;filename='.$filename);
+		$objWriter = new PHPExcel_Writer_Excel2007($excel);
+		$objWriter->setPreCalculateFormulas(false);
+		$objWriter->save('php://output');
 		exit;
 	}
 	case "exportSeat": {
@@ -617,8 +656,7 @@ switch(@$_POST["cmd"]) {
 			array_push($rows[$a],["座位","班級座號","姓名","缺席"]);
 		}
 		foreach($seats as $s) {
-			$a=substr($s,0,1);
-			array_push($rows[$a],(array_key_exists($s,$result)?$result[$s]:[$s]));
+			array_push($rows[substr($s,0,1)],(array_key_exists($s,$result)?$result[$s]:[$s]));
 		}
 		$excel=new PHPExcel(); $sheet=[];
 		$excel->removeSheetByIndex($excel->getActiveSheetIndex());
