@@ -87,14 +87,10 @@ function setWeek(date,week) {
 			room=JSON.parse(data);
 			setReserved();
 			setBooked(date);
-			avA=$("td[class='isseat'][id^='A']").length;
-			avB=$("td[class='isseat'][id^='B']").length;
-			avC=$("td[class='isseat'][id^='C']").length;
-			var avn=[0,avA,avB,avC];//ABCD
 			var rid=["A","B","C","D"];
 			for(i in rid) {
 				r=rid[i];
-				if(room[r] != 0 && avn[i] == 0) {
+				if(room[r]>0) {
 					$("#Room"+r).removeClass("hide");
 				} else {
 					$("#Room"+r).addClass("hide");
