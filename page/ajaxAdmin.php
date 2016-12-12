@@ -604,10 +604,14 @@ switch(@$_POST["cmd"]) {
 		}
 		natsort($seats);
 
+		$absent=[];
+		$data=$myDB->doQuery("SELECT date,seat FROM absent WHERE date BETWEEN ? AND ? AND time=?",[$date1,$date2,TIME_NT]);
+		foreach($data as $d) array_push($absent,sprintf("%s-%s",date("Ymd",strtotime($d["date"])),$d["seat"]));
+
 		$data=$myDB->doQuery("SELECT seat,bookdate,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate BETWEEN ? AND ? AND booked=? AND unbook_time is NULL",[$date1,$date2,TIME_NT]);
 		foreach($data as $a) {
-			$idx=array_search($a["bookdate"],$dates);
-			if(0==$myDB->getCount("SELECT id FROM absent WHERE user=? AND seat=? AND date=? AND time=?",[$a["user"],$a["seat"],date("Y-m-d",strtotime($a["bookdate"])),TIME_NT])) {
+			if(FALSE===array_search(sprintf("%s-%s",$a["bookdate"],$a["seat"]),$absent)) {
+				$idx=array_search($a["bookdate"],$dates);
 				$result[$a["seat"]][$idx]=sprintf("%d%02d%02d\n%s",U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
 			}
 		}
@@ -616,6 +620,7 @@ switch(@$_POST["cmd"]) {
 		foreach(range('A','D') as $r) {
 			$sheet[$r]=new PHPExcel_Worksheet($excel,$r);
 			$sheet[$r]->fromArray($rows[$r]);
+			foreach(range('A',$sheet[$r]->getHighestDataColumn()) as $col) $sheet[$r]->getColumnDimension($col)->setWidth(11);
 			foreach($sheet[$r]->getCellCollection(false) as $cell) {
 				$sheet[$r]->getCell($cell)->getStyle()->getAlignment()
 					->setHorizontal(PHPExcel_Style_Alignment::HORIZONTAL_CENTER)
