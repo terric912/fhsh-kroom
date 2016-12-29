@@ -165,7 +165,7 @@ switch(@$_POST["cmd"]) {
 		$count=count($reservation);
 		$tval=array(TIME_AM,TIME_PM,TIME_NT);
 		$tname=array("上午","下午","晚上");
-		$tcancel=array("120000","170000","220000");
+		$tcancel=array("060000","100000","153000");
 		$data=array();
 		for($i=0;$i<$count;$i++) {
 			$cancel=(date("Ymd") < $reservation[$i]["bookdate"]);
