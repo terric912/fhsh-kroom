@@ -234,7 +234,7 @@ switch(@$_POST["cmd"]) {
 		$fault=$myDB->doQuery("SELECT rule FROM rules WHERE id=1",null,true)[0];
 
 		$allrsv=[];
-		$data=$myDB->doQuery("SELECT seat_id,reserved FROM seat WHERE reserved > 1");
+		$data=$myDB->doQuery("SELECT seat_id,reserved FROM seat WHERE reserved >= 1");
 		foreach($data as $d) $allrsv[$d["seat_id"]]=$d["reserved"];
 		$allusr=[];
 		$data=$myDB->doQuery("SELECT seat,user FROM reservation WHERE bookdate=? AND booked=? AND unbook_time is NULL",[date("Ymd"),$time]);
@@ -254,15 +254,12 @@ switch(@$_POST["cmd"]) {
 				$myDB->doQuery("INSERT INTO violation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
 					[$allusr[$d],$admin,$d,$fault,date("Ymd")]);
 
-				if($myDB->getCount("SELECT id FROM reservation WHERE user=? AND bookdate=?",
-					[$allusr[$d],date("Ymd",strtotime("+1 week"))])) {
-					/* 下週仍有訂位記錄者，表示為長期訂位，違規另外處理。*/
-				} else if($doPenalty) {
+				if(!array_key_exists($d,$allrsv) && $doPenalty) {
 					doPenalty($allusr[$d]);
 				}
 			}
 			/* 記班級缺席數 */
-			if(array_key_exists($d,$allrsv)) {
+			if(array_key_exists($d,$allrsv) && $allrsv[$d] > 1) {
 				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allrsv[$d]]);
 				$allcls[$allrsv[$d]][1]++;
 			}
