@@ -19,12 +19,12 @@
 <h4>館室座位管理</h4>
 	<div class="well well-sm">設定保留座位：
 		<div class='btn-group' data-toggle='buttons'>
-			<label class='btn btn-default reserved'><input type='radio' name='rvset' value='1' checked>保留</label>
 <?php
 for($i=301;$i<=319;$i++) {
 	printf("%s<label class='btn btn-default reserved r%d'><input type='radio' name='rvset' value='%d'>%d</label>\n",indent(3),$i,$i,$i);
 }
 ?>
+			<label class='btn btn-default reserved'><input type='radio' name='rvset' value='1' checked>保留</label>
 		</div>
 	</div>
 	<div class="panel-group" id="rooms" role="tablist">
@@ -125,9 +125,6 @@ $(document).ready(function(){
 	});
 });
 </script>
-<style>
-.reserved { background-color:lightpink; }
-</style>
 <?php
 		} break;
 	case "rule": {
