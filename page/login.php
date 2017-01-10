@@ -21,6 +21,7 @@
 				"gender"	=> $data["gender"],
 				"auth"		=> $data["authority"]);
 			setSession("login",$sdata);
+			$myDB->doQuery("INSERT INTO login (userID,fromIP) VALUES (?,?)",[$data["user_id"],$_SERVER['REMOTE_ADDR']]);
 			return 0;
 		}
 		return 2;//password error
