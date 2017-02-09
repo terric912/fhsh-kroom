@@ -12,7 +12,7 @@
 			<input id="searchText" type="search" class="form-control" placeholder="請輸入學號(6碼)或班級座號(5碼)">
 			<span class="input-group-btn">
 				<button type="button" onclick="doSearch();" class="btn btn-default"><span class="fa fa-search"></span></button>
-				<button type="button" onclick="KB.showKB('#searchText');" class="btn btn-default kb"><i class="fa fa-keyboard-o"></i></button>
+				<button type="button" onclick="KB.showKB('#searchText');" class="btn btn-default kb" tabindex="-1"><i class="fa fa-keyboard-o"></i></button>
 			</span>
 		</div>
 		<div id="searchResult"><br></div>

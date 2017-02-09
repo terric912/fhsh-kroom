@@ -74,13 +74,13 @@ EOT;
 		<div class="input-group">
 			<input id="loginID" name="name" type="text" class="form-control input-lg" placeholder="請輸入帳號／學號">
 			<span class="input-group-btn">
-				<button type="button" class="btn btn-default btn-lg kb" onclick="KB.showKB('#loginID');"><i class="fa fa-keyboard-o"></i></button>
+				<button type="button" class="btn btn-default btn-lg kb" onclick="KB.showKB('#loginID');" tabindex="-1"><i class="fa fa-keyboard-o"></i></button>
 			</span>
 		</div><br>
 		<div class="input-group">
 			<input id="loginPW" name="pass" type="password" class="form-control input-lg" placeholder="請輸入密碼">
 			<span class="input-group-btn">
-				<button type="button" class="btn btn-default btn-lg kb" onclick="KB.showKB('#loginPW');"><i class="fa fa-keyboard-o"></i></button>
+				<button type="button" class="btn btn-default btn-lg kb" onclick="KB.showKB('#loginPW');" tabindex="-1"><i class="fa fa-keyboard-o"></i></button>
 			</span>
 		</div>
 		<span class="help-block text-left">※ 預設登入密碼為身份證字號，字母大寫。</span><br>
