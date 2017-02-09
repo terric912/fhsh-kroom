@@ -40,7 +40,7 @@ switch(@$_POST["cmd"]) {
 					} elseif($cmdlen==3) { //班級
 						$uid_like=G2U(substr($cmd[1],0,1));
 						$class=$cmd[1]%100;
-						$data=$myDB->doQuery($sql." WHERE class=? AND user_id LIKE ? ORDER BY user_id ASC",array($class,$uid_like."%"));
+						$data=$myDB->doQuery($sql." WHERE class=? AND user_id LIKE ? ORDER BY num ASC",array($class,$uid_like."%"));
 					} elseif($cmdlen==5) { //班級座號
 						$uid_like=G2U(substr($cmd[1],0,1));
 						$num=$cmd[1]%100;

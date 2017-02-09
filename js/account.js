@@ -283,7 +283,7 @@ function del(uid) {
 		uidArray=[uid];
 	}
 	if(confirm("確定要刪除 "+uidArray.join()+" 嗎？") == false) return false;
-	$.post("ajaxAdmin.php",{cmd:"del",uid:uid},function(data,status){
+	$.post("ajaxAdmin.php",{cmd:"del",uid:uidArray},function(data,status){
 		if(status=="success") {
 			for(i in uidArray) {
 				id="#tr" + uidArray[i];
