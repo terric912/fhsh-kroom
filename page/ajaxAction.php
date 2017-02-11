@@ -193,14 +193,23 @@ switch(@$_POST["cmd"]) {
 		$page=$_POST["page"];
 		$max=$myDB->getCount("SELECT id FROM violation WHERE user=?",array($uid));
 		$max=ceil($max/$RPP);
-		$violation=$myDB->doQuery("SELECT id,fault,timestamp FROM violation WHERE user=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($uid));
-		$count=count($violation);
-		$data=array();
-		for($i=0;$i<$count;$i++) {
-			$data[$i]["date"]=date("Y-m-d H:i",strtotime($violation[$i]["timestamp"]));
-			$data[$i]["item"]=$violation[$i]["fault"];
+
+		$data=[]; $idx=0;
+		if($page==1 && 0 < $myDB->getCount("SELECT fault,timestamp FROM recentViolation WHERE user=?",[$uid])) {
+			$recent=$myDB->doQuery("SELECT fault,timestamp FROM recentViolation WHERE user=? ORDER BY timestamp DESC",[$uid]);
+			foreach($recent as $r) {
+				$data[$idx]["date"]=date("Y-m-d H:i",strtotime($r["timestamp"]));
+				$data[$idx]["item"]=$r["fault"];
+				$idx++;
+			}
 		}
-		$data["count"]=$count;
+		$violation=$myDB->doQuery("SELECT fault,timestamp FROM violation WHERE user=? ORDER BY timestamp DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),[$uid]);
+		foreach($violation as $v) {
+			$data[$idx]["date"]=date("Y-m-d H:i",strtotime($v["timestamp"]));
+			$data[$idx]["item"]=$v["fault"];
+			$idx++;
+		}
+		$data["count"]=$idx;
 		$data["pages"]=getPages($page,$max);
 		echo json_encode($data);
 		exit;
@@ -230,33 +239,29 @@ switch(@$_POST["cmd"]) {
 		$admin=getSession("login")["id"];
 		$tval=array(TIME_OFF,TIME_AM,TIME_PM,TIME_NT,TIME_NT);
 		$time=$tval[$_POST["time"]];
-		$doPenalty=($_POST["time"]<count($tval)-1);
+		$doPenalty=($_POST["time"]<count($tval)-1); //晚上第二節不記違規
 		$fault=$myDB->doQuery("SELECT rule FROM rules WHERE id=1",null,true)[0];
 
-		$allrsv=[];
+		$allrsv=[];/* 所有保留位 */
 		$data=$myDB->doQuery("SELECT seat_id,reserved FROM seat WHERE reserved >= 1");
 		foreach($data as $d) $allrsv[$d["seat_id"]]=$d["reserved"];
-		$allusr=[];
+		$allusr=[];/* 所有訂位者 */
 		$data=$myDB->doQuery("SELECT seat,user FROM reservation WHERE bookdate=? AND booked=? AND unbook_time is NULL",[date("Ymd"),$time]);
 		foreach($data as $d) $allusr[$d["seat"]]=$d["user"];
-		$allcls=[];
+		$allcls=[];/* 班級保留位 */
 		$data=$myDB->doQuery("SELECT reserved as C,COUNT(reserved) as N FROM seat WHERE reserved > 1 GROUP BY reserved");
 		foreach($data as $d) $allcls[$d["C"]]=[$d["N"],0];
 
 		foreach($_POST["data"] as $d) {
-			/* 記缺席 */
+			/* 不重覆記缺席 */
 			if($myDB->getCount("SELECT id FROM absent WHERE date=? AND time=? AND seat=?",[date("Y-m-d"),$time,$d])) {
 				continue;
 			}
 			/* 記個人違規 */
-			if(array_key_exists($d,$allusr)) {
+			if(array_key_exists($d,$allusr) && $doPenalty) {
 				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allusr[$d]]);
-				$myDB->doQuery("INSERT INTO violation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
+				$myDB->doQuery("INSERT INTO recentViolation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
 					[$allusr[$d],$admin,$d,$fault,date("Ymd")]);
-
-				if(!array_key_exists($d,$allrsv) && $doPenalty) {
-					doPenalty($allusr[$d]);
-				}
 			}
 			/* 記班級缺席數 */
 			if(array_key_exists($d,$allrsv) && $allrsv[$d] > 1) {
@@ -268,6 +273,10 @@ switch(@$_POST["cmd"]) {
 			$myDB->doQuery("INSERT INTO senior (date,time,class,num,absent) VALUES (?,?,?,?,?)",
 				[date("Y-m-d"),$time,$k,$allcls[$k][0],$allcls[$k][1]]);
 		}
+		exit;
+	}
+	case "delRecentVio": {
+		$myDB->doQuery("DELETE FROM recentViolation WHERE id=?",[$_POST["id"]]);
 		exit;
 	}
 	case "delPunish": {

@@ -17,9 +17,8 @@
 		} else {
 			$fault=$myDB->doQuery("SELECT rule FROM rules WHERE id=?",array($_POST["rules"]),true)[0];
 		}
-		$myDB->doQuery("INSERT INTO violation (user,seat,fault,admin,date) VALUES (?,?,?,?,?)",
+		$myDB->doQuery("INSERT INTO recentViolation (user,seat,fault,admin,date) VALUES (?,?,?,?,?)",
 			array($user,$seat,$fault,$admin,$date));
-		doPenalty($user);
 		header("Location: admin.php?punish");
 		exit;
 	}
@@ -154,9 +153,9 @@ $(document).ready(function(){
 <div class="panel-group" id="listPunish" role="tablist">
 	<div class="panel panel-default">
 		<div class="panel-heading collapsed" role="tab">
-			<a href="#punish" aria-controls="punish" data-toggle="collapse" data-parent="#listPunish" aria-expanded="true"><h4 class="panel-title">違規登記</h4></a>
+			<a href="#punish" aria-controls="punish" data-toggle="collapse" data-parent="#listPunish" aria-expanded="false"><h4 class="panel-title">違規登記</h4></a>
 		</div>
-		<div id="punish" class="panel-collapse collapse in" role="tabpanel">
+		<div id="punish" class="panel-collapse collapse" role="tabpanel">
 			<div class="panel-body">
 				<form role="form" class="form-horizontal" method="post" action="admin.php">
 					<input type="hidden" name="cmd" value="punish">
@@ -197,15 +196,16 @@ $(document).ready(function(){
 	</div>
 	<div class="panel panel-default">
 		<div class="panel-heading collapsed" role="tab">
-			<a href="#todayViolation" aria-controls="todayViolation" data-toggle="collapse" data-parent="#listPunish" aria-expanded="false"><h4 class="panel-title">今日違規記錄</h4></a>
+			<a href="#todayViolation" aria-controls="todayViolation" data-toggle="collapse" data-parent="#listPunish" aria-expanded="true"><h4 class="panel-title">最近違規記錄</h4></a>
 		</div>
-		<div id="todayViolation" class="panel-collapse collapse" role="tabpanel">
+		<div id="todayViolation" class="panel-collapse collapse in" role="tabpanel">
 			<div class="panel-body text-center">
 <?php
-	$data=$myDB->doQuery("SELECT id,user,fault,timestamp,class,num,name FROM violation,account WHERE user=user_id AND timestamp like ? ORDER BY timestamp DESC",[date("Y-m-d %")]);
+	$data=$myDB->doQuery("SELECT id,user,fault,timestamp,class,num,name FROM recentViolation,account WHERE user=user_id ORDER BY timestamp DESC");
 	printf("%s<div class='text-right text-info small'>註：點擊標題可排序</div>\n",indent(4));
 	printf("%s<table id='tableVio'>\n",indent(4));
-	printf("%s<tr id='trHead'><th>%s</th></tr>\n",indent(4),join("</th><th>",["學號","班級座號","姓名","違規","登記時間","刪除"]));
+	printf("%s<tr id='trHead'><th>%s</th><th width='40px'>刪除</th></tr>\n",
+		indent(4),join("</th><th>",["學號","班級座號","姓名","違規","登記時間"]));
 	foreach($data as $d) {
 		$id=$d["id"];
 		$user=$d["user"];
@@ -213,10 +213,8 @@ $(document).ready(function(){
 		$name=$d["name"];
 		$time=$d["timestamp"];
 		$clsno=sprintf("%d%02d%02d",U2G($user),$d["class"],$d["num"]);
-		$del=sprintf("<span class='fa fa-trash' onclick='delPunish(%s);'></span>",$id);
-
-		printf("%s<tr id=\"tr%s\"><td>%s",indent(4),$id,join("</td><td>",[$user,$clsno,$name,$fault,$time]));
-		printf("</td><td width='40px'>%s</td></tr>\n",$del);
+		$del=sprintf("<span class='fa fa-trash' onclick='del(%s);'></span>",$id);
+		printf("%s<tr id=\"tr%s\"><td>%s</td></tr>\n",indent(4),$id,join("</td><td>",[$user,$clsno,$name,$fault,$time,$del]));
 	}
 	printf("%s</table>\n",indent(4));
 ?>
@@ -235,9 +233,9 @@ function addRule() {
 		$("input[name=newrule]").removeAttr("required");
 	}
 }
-function delPunish(id) {
+function del(id) {
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
-		data:{cmd:"delPunish",id:id},
+		data:{cmd:"delRecentVio",id:id},
 		beforeSend: function() {
 			return confirm("確定要刪除記錄嗎？");
 		},

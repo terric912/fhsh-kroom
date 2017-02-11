@@ -170,6 +170,7 @@ switch(@$_POST["cmd"]) {
 			$myDB->doQuery("DELETE FROM account WHERE user_id=?",array($uid));
 			$myDB->doQuery("DELETE FROM reservation WHERE user=?",array($uid));
 			$myDB->doQuery("DELETE FROM violation WHERE user=?",array($uid));
+			$myDB->doQuery("DELETE FROM recentViolation WHERE user=?",array($uid));
 		}
 		exit;
 	}
