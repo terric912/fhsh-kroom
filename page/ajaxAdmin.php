@@ -8,15 +8,16 @@ switch(@$_POST["cmd"]) {
 		$uid=@$_POST["uid"];
 		$ret="error";
 		if(strlen($uid)>0 && ((!is_numeric(substr($uid,0,1))) || (strlen($uid)==6 && is_numeric($uid)))) {
-			$n=$myDB->getCount("SELECT * FROM account WHERE user_id=?",array(@$_POST["uid"]));
-			if($n==0) $ret="ok";
+			if(0 == $myDB->getCount("SELECT * FROM account WHERE user_id=?",[@$_POST["uid"]])) {
+				$ret="ok";
+			}
 		}
 		echo $ret;
 		exit;
 	}
 	case "listUser": {
 		$sql="SELECT user_id,class,num,name,penalty,authority FROM account";
-		$data=array();
+		$data=[];
 		$cmd=explode(",",@$_POST["list"]);
 		if(count($cmd)==2) {
 			$cmdlen=strlen($cmd[1]);
@@ -33,26 +34,26 @@ switch(@$_POST["cmd"]) {
 					break;
 				case "list":
 					if(!is_numeric(substr($cmd[1],0,1)) && $cmdlen > 0) {
-						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",array("%".$cmd[1]."%"));
+						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",["%".$cmd[1]."%"]);
 					} elseif($cmdlen==1) { //年級
 						$uid_like=G2U($cmd[1]);
-						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",array($uid_like."%"));
+						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",[$uid_like."%"]);
 					} elseif($cmdlen==3) { //班級
 						$uid_like=G2U(substr($cmd[1],0,1));
 						$class=$cmd[1]%100;
-						$data=$myDB->doQuery($sql." WHERE class=? AND user_id LIKE ? ORDER BY num ASC",array($class,$uid_like."%"));
+						$data=$myDB->doQuery($sql." WHERE class=? AND user_id LIKE ? ORDER BY num ASC",[$class,$uid_like."%"]);
 					} elseif($cmdlen==5) { //班級座號
 						$uid_like=G2U(substr($cmd[1],0,1));
 						$num=$cmd[1]%100;
 						$class=($cmd[1]%10000-$num)/100;
-						$data=$myDB->doQuery($sql." WHERE class=? AND num=? AND user_id LIKE ? ORDER BY user_id ASC",array($class,$num,$uid_like."%"));
+						$data=$myDB->doQuery($sql." WHERE class=? AND num=? AND user_id LIKE ? ORDER BY user_id ASC",[$class,$num,$uid_like."%"]);
 					} else { //帳號
-						$data=$myDB->doQuery($sql." WHERE user_id=? ORDER BY user_id ASC",array($cmd[1]));
+						$data=$myDB->doQuery($sql." WHERE user_id=? ORDER BY user_id ASC",[$cmd[1]]);
 					}
 					break;
 			}
 		}
-		$newdata=array();
+		$newdata=[];
 		foreach($data as $d) {
 			$uid=$d["user_id"];
 			$clsno="無";
@@ -82,12 +83,12 @@ switch(@$_POST["cmd"]) {
 		}
 		if(isset($data["disable"])) $auth|=AUTH_DISABLE;
 		$myDB->doQuery("INSERT INTO account (user_id,pswd,authority,name,gender,def_pw) VALUES (?,?,?,?,?,?)",
-			array($data["uid"],encryptPW($data["pswd"],$data["uid"]),$auth,$data["name"],$data["gender"],$data["idNum"]));
+			[$data["uid"],encryptPW($data["pswd"],$data["uid"]),$auth,$data["name"],$data["gender"],$data["idNum"]]);
 		if(isset($data["clsnum"])) {
 			$clsnum=$data["clsnum"];
 			$num=$clsnum%100;
 			$cls=(($clsnum-$num)/100)%100;
-			$myDB->doQuery("UPDATE account SET class=?, num=? WHERE user_id=?",array($cls,$num,$data["uid"]));
+			$myDB->doQuery("UPDATE account SET class=?, num=? WHERE user_id=?",[$cls,$num,$data["uid"]]);
 		}
 		exit;
 	}
@@ -106,12 +107,12 @@ switch(@$_POST["cmd"]) {
 			$disDate=date("Ymd",strtotime($data["disDate"]));
 		}
 		$myDB->doQuery("UPDATE account SET authority=?,name=?,gender=?,def_pw=?,penalty=?,disabled_until=? WHERE user_id=?",
-			array($auth,$data["name"],$data["gender"],$data["idNum"],$data["penalty"],$disDate,$data["uid"]));
+			[$auth,$data["name"],$data["gender"],$data["idNum"],$data["penalty"],$disDate,$data["uid"]]);
 		if(isset($data["class"]) && isset($data["num"])) {
-			$myDB->doQuery("UPDATE account SET class=?, num=? WHERE user_id=?",array($data["class"],$data["num"],$data["uid"]));
+			$myDB->doQuery("UPDATE account SET class=?, num=? WHERE user_id=?",[$data["class"],$data["num"],$data["uid"]]);
 		}
 		if(isset($data["pswd"])) {
-			$myDB->doQuery("UPDATE account SET pswd=? WHERE user_id=?",array(encryptPW($data["pswd"],$data["uid"]),$data["uid"]));
+			$myDB->doQuery("UPDATE account SET pswd=? WHERE user_id=?",[encryptPW($data["pswd"],$data["uid"]),$data["uid"]]);
 		}
 		exit;
 	}
@@ -121,16 +122,15 @@ switch(@$_POST["cmd"]) {
 		file_put_contents($uploadfile,base64_decode(substr($_POST["data"],strpos($_POST["data"],"base64")+7)));
 		$data=getExcel($uploadfile);
 		unlink($uploadfile);
-		$newuser=array();
-		$exist=array();
+		$newuser=[]; $exist=[];
 		//年級、班級、座號、學號、性別、姓名、身份證
 		foreach($data as $sheet) {
 			foreach($sheet as $row) {
 				list(,$cls,$num,$uid,$sex,$name,$defpw)=$row;
-				if($myDB->getCount("SELECT * FROM account WHERE user_id=?",array($uid))==0) {
-					array_push($newuser,array($uid,encryptPW($defpw,$uid),$cls,$num,$sex,$name,0,$defpw));
+				if(0 == $myDB->getCount("SELECT * FROM account WHERE user_id=?",[$uid])) {
+					array_push($newuser,[$uid,encryptPW($defpw,$uid),$cls,$num,$sex,$name,0,$defpw]);
 				} else {
-					array_push($exist,array($cls,$num,$sex,$name,$defpw,$uid));
+					array_push($exist,[$cls,$num,$sex,$name,$defpw,$uid]);
 				}
 			}
 		}
@@ -149,33 +149,33 @@ switch(@$_POST["cmd"]) {
 	case "ban": {
 		foreach($_POST["uid"] as $uid) {
 			if(getSession("login")["id"] == $uid) continue;
-			$user=$myDB->doQuery("SELECT authority FROM account WHERE user_id=?",array($uid),true);
+			$user=$myDB->doQuery("SELECT authority FROM account WHERE user_id=?",[$uid],true);
 			$auth=$user["authority"] | AUTH_DISABLE;
-			$myDB->doQuery("UPDATE account SET authority=? WHERE user_id=?",array($auth,$uid));
+			$myDB->doQuery("UPDATE account SET authority=? WHERE user_id=?",[$auth,$uid]);
 		}
 		exit;
 	}
 	case "enable": {
 		foreach($_POST["uid"] as $uid) {
 			if(getSession("login")["id"] == $uid) continue;
-			$user=$myDB->doQuery("SELECT authority FROM account WHERE user_id=?",array($uid),true);
+			$user=$myDB->doQuery("SELECT authority FROM account WHERE user_id=?",[$uid],true);
 			$auth=$user["authority"] & (~AUTH_DISABLE);
-			$myDB->doQuery("UPDATE account SET authority=? WHERE user_id=?",array($auth,$uid));
+			$myDB->doQuery("UPDATE account SET authority=? WHERE user_id=?",[$auth,$uid]);
 		}
 		exit;
 	}
 	case "del": {
 		foreach($_POST["uid"] as $uid) {
 			if(getSession("login")["id"] == $uid) continue;
-			$myDB->doQuery("DELETE FROM account WHERE user_id=?",array($uid));
-			$myDB->doQuery("DELETE FROM reservation WHERE user=?",array($uid));
-			$myDB->doQuery("DELETE FROM violation WHERE user=?",array($uid));
-			$myDB->doQuery("DELETE FROM recentViolation WHERE user=?",array($uid));
+			$myDB->doQuery("DELETE FROM account WHERE user_id=?",[$uid]);
+			$myDB->doQuery("DELETE FROM reservation WHERE user=?",[$uid]);
+			$myDB->doQuery("DELETE FROM violation WHERE user=?",[$uid]);
+			$myDB->doQuery("DELETE FROM recentViolation WHERE user=?",[$uid]);
 		}
 		exit;
 	}
 	case "edit": {
-		$user=$myDB->doQuery("SELECT user_id,class,num,name,gender,penalty,def_pw,authority,disabled_until FROM account WHERE user_id=?",array($_POST["uid"]),true);
+		$user=$myDB->doQuery("SELECT user_id,class,num,name,gender,penalty,def_pw,authority,disabled_until FROM account WHERE user_id=?",[$_POST["uid"]],true);
 		$user["disable"]=($user["authority"] & AUTH_DISABLE);
 		if($user["disabled_until"]) {
 			$user["disDate"]=date("Y-m-d",strtotime($user["disabled_until"]));
@@ -193,14 +193,12 @@ switch(@$_POST["cmd"]) {
 	}
 	//-----------------
 	case "longReserve": {
-		$user=array();
-		$seat=array();
+		$user=[]; $seat=[];
 		for($i=1;$i<count($_POST["data"]);$i++) {
 			$user[$i]=ClsNo2Uid($_POST["data"][$i][0]);
 			$seat[$i]=strtoupper($_POST["data"][$i][1]);
 		}
-		$check=array();
-		$data=array();
+		$check=[]; $data=[];
 		$dt=strtotime($_POST["data"][0][0]);
 		$dtend=strtotime($_POST["data"][0][1]);
 		while($dt <= $dtend){
@@ -209,8 +207,8 @@ switch(@$_POST["cmd"]) {
 			for($i=1;$i<count($_POST["data"]);$i++) {
 				$days=$_POST["data"][$i][2];
 				if($days[$week]==1) {
-					array_push($check,array($seat[$i],TIME_NT,$date));
-					array_push($data,array($user[$i],$seat[$i],TIME_NT,$date));
+					array_push($check,[$seat[$i],TIME_NT,$date]);
+					array_push($data,[$user[$i],$seat[$i],TIME_NT,$date]);
 				}
 			}
 			$dt=strtotime("+1 day",$dt);
@@ -239,7 +237,7 @@ switch(@$_POST["cmd"]) {
 		$uid=$_POST["data"]["uid"];
 		$user=ClsNo2Uid($uid);
 		if(strlen($user)==6) {
-			$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",array($user,$seat,$time,$date));
+			$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",[$user,$seat,$time,$date]);
 			echo json_encode(["error"=>0,"msg"=>"訂位成功！"]);
 		} else {
 			echo json_encode(["error"=>1,"msg"=>"查無此人！"]);
@@ -254,7 +252,7 @@ switch(@$_POST["cmd"]) {
 		$allseats=$myDB->doQuery("SELECT seat_id FROM seat WHERE reserved=0 AND seat_id REGEXP ".$avrs);
 		$booked=$myDB->doQuery("SELECT seat FROM reservation WHERE bookdate=? AND booked=? AND unbook_time IS NULL",
 			[date("Ymd",strtotime($_POST["date"])),$_POST["time"]]);
-		$a=array(); $b=array();
+		$a=[]; $b=[];
 		foreach($allseats as $x) array_push($a,$x["seat_id"]);
 		foreach($booked as $x) array_push($b,$x["seat"]);
 		echo json_encode(array_diff($a,$b));
@@ -275,34 +273,34 @@ switch(@$_POST["cmd"]) {
 	case "saveRule": {
 		$myDB->setPrepare("UPDATE rules SET rank=? WHERE id=?");
 		for($rank=0;$rank<count($_POST["rules"]);$rank++) {
-			$myDB->doExecute(array($rank,$_POST["rules"][$rank]));
+			$myDB->doExecute([$rank,$_POST["rules"][$rank]]);
 		}
 		exit;
 	}
 	case "addRule": {
 		$max=$myDB->doQuery("SELECT MAX(rank) FROM rules",null,true)[0];
-		$myDB->doQuery("UPDATE rules SET rank=? WHERE id=0",array($max+1));
-		$myDB->doQuery("INSERT INTO rules (rule,rank) VALUES (?,?)",array($_POST["newrule"],$max));
+		$myDB->doQuery("UPDATE rules SET rank=? WHERE id=0",[$max+1]);
+		$myDB->doQuery("INSERT INTO rules (rule,rank) VALUES (?,?)",[$_POST["newrule"],$max]);
 		exit;
 	}
 	case "delRule": {
-		$myDB->doQuery("DELETE FROM rules WHERE id=?",array($_POST["ruleid"]));
+		$myDB->doQuery("DELETE FROM rules WHERE id=?",[$_POST["ruleid"]]);
 		exit;
 	}
 	case "getViolation": {
 		switch($_POST["opt"]) {
 			case 1:
 				$id=ClsNo2Uid($_POST["data"]);
-				$violation=$myDB->doQuery("SELECT id,user,fault,name,date,class,num,penalty FROM violation,account WHERE user=user_id AND user=? ORDER BY timestamp DESC",array($id));
+				$violation=$myDB->doQuery("SELECT id,user,fault,name,date,class,num,penalty FROM violation,account WHERE user=user_id AND user=? ORDER BY timestamp DESC",[$id]);
 				break;
 			case 2:
 				$date=date("Ymd",strtotime($_POST["data"]));
-				$violation=$myDB->doQuery("SELECT id,user,fault,name,date,class,num,penalty FROM violation,account WHERE user=user_id AND date=? ORDER BY user ASC",array($date));
+				$violation=$myDB->doQuery("SELECT id,user,fault,name,date,class,num,penalty FROM violation,account WHERE user=user_id AND date=? ORDER BY user ASC",[$date]);
 				break;
 			default: exit;
 		}
 		$count=count($violation);
-		$data=array();
+		$data=[];
 		for($i=0;$i<$count;$i++) {
 			$data[$i]["id"]=$violation[$i]["id"];
 			$data[$i]["uid"]=$violation[$i]["user"];
@@ -348,9 +346,9 @@ switch(@$_POST["cmd"]) {
 		}
 		$reservation=$myDB->doQuery($sql,[$opt]);
 		$count=count($reservation);
-		$tval=array(TIME_AM,TIME_PM,TIME_NT);
-		$tname=array("上午","下午","晚上");
-		$data=array();
+		$tval=[TIME_AM,TIME_PM,TIME_NT];
+		$tname=["上午","下午","晚上"];
+		$data=[];
 		for($i=0;$i<$count;$i++) {
 			for($t=0;$t<count($tval);$t++) {
 				if($reservation[$i]["booked"] & $tval[$t]) {
@@ -382,10 +380,10 @@ switch(@$_POST["cmd"]) {
 	}
 	case "getInfo": {
 		$uid=$_POST["uid"];
-		$info=$myDB->doQuery("SELECT name,class,num FROM account WHERE user_id=?",array($uid),true);
-		$seat=$myDB->doQuery("SELECT bookdate,booked,seat FROM reservation WHERE user=? AND unbook_time is NULL ORDER BY bookdate DESC LIMIT 0,10",array($uid));
-		$vios=$myDB->doQuery("SELECT date,fault FROM violation WHERE user=? ORDER BY timestamp DESC LIMIT 0,10",array($uid));
-		$data=array();
+		$info=$myDB->doQuery("SELECT name,class,num FROM account WHERE user_id=?",[$uid],true);
+		$seat=$myDB->doQuery("SELECT bookdate,booked,seat FROM reservation WHERE user=? AND unbook_time is NULL ORDER BY bookdate DESC LIMIT 0,10",[$uid]);
+		$vios=$myDB->doQuery("SELECT date,fault FROM violation WHERE user=? ORDER BY timestamp DESC LIMIT 0,10",[$uid]);
+		$data=[];
 		$data["name"]=$info["name"];
 		$data["clsno"]=sprintf("%d年%d班%d號",U2G($uid),$info["class"],$info["num"]);
 		$data["seat"]=$seat;
@@ -395,25 +393,25 @@ switch(@$_POST["cmd"]) {
 	}
 	//-----------------
 	case "getAnn": {
-		$data=$myDB->doQuery("SELECT * FROM announce WHERE id=?",array($_POST["id"]),true);
+		$data=$myDB->doQuery("SELECT * FROM announce WHERE id=?",[$_POST["id"]],true);
 		echo json_encode($data);
 		exit;
 	}
 	case "delAnn": {
-		$attachment=$myDB->doQuery("SELECT attachment FROM announce WHERE id=?",array($_POST["id"]),true)[0];
+		$attachment=$myDB->doQuery("SELECT attachment FROM announce WHERE id=?",[$_POST["id"]],true)[0];
 		if($attachment) {
 			@unlink(UPLOAD_DIR.$attachment);
 		}
-		$myDB->doQuery("DELETE FROM announce WHERE id=?",array($_POST["id"]));
+		$myDB->doQuery("DELETE FROM announce WHERE id=?",[$_POST["id"]]);
 		exit;
 	}
 	//-----------------
 	case "getHistory": {
 		$date1=date("Ymd",strtotime($_POST["date1"]));
 		$date2=date("Ymd",strtotime($_POST["date2"]));
-		$vios=$myDB->doQuery("SELECT date,COUNT(*) FROM violation WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",array($date1,$date2));
-		$seats=$myDB->doQuery("SELECT bookdate,SUBSTRING(seat,1,1),COUNT(*) FROM reservation WHERE bookdate BETWEEN ? AND ? AND unbook_time is NULL GROUP BY bookdate,SUBSTRING(seat,1,1) ORDER BY bookdate ASC",array($date1,$date2));
-		$item=array();
+		$vios=$myDB->doQuery("SELECT date,COUNT(*) FROM violation WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",[$date1,$date2]);
+		$seats=$myDB->doQuery("SELECT bookdate,SUBSTRING(seat,1,1),COUNT(*) FROM reservation WHERE bookdate BETWEEN ? AND ? AND unbook_time is NULL GROUP BY bookdate,SUBSTRING(seat,1,1) ORDER BY bookdate ASC",[$date1,$date2]);
+		$item=[];
 		foreach($seats as $s) {
 			$d=$s["bookdate"];
 			if(!array_key_exists($d,$item)) {
@@ -428,13 +426,13 @@ switch(@$_POST["cmd"]) {
 			}
 			$item[$d]["X"]=$v["COUNT(*)"];
 		}
-		$data=array();
+		$data=[];
 		$sum["date"]="總　計";
 		$sum["A"]=$sum["B"]=$sum["C"]=$sum["D"]=$sum["X"]=0;
 		foreach(array_keys($item) as $k) {
 			$A=$item[$k];
 			$A["date"]=$k;
-			foreach(array("A","B","C","D","X") as $i) {
+			foreach(["A","B","C","D","X"] as $i) {
 				$sum[$i] += $A[$i];
 			}
 			array_push($data,$A);
@@ -448,9 +446,9 @@ switch(@$_POST["cmd"]) {
 		$date1=date("Ymd",strtotime($_POST["date1"]));
 		$date2=date("Ymd",strtotime($_POST["date2"]));
 		$rank=$_POST["rank"];
-		$vios=$myDB->doQuery("SELECT user,name,COUNT(*) FROM violation,account WHERE user=user_id AND date BETWEEN ? AND ? GROUP BY user ORDER BY COUNT(*) DESC,user ASC LIMIT 0,".$rank,array($date1,$date2));
-		$seats=$myDB->doQuery("SELECT user,name,COUNT(*) FROM reservation,account WHERE user=user_id AND unbook_time is NULL AND bookdate BETWEEN ? AND ? GROUP BY user ORDER BY COUNT(*) DESC,user ASC LIMIT 0,".$rank,array($date1,$date2));
-		$data=array();
+		$vios=$myDB->doQuery("SELECT user,name,COUNT(*) FROM violation,account WHERE user=user_id AND date BETWEEN ? AND ? GROUP BY user ORDER BY COUNT(*) DESC,user ASC LIMIT 0,".$rank,[$date1,$date2]);
+		$seats=$myDB->doQuery("SELECT user,name,COUNT(*) FROM reservation,account WHERE user=user_id AND unbook_time is NULL AND bookdate BETWEEN ? AND ? GROUP BY user ORDER BY COUNT(*) DESC,user ASC LIMIT 0,".$rank,[$date1,$date2]);
+		$data=[];
 		for($i=0;$i<$rank;$i++) {
 			if($i>=count($vios)) {
 				$item["Vuser"]="--";

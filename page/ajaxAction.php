@@ -5,7 +5,7 @@ function getRoomAvail($date) {
 	global $myDB;
 	$avail="avail".date("N",strtotime($date));
 	$room=$myDB->doQuery("SELECT room_id,$avail FROM room");
-	$data=array();
+	$data=[];
 	foreach($room as $r) {
 		$data[$r["room_id"]]=$r[$avail];
 	}
@@ -15,8 +15,8 @@ function getRoomAvail($date) {
 switch(@$_POST["cmd"]) {
 	case "clickAnn": {
 		$id=$_POST["id"];
-		$myDB->doQuery("UPDATE announce SET click=click+1 WHERE id=?",array($id));
-		$data=$myDB->doQuery("SELECT click FROM announce WHERE id=?",array($id),true)[0];
+		$myDB->doQuery("UPDATE announce SET click=click+1 WHERE id=?",[$id]);
+		$data=$myDB->doQuery("SELECT click FROM announce WHERE id=?",[$id],true)[0];
 		echo $data;
 		exit;
 	}
@@ -28,19 +28,19 @@ switch(@$_POST["cmd"]) {
 			$num=$text % 100;
 			$class=($text % 10000 - $num)/100;
 			$sql.="class=? AND num=? AND user_id LIKE ?";
-			$opt=array($class,$num,$uid_like."%");
+			$opt=[$class,$num,$uid_like."%"];
 		} else {
 			$sql.="user_id=? OR name=?";
-			$opt=array($text,$text);
+			$opt=[$text,$text];
 		}
 		$user=$myDB->doQuery($sql,$opt);
 		if(count($user)>0) {
 			$user=$user[0];
-			$data=$myDB->doQuery("SELECT seat,booked FROM reservation WHERE user=? AND bookdate=? AND unbook_time is NULL ORDER BY booked DESC",array($user["user_id"],date("Ymd")));
+			$data=$myDB->doQuery("SELECT seat,booked FROM reservation WHERE user=? AND bookdate=? AND unbook_time is NULL ORDER BY booked DESC",[$user["user_id"],date("Ymd")]);
 			$msg=sprintf("<kbd>%s</kbd> 今日",$text);
 			if(count($data)>0) {
-				$tval=array(TIME_AM,TIME_PM,TIME_NT);
-				$tname=array("上午","下午","晚上");
+				$tval=[TIME_AM,TIME_PM,TIME_NT];
+				$tname=["上午","下午","晚上"];
 				foreach($data as $d) {
 					for($t=0;$t<count($tval);$t++) {
 						if($d["booked"] & $tval[$t]) {
@@ -59,10 +59,9 @@ switch(@$_POST["cmd"]) {
 	}
 	case "getReservedSeat": {
 		$seat=$myDB->doQuery("SELECT seat_id,reserved FROM seat WHERE reserved > 0");
-		//echo json_encode(array_column($seat,"seat_id"));
-		$data=array();
+		$data=[];
 		foreach($seat as $s) {
-			array_push($data,array($s["seat_id"],$s["reserved"]));
+			array_push($data,[$s["seat_id"],$s["reserved"]]);
 		}
 		echo json_encode($data);
 		exit;
@@ -70,15 +69,12 @@ switch(@$_POST["cmd"]) {
 	case "getBookedSeat": {
 		$rav=getRoomAvail($_POST["date"]);
 		$bookdate=date("Ymd",strtotime($_POST["date"]));
-		$sql="SELECT seat,booked,name,user_id FROM reservation,account WHERE bookdate=? AND user=user_id AND unbook_time is NULL";
-		$bookSeat=$myDB->doQuery($sql,array($bookdate));
-		$tval=array(TIME_AM,TIME_PM,TIME_NT);
-		$s=array();
-		$data=array();
-		$self=array("--","--","--");
+		$bookSeat=$myDB->doQuery("SELECT seat,booked,name,user_id FROM reservation,account WHERE bookdate=? AND user=user_id AND unbook_time is NULL",[$bookdate]);
+		$tval=[TIME_AM,TIME_PM,TIME_NT];
+		$s=[]; $self=["--","--","--"];
 		$uid=getSession("login")["id"];
 		foreach($bookSeat as $a) {
-			$s[$a["seat"]]=array("--","--","--",0);
+			$s[$a["seat"]]=["--","--","--",0];
 		}
 		foreach($bookSeat as $a) {
 			$rid=substr($a["seat"],0,1);
@@ -95,6 +91,7 @@ switch(@$_POST["cmd"]) {
 				}
 			}
 		}
+		$data=[];
 		foreach(array_keys($s) as $i) {
 			$seat["id"]=$i;
 			$seat["am"]=$s[$i][0];
@@ -117,12 +114,12 @@ switch(@$_POST["cmd"]) {
 		$user=getSession("login")["id"];
 		$date=date("Ymd",strtotime($_POST["date"]));
 		$seat=$_POST["seat"];
-		$tval=array(TIME_AM,TIME_PM,TIME_NT);
+		$tval=[TIME_AM,TIME_PM,TIME_NT];
 		$myDB->beginTransaction();
 		for($t=0;$t<count($tval);$t++) {
 			if(0==strlen($seat[$t])) continue;
-			if(0==$data=$myDB->getCount("SELECT user FROM reservation WHERE seat=? AND booked=? AND bookdate=? AND unbook_time is NULL",array($seat[$t],$tval[$t],$date))) {
-				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",array($user,$seat[$t],$tval[$t],$date));
+			if(0==$myDB->getCount("SELECT user FROM reservation WHERE seat=? AND booked=? AND bookdate=? AND unbook_time is NULL",[$seat[$t],$tval[$t],$date])) {
+				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",[$user,$seat[$t],$tval[$t],$date]);
 			}
 		}
 		$myDB->commit();
@@ -131,7 +128,7 @@ switch(@$_POST["cmd"]) {
 	//-----------------
 	case "getInfo": {
 		$uid=getSession("login")["id"];
-		$user=$myDB->doQuery("SELECT user_id,class,num,name,gender,def_pw,penalty,disabled_until FROM account WHERE user_id=?",array($uid),true);
+		$user=$myDB->doQuery("SELECT user_id,class,num,name,gender,def_pw,penalty,disabled_until FROM account WHERE user_id=?",[$uid],true);
 		if($user["disabled_until"]) {
 			$user["penalty"]=sprintf("%s　(停用至%s)",$user["penalty"],date("Y-m-d",strtotime($user["disabled_until"])));
 		}
@@ -147,7 +144,7 @@ switch(@$_POST["cmd"]) {
 	case "savePSWD": {
 		$uid=getSession("login")["id"];
 		$pswd=$_POST["data"];
-		$myDB->doQuery("UPDATE account SET pswd=? WHERE user_id=?",array(encryptPW($pswd,$uid),$uid));
+		$myDB->doQuery("UPDATE account SET pswd=? WHERE user_id=?",[encryptPW($pswd,$uid),$uid]);
 		exit;
 	}
 	case "cancelBooking": {
@@ -158,20 +155,20 @@ switch(@$_POST["cmd"]) {
 		$uid=getSession("login")["id"];
 		$RPP=$_POST["recperpage"];
 		$page=$_POST["page"];
-		$max=$myDB->getCount("SELECT id FROM reservation WHERE user=? AND unbook_time is NULL",array($uid));
+		$max=$myDB->getCount("SELECT id FROM reservation WHERE user=? AND unbook_time is NULL",[$uid]);
 		$max=ceil($max/$RPP);
-		$reservation=$myDB->doQuery("SELECT id,bookdate,seat,booked FROM reservation WHERE user=? AND unbook_time is NULL ORDER BY bookdate DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),array($uid));
+		$reservation=$myDB->doQuery("SELECT id,bookdate,seat,booked FROM reservation WHERE user=? AND unbook_time is NULL ORDER BY bookdate DESC LIMIT ".sprintf("%d,%d",($page-1)*$RPP,$RPP),[$uid]);
 		$count=count($reservation);
-		$tval=array(TIME_AM,TIME_PM,TIME_NT);
-		$tname=array("上午","下午","晚上");
-		$tcancel=array("060000","100000","153000");
-		$data=array();
+		$tval=[TIME_AM,TIME_PM,TIME_NT];
+		$tname=["上午","下午","晚上"];
+		$tcancel=["0600","1000","1530"];
+		$data=[];
 		for($i=0;$i<$count;$i++) {
 			$cancel=(date("Ymd") < $reservation[$i]["bookdate"]);
 			for($t=0;$t<count($tval);$t++) {
 				if($reservation[$i]["booked"] & $tval[$t]) {
 					$data[$i]["time"]=$tname[$t];
-					if((date("Ymd") == $reservation[$i]["bookdate"]) && (date("His") < $tcancel[$t])) {
+					if((date("Ymd") == $reservation[$i]["bookdate"]) && (date("Hi") < $tcancel[$t])) {
 						$cancel=true;
 					}
 				}
@@ -190,11 +187,11 @@ switch(@$_POST["cmd"]) {
 		$uid=getSession("login")["id"];
 		$RPP=$_POST["recperpage"];
 		$page=$_POST["page"];
-		$max=$myDB->getCount("SELECT id FROM violation WHERE user=?",array($uid));
+		$max=$myDB->getCount("SELECT id FROM violation WHERE user=?",[$uid]);
 		$max=ceil($max/$RPP);
 
 		$data=[]; $idx=0;
-		if($page==1 && 0 < $myDB->getCount("SELECT fault,timestamp FROM recentViolation WHERE user=?",[$uid])) {
+		if($page==1) {
 			$recent=$myDB->doQuery("SELECT fault,timestamp FROM recentViolation WHERE user=? ORDER BY timestamp DESC",[$uid]);
 			foreach($recent as $r) {
 				$data[$idx]["date"]=date("Y-m-d H:i",strtotime($r["timestamp"]));
@@ -222,10 +219,11 @@ switch(@$_POST["cmd"]) {
 		$data=$myDB->doQuery("SELECT seat FROM absent WHERE date=? AND time=?",[date("Y-m-d"),$time]);
 		foreach($data as $d) array_push($absent,$d["seat"]);
 		$bookSeat=$myDB->doQuery("SELECT seat,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$bookdate,$time]);
-		$data=array();
+		$data=[];
 		foreach($bookSeat as $a) {
 			$seat["id"]=$a["seat"];
-			$seat["name"]=sprintf("<code>%s</code><small> %d%02d%02d<br>%s</small>",$a["seat"],U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
+			$seat["name"]=sprintf("<code>%s</code><small> %d%02d%02d<br>%s</small>",
+				$a["seat"],U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
 			array_push($data,$seat);
 		}
 		$n=count($data);
@@ -236,7 +234,7 @@ switch(@$_POST["cmd"]) {
 	}
 	case "doRollcall": {
 		$admin=getSession("login")["id"];
-		$tval=array(TIME_OFF,TIME_AM,TIME_PM,TIME_NT,TIME_NT);
+		$tval=[TIME_OFF,TIME_AM,TIME_PM,TIME_NT,TIME_NT];
 		$time=$tval[$_POST["time"]];
 		$doPenalty=($_POST["time"]<count($tval)-1); //晚上第二節不記違規
 		$fault=$myDB->doQuery("SELECT rule FROM rules WHERE id=1",null,true)[0];
@@ -279,8 +277,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "delPunish": {
-		$id=$_POST["id"];
-		$myDB->doQuery("DELETE FROM violation WHERE id=?",array($id));
+		$myDB->doQuery("DELETE FROM violation WHERE id=?",[$_POST["id"]]);
 		exit;
 	}
 	default: exit;
