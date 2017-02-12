@@ -12,27 +12,27 @@
 ?>
 <div class="container">
 	<div class="well well-sm row">
-		<div class="dropdown col-xs-4">
-			<button class="btn btn-default dropdown-toggle" type="button" data-toggle="dropdown">請選擇日期<span class="caret"></span></button>
-			<ul class="dropdown-menu">
-				<li class="dropdown-header">本週</li>
+		<div class="col-xs-5">
+			請選擇日期：
 <?php
-	$weekname=array("","一","二","三","四","五","六","日");
-	foreach((date("Hi")<"1830")?range(0,6):range(1,7) as $i) {
-		$t=strtotime("+$i day");
-		$w=date("N",$t);
-		printf("%s<li id='z%s'><a onclick=\"setWeek('%s','%d')\">%s(%s)</a></li>\n",
-			indent(4),date("Ymd",$t),date("Ymd",$t),$w,date("Y/m/d",$t),$weekname[$w]);
-		if($w == 6 && $i < 6) {
-			printf("%s<li class='divider'></li><li class='dropdown-header'>下週</li>\n",indent(4));
-		}
+	$uid=getSession("login")["id"];
+	if(date("Hi")<"1830") {
+		$minDateStr="today";
+		$maxDateStr="+6 days";
+	} else {
+		$minDateStr="tomorrow";
+		$maxDateStr="+7 days";
 	}
+	if(is_numeric($uid) && U2G($uid)==3) {
+		$maxDateStr="2017-06-09";//高三可直接訂位至畢業典禮前
+	}
+	printf("%s<input type='date' id='selectDate' value='%s' min='%s' max='%s' onchange='setWeek(this.value);'>",indent(3),
+		date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($maxDateStr)));
 ?>
-			</ul><span id="showdate"></span>
 		</div>
-		<div class="col-xs-3">早上：<span id="book1" seat=''>--</span><br>下午：<span id="book2" seat=''>--</span><br>晚上：<span id="book3" seat=''>--</span></div>
-		<div class="col-xs-2" style="line-height:60px;">
-			<button class='btn btn-lg btn-success' onclick='doBooking();'>我要訂位</button>
+		<div class="col-xs-4">早上：<span id="book1" seat=''>--</span><br>下午：<span id="book2" seat=''>--</span><br>晚上：<span id="book3" seat=''>--</span></div>
+		<div class="col-xs-3">
+			<button class='btn btn-success' style="float:right;white-space:normal;width:60px;" onclick='doBooking();'>我要訂位</button>
 		</div>
 	</div>
 	<div class="panel-group" id="rooms" role="tablist">
@@ -70,11 +70,13 @@ function isAvail(r,bkid) {
 	var bktime=[0,4,2,1];
 	return ((room[r] & bktime[bkid]) > 0);
 }
-function setWeek(date,week) {
-	$("#showdate").text($("#z"+date).text());
-	$("#showdate").attr("date",date);
+function setWeek(date) {
+	if(($("#selectDate").val() < $("#selectDate").attr("min")) || ($("#selectDate").val() > $("#selectDate").attr("max"))) {
+		alert("請設定在 "+$("#selectDate").attr("min")+" 至 "+$("#selectDate").attr("max")+" 之間。\n或改用其它瀏覽器，如 Chrome。");
+		return false;
+	}
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,async:false,
-		data:{cmd:"getRoomAvail",week:week},
+		data:{cmd:"getRoomAvail",date:date},
 		beforeSend: function() {
 			$('[data-toggle="tooltip"]').tooltip("destroy");
 			$('[data-toggle="popover"]').popover("destroy");
@@ -88,14 +90,19 @@ function setWeek(date,week) {
 			setReserved();
 			setBooked(date);
 			var rid=["A","B","C","D"];
+			var avail=[];
+			for(i in rid) {
+				avail[i]=$("td.isseat:not(.reserved,.full)[id^='"+rid[i]+"']").length;
+			}
+			var open=[0,0,avail[0]+avail[1],avail[2]];
 			for(i in rid) {
 				r=rid[i];
-				if(room[r]>0) {
+				if(room[r]>0 && open[i]==0) {
 					$("#Room"+r).removeClass("hide");
 				} else {
 					$("#Room"+r).addClass("hide");
 				}
-				$("#title"+r+" span").text("尚餘"+$("td.isseat:not(.reserved,.full)[id^='"+r+"']").length+"位");
+				$("#title"+r+" span").text("尚餘"+avail[i]+"位");
 			}
 		}
 	});
@@ -169,7 +176,7 @@ function doBooking() {
 		ret = ret || (seat.length > 0);
 	}
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
-		data:{cmd:"doBooking",seat:data,date:$("#showdate").attr("date")},
+		data:{cmd:"doBooking",seat:data,date:$("#selectDate").val()},
 		beforeSend: function() {
 			return ret;
 		},
@@ -201,7 +208,7 @@ function clspop(x) {
 	$("#"+pid).popover("hide");
 }
 $(document).ready(function(){
-	setWeek(<?php echo date("'Ymd',N",strtotime((date("Hi")<"1830")?"today":"tomorrow"));?>);
+	setWeek(<?php echo date("'Y-m-d'",strtotime((date("Hi")<"1830")?"today":"tomorrow"));?>);
 });
 </script>
 <?php	

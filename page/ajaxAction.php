@@ -1,11 +1,10 @@
 <?php
 require_once("../lib/utils.php");
 
-function getRoomAvail($week) {
+function getRoomAvail($date) {
 	global $myDB;
-	$avail="avail".$week;
+	$avail="avail".date("N",strtotime($date));
 	$room=$myDB->doQuery("SELECT room_id,$avail FROM room");
-	//return array_combine(array_column($room,"room_id"),array_column($room,$avail));
 	$data=array();
 	foreach($room as $r) {
 		$data[$r["room_id"]]=$r[$avail];
@@ -69,7 +68,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "getBookedSeat": {
-		$rav=getRoomAvail(date("N",strtotime($_POST["date"])));
+		$rav=getRoomAvail($_POST["date"]);
 		$bookdate=date("Ymd",strtotime($_POST["date"]));
 		$sql="SELECT seat,booked,name,user_id FROM reservation,account WHERE bookdate=? AND user=user_id AND unbook_time is NULL";
 		$bookSeat=$myDB->doQuery($sql,array($bookdate));
@@ -111,12 +110,12 @@ switch(@$_POST["cmd"]) {
 	}
 	//-----------------
 	case "getRoomAvail": {
-		echo json_encode(getRoomAvail($_POST["week"]));
+		echo json_encode(getRoomAvail($_POST["date"]));
 		exit;
 	}
 	case "doBooking": {
 		$user=getSession("login")["id"];
-		$date=$_POST["date"];
+		$date=date("Ymd",strtotime($_POST["date"]));
 		$seat=$_POST["seat"];
 		$tval=array(TIME_AM,TIME_PM,TIME_NT);
 		$myDB->beginTransaction();
@@ -216,7 +215,7 @@ switch(@$_POST["cmd"]) {
 	}
 	//-----------------
 	case "getBookedNow": {
-		$rav=getRoomAvail(date("N"));
+		$rav=getRoomAvail("now");
 		$bookdate=date("Ymd");
 		$time=$_POST["time"];
 		$absent=[];
