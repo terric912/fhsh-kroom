@@ -23,7 +23,7 @@
 		$minDateStr="tomorrow";
 		$maxDateStr="+7 days";
 	}
-	if(is_numeric($uid) && U2G($uid)==3) {
+	if((is_numeric($uid) && U2G($uid)==3) || isAuthorized()) {
 		$maxDateStr="2017-06-09";//高三可直接訂位至畢業典禮前
 	}
 	printf("%s<input type='date' id='selectDate' value='%s' min='%s' max='%s' onchange='setWeek(this.value);'>",indent(3),
