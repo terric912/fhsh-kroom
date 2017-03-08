@@ -236,7 +236,6 @@ switch(@$_POST["cmd"]) {
 		$admin=getSession("login")["id"];
 		$tval=[TIME_OFF,TIME_AM,TIME_PM,TIME_NT,TIME_NT];
 		$time=$tval[$_POST["time"]];
-		$doPenalty=($_POST["time"]<count($tval)-1); //晚上第二節不記違規
 		$fault=$myDB->doQuery("SELECT rule FROM rules WHERE id=1",null,true)[0];
 
 		$allrsv=[];/* 所有保留位 */
@@ -255,7 +254,7 @@ switch(@$_POST["cmd"]) {
 				continue;
 			}
 			/* 記個人違規 */
-			if(array_key_exists($d,$allusr) && $doPenalty) {
+			if(array_key_exists($d,$allusr)) {
 				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allusr[$d]]);
 				$myDB->doQuery("INSERT INTO recentViolation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
 					[$allusr[$d],$admin,$d,$fault,date("Ymd")]);
