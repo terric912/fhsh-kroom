@@ -17,18 +17,9 @@ function isAdmin() {
 	return ($login["auth"] & AUTH_ADMIN)==AUTH_ADMIN;
 }
 function isDisabled() {
-	$disabled=false;
 	$login=getSession("login");
-	if(isset($login)) {
-		global $myDB;
-		if($login["auth"] & AUTH_DISABLE) {
-			$disabled=true;
-		} else if($myDB->getCount("SELECT id FROM recentViolation WHERE user=?",[$login["id"]])) {
-			$disabled=true;
-		}
-	}
-	return $disabled;
-
+	if(!isset($login)) return false;
+	return $login["disabled"];
 }
 function isLogined() {
 	return (issetSession("login"));

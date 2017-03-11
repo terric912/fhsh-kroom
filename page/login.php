@@ -9,16 +9,21 @@
 		if(!$data || count($data)==0) return 1;//user not exist
 
 		if($_POST["pass"]===$data["def_pw"] || encryptPW($_POST["pass"],$_POST["name"])===$data["pswd"]) {
+			$disabled=false;
 			if($data["authority"] & AUTH_DISABLE) { //user disabled
 				if(date("Ymd") > $data["disabled_until"]) {
 					$auth=$data["authority"] & (~AUTH_DISABLE);
 					$myDB->doQuery("UPDATE account SET authority=?,penalty=?,disabled_until=? WHERE user_id=?",array($auth,0,null,$data["user_id"]));
 				}
+				$disabled=true;
+			} else if($myDB->getCount("SELECT id FROM recentViolation WHERE user=?",[$data["user_id"]])) {
+				$disabled=true;
 			}
 			$sdata=array(
 				"id"			=> $data["user_id"],
 				"name"		=> $data["name"],
 				"gender"	=> $data["gender"],
+				"disabled"	=> $disabled,
 				"auth"		=> $data["authority"]);
 			setSession("login",$sdata);
 			$myDB->doQuery("INSERT INTO login (userID,fromIP) VALUES (?,?)",[$data["user_id"],$_SERVER['REMOTE_ADDR']]);
