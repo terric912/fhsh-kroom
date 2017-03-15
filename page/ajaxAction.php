@@ -120,9 +120,10 @@ switch(@$_POST["cmd"]) {
 		for($t=0;$t<count($tval);$t++) {
 			if(0==strlen($seat[$t])) continue;
 			if(!($rav[substr($seat[$t],0,1)] & $tval[$t])) continue;
-			if(0==$myDB->getCount("SELECT user FROM reservation WHERE seat=? AND booked=? AND bookdate=? AND unbook_time is NULL",[$seat[$t],$tval[$t],$date])) {
-				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",[$user,$seat[$t],$tval[$t],$date]);
-			}
+			if(0 < $myDB->getCount("SELECT id FROM reservation WHERE (user=? OR seat=?) AND booked=? AND bookdate=? AND unbook_time is NULL",[$user,$seat[$t],$tval[$t],$date])) continue;
+
+			$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",
+				[$user,$seat[$t],$tval[$t],$date]);
 		}
 		$myDB->commit();
 		exit;
