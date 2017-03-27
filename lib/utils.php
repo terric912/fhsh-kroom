@@ -80,18 +80,10 @@ function doPenalty($uid) {
 	$penalty=$user["penalty"]+1;
 	$auth=$user["authority"] | AUTH_DISABLE;
 	/**
-	 * date(w):	0	1	2	3	4	5	6
-	 * G3		1	2	3	4	5	601	01
-	 * G1、G2	123	234	345	456	560	601	012
+	 * 登記日：	0	1	2	3	4	5	6
+	 * 停權日：	123	234	345	456	560	601	012
 	 */
 	$daystr="+2 days";
-	if(U2G($uid)==3) {
-		switch(date("w")) {
-			case 5: $daystr="+2 days"; break;
-			case 6: $daystr="+1 day"; break;
-			default: $daystr="now"; break;//0~4
-		}
-	}
 	$myDB->doQuery("UPDATE account SET penalty=?,authority=?,disabled_until=? WHERE user_id=?",
 		[$penalty,$auth,date("Ymd",strtotime($daystr)),$uid]);
 	$myDB->doQuery("DELETE FROM reservation WHERE user=? AND bookdate BETWEEN ? AND ? AND unbook_time is NULL",
