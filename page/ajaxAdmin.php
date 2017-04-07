@@ -169,6 +169,7 @@ switch(@$_POST["cmd"]) {
 			if(getSession("login")["id"] == $uid) continue;
 			$myDB->doQuery("DELETE FROM account WHERE user_id=?",[$uid]);
 			$myDB->doQuery("DELETE FROM reservation WHERE user=?",[$uid]);
+			$myDB->doQuery("DELETE FROM absent WHERE user=?",[$uid]);
 			$myDB->doQuery("DELETE FROM violation WHERE user=?",[$uid]);
 			$myDB->doQuery("DELETE FROM recentViolation WHERE user=?",[$uid]);
 		}

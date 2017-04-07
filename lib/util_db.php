@@ -44,6 +44,9 @@ class MyDB extends PDO {
 	public function rollback() {
 		return $this->_db->rollback();
 	}
+	public function lastInsId() {
+		return $this->_db->lastInsertId();
+	}
 }
 
 global $myDB;

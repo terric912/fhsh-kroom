@@ -259,8 +259,9 @@ switch(@$_POST["cmd"]) {
 			/* 記個人違規 */
 			if(array_key_exists($d,$allusr)) {
 				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allusr[$d]]);
-				$myDB->doQuery("INSERT INTO recentViolation (user,admin,seat,fault,date) VALUES (?,?,?,?,?)",
-					[$allusr[$d],$admin,$d,$fault,date("Ymd")]);
+				$absId=$myDB->lastInsId();
+				$myDB->doQuery("INSERT INTO recentViolation (user,admin,seat,fault,date,absentId) VALUES (?,?,?,?,?,?)",
+					[$allusr[$d],$admin,$d,$fault,date("Ymd"),$absId]);
 			}
 			/* 記班級缺席數 */
 			if(array_key_exists($d,$allrsv) && $allrsv[$d] > 1) {
@@ -275,6 +276,8 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "delRecentVio": {
+		$absId=$myDB->doQuery("SELECT absentId FROM recentViolation WHERE id=?",[$_POST["id"]],true)[0];
+		if(is_numeric($absId)) $myDB->doQuery("DELETE FROM absent WHERE id=?",[$absId]);
 		$myDB->doQuery("DELETE FROM recentViolation WHERE id=?",[$_POST["id"]]);
 		exit;
 	}
