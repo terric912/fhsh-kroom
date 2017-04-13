@@ -34,7 +34,7 @@ switch(@$_POST["cmd"]) {
 					break;
 				case "list":
 					if(!is_numeric(substr($cmd[1],0,1)) && $cmdlen > 0) {
-						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",["%".$cmd[1]."%"]);
+						$data=$myDB->doQuery($sql." WHERE (user_id LIKE ? OR name=?) ORDER BY user_id ASC",["%".$cmd[1]."%",$cmd[1]]);
 					} elseif($cmdlen==1) { //年級
 						$uid_like=G2U($cmd[1]);
 						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",[$uid_like."%"]);

@@ -33,7 +33,7 @@
 					<label class="col-sm-2 control-label">尋找：</label>
 					<div class="col-sm-5">
 						<div class="input-group">
-							<input id="searchText" type="search" class="form-control" placeholder="班級(3碼)、班級座號(5碼)、帳號">
+							<input id="searchText" type="search" class="form-control" placeholder="班級(3碼)、班級座號(5碼)、帳號、姓名">
 							<span class="input-group-btn">
 								<button type="button" onclick="doSearch();" class="btn btn-default"><span class="fa fa-search"></span></button>
 							</span>
