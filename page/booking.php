@@ -16,7 +16,7 @@
 			請選擇日期：
 <?php
 	$uid=getSession("login")["id"];
-	if(date("Hi")<"1830") {
+	if(date("Hi")<"1730") {
 		$minDateStr="today";
 		$maxDateStr="+6 days";
 	} else {
