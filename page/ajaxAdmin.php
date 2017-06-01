@@ -180,6 +180,8 @@ switch(@$_POST["cmd"]) {
 		$user["disable"]=($user["authority"] & AUTH_DISABLE);
 		if($user["disabled_until"]) {
 			$user["disDate"]=date("Y-m-d",strtotime($user["disabled_until"]));
+		} else {
+			$user["disDate"]="2999-12-31";
 		}
 		$user["self"]=(getSession("login")["id"] == $_POST["uid"]);
 		$user["idNum"]=$user["def_pw"];$user["def_pw"]=null;//change name to transfer

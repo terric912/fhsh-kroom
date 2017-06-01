@@ -11,11 +11,14 @@
 		if($_POST["pass"]===$data["def_pw"] || encryptPW($_POST["pass"],$_POST["name"])===$data["pswd"]) {
 			$disabled=false;
 			if($data["authority"] & AUTH_DISABLE) { //user disabled
-				if(date("Ymd") > $data["disabled_until"]) {
+				$disabled=true;
+				if($data["disabled_until"] == NULL) {
+					//do nothing
+				} else if(date("Ymd") > $data["disabled_until"]) {
+					$disabled=false;
 					$auth=$data["authority"] & (~AUTH_DISABLE);
 					$myDB->doQuery("UPDATE account SET authority=?,penalty=?,disabled_until=? WHERE user_id=?",array($auth,0,null,$data["user_id"]));
 				}
-				$disabled=true;
 			} else if($myDB->getCount("SELECT id FROM recentViolation WHERE user=?",[$data["user_id"]])) {
 				$disabled=true;
 			}

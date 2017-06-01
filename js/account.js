@@ -309,9 +309,7 @@ function edit(uid) {
 				$("#editDis").prop("checked",user.disable);
 				$("#editDisDate").prop("disabled",!user.disable);
 				$("#editDisDate").prop("required",user.disable);
-				if(user.disable) {
-					$("#editDisDate").val(user.disDate);
-				}
+				$("#editDisDate").val(user.disDate);
 				$("#editPw1").val("");
 				$("#editPw2").val("");
 				$("input:radio").parent().removeClass("active");
