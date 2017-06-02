@@ -282,6 +282,17 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "delPunish": {
+		$data=$myDB->doQuery("SELECT user,authority,penalty,disabled_until FROM violation,account WHERE user=user_id AND id=?",[$_POST["id"]],true);
+		if($data["disabled_until"] > date("Ymd")) {
+			$penalty=$data["penalty"]-1;
+			$auth=$data["authority"];
+			$sql="UPDATE account SET penalty=?,authority=?";
+			if($penalty <= 0) {
+				$auth=$data["authority"] & (~AUTH_DISABLE);
+				$sql.=",disabled_until=NULL";
+			}
+			$myDB->doQuery($sql." WHERE user_id=?",[$penalty,$auth,$data["user"]]);
+		}
 		$myDB->doQuery("DELETE FROM violation WHERE id=?",[$_POST["id"]]);
 		exit;
 	}
