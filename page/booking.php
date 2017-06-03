@@ -26,7 +26,7 @@
 	if(isAuthorized()) {
 		$maxDateStr="+30 days";
 	}
-	if(isG3($uid)) {
+	if(isGrade($uid,3)) {
 		$maxDateStr="2017-06-09";//高三可直接訂位至畢業典禮前
 	}
 	printf("%s<input type='date' id='selectDate' value='%s' min='%s' max='%s' onchange='setWeek(this.value);'>",indent(3),

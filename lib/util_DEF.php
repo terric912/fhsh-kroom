@@ -1,21 +1,4 @@
 <?php
-define("GRADE_YEAR",105);
-function U2G($uid) {
-	return ((GRADE_YEAR % 10 + 10) - substr($uid,0,1)) % 10 + 1;
-}
-function G2U($grade) {
-	return (GRADE_YEAR % 10 + 11 - $grade) % 10;
-}
-function isG3($uid) {
-	return (is_numeric($uid) && U2G($uid)==3);
-}
-function isG2($uid) {
-	return (is_numeric($uid) && U2G($uid)==2);
-}
-function isG1($uid) {
-	return (is_numeric($uid) && U2G($uid)==1);
-}
-
 define("UPLOAD_DIR","../upload/");
 /**
  * 權限：0:學生/2:教師/4:工讀生/6:管理員

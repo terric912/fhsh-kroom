@@ -6,6 +6,16 @@ include_once("util_html.php");
 require_once("Classes/PHPExcel.php");
 date_default_timezone_set('Asia/Taipei');
 
+define("GRADE_YEAR",105);
+function U2G($uid) {
+	return ((GRADE_YEAR % 10 + 10) - substr($uid,0,1)) % 10 + 1;
+}
+function G2U($grade) {
+	return (GRADE_YEAR % 10 + 11 - $grade) % 10;
+}
+function isGrade($uid,$grade) {
+	return (is_numeric($uid) && U2G($uid)==$grade);
+}
 function isAuthorized() {
 	$login=getSession("login");
 	if(!isset($login)) return false;
