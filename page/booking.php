@@ -12,23 +12,48 @@
 ?>
 <div class="container">
 	<div class="well well-sm row">
-		<div class="col-xs-5">
-			請選擇日期：
 <?php
 	$uid=getSession("login")["id"];
+	$G=U2G($uid);
+
+	$settings=[];
+	$data=$myDB->doQuery("SELECT * FROM settings");
+	foreach($data as $d) {
+		$settings[$d["key"]]=$d["value"];
+	}
+	$booking=intval($settings["booking_default"]);
+	if($G>=1 && $G<=3) {
+		$bookingDate=$settings["date_booking_G".$G];
+		$startDate=$settings["date_start_G".$G];
+		$endDate=$settings["date_end_G".$G];
+	} else {
+		$bookingDate=0;
+		$startDate=0;
+		$endDate=0;
+	}
+
 	if(date("Hi")<"1730") {
 		$minDateStr="today";
-		$maxDateStr="+6 days";
+		$maxDateStr=sprintf("+%d days",$booking-1);
 	} else {
 		$minDateStr="tomorrow";
-		$maxDateStr="+7 days";
+		$maxDateStr=sprintf("+%d days",$booking);
+	}
+	if(intval($bookingDate) && (date("Ymd") >= date("Ymd",strtotime($startDate)))) {
+		$maxDateStr=$bookingDate;
 	}
 	if(isAuthorized()) {
 		$maxDateStr="+30 days";
 	}
-	if(isGrade($uid,3)) {
-		$maxDateStr="2017-06-09";//高三可直接訂位至畢業典禮前
-	}
+	$disableBooking=(intval($endDate) && (date("Ymd") >= date("Ymd",strtotime($endDate))));
+
+	if($disableBooking) {
+		printf("暫停訂位");
+	} else {
+?>
+		<div class="col-xs-5">
+			請選擇日期：
+<?php
 	printf("%s<input type='date' id='selectDate' value='%s' min='%s' max='%s' onchange='setWeek(this.value);'>",indent(3),
 		date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($maxDateStr)));
 ?>
@@ -37,6 +62,7 @@
 		<div class="col-xs-3">
 			<button class='btn btn-success' style="float:right;white-space:normal;width:60px;" onclick='doBooking();'>我要訂位</button>
 		</div>
+<?php } //else ?>
 	</div>
 	<div class="panel-group" id="rooms" role="tablist">
 <?php
@@ -181,6 +207,10 @@ function doBooking() {
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
 		data:{cmd:"doBooking",seat:data,date:$("#selectDate").val()},
 		beforeSend: function() {
+			if(($("#selectDate").val() < $("#selectDate").attr("min")) || ($("#selectDate").val() > $("#selectDate").attr("max"))) {
+				alert("日期請設定在 "+$("#selectDate").attr("min")+" 至 "+$("#selectDate").attr("max")+" 之間。");
+				return false;
+			}
 			return ret;
 		},
 		success: function(data) {

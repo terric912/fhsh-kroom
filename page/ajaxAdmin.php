@@ -704,6 +704,28 @@ switch(@$_POST["cmd"]) {
 		echo json_encode($result);
 		exit;
 	}
+	case "sysSettings": {
+		$settings=[];
+		foreach($_POST["data"] as $d) {
+			$settings[$d["name"]]=$d["value"];
+		}
+		foreach(["G1","G2","G3"] as $G) {
+			if(!isset($settings["cbs".$G])) {
+				$settings["date_start_".$G]=0;
+				$settings["date_booking_".$G]=0;
+			}
+			if(!isset($settings["cbe".$G])) {
+				$settings["date_end_".$G]=0;
+			}
+			unset($settings["cbs".$G]);
+			unset($settings["cbe".$G]);
+		}
+		$myDB->setPrepare("UPDATE settings SET settings.value=? WHERE settings.key=?");
+		foreach(array_keys($settings) as $k) {
+			$myDB->doExecute([$settings[$k],$k]);
+		}
+		exit;
+	}
 	default: exit;
 }
 ?>

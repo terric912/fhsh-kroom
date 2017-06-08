@@ -22,12 +22,21 @@
 			} else if($myDB->getCount("SELECT id FROM recentViolation WHERE user=?",[$data["user_id"]])) {
 				$disabled=true;
 			}
-			$sdata=array(
+			$G=U2G($data["user_id"]);
+			if($G>=1 && $G<=3) {
+				$endDate=($myDB->doQuery("SELECT value FROM settings WHERE settings.key='date_end_G".$G."'",null,true)[0]);
+				if(intval($endDate) && (date("Ymd") >= date("Ymd",strtotime($endDate)))) {
+					$disabled=true;
+				}
+			}
+
+			$sdata=[
 				"id"			=> $data["user_id"],
 				"name"		=> $data["name"],
 				"gender"	=> $data["gender"],
-				"disabled"	=> $disabled,
-				"auth"		=> $data["authority"]);
+				"auth"		=> $data["authority"],
+				"disabled"	=> $disabled
+			];
 			setSession("login",$sdata);
 			$myDB->doQuery("INSERT INTO login (userID,fromIP) VALUES (?,?)",[$data["user_id"],$_SERVER['REMOTE_ADDR']]);
 			return 0;
