@@ -121,7 +121,7 @@ function setWeek(date) {
 			var rid=["A","B","C","D"];
 			var avail=[];
 			for(i in rid) {
-				avail[i]=$("td.isseat:not(.reserved,.full)[id^='"+rid[i]+"']").length;
+				avail[i]=$("td.isseat:not(.reserved,.full,.can)[id^='"+rid[i]+"']").length;
 			}
 			var open=[0,0,avail[0]+avail[1],avail[2]];
 			for(i in rid) {
