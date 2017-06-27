@@ -152,6 +152,7 @@ switch(@$_POST["cmd"]) {
 			$user=$myDB->doQuery("SELECT authority FROM account WHERE user_id=?",[$uid],true);
 			$auth=$user["authority"] | AUTH_DISABLE;
 			$myDB->doQuery("UPDATE account SET authority=? WHERE user_id=?",[$auth,$uid]);
+			$myDB->doQuery("DELETE FROM reservation WHERE user=? AND bookdate>=?",[$uid,date("Ymd")]);
 		}
 		exit;
 	}
