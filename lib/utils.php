@@ -6,7 +6,7 @@ include_once("util_html.php");
 require_once("Classes/PHPExcel.php");
 date_default_timezone_set('Asia/Taipei');
 
-define("GRADE_YEAR",105);
+define("GRADE_YEAR",106);
 function U2G($uid) {
 	return ((GRADE_YEAR % 10 + 10) - substr($uid,0,1)) % 10 + 1;
 }
