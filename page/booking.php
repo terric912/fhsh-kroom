@@ -21,6 +21,7 @@
 	foreach($data as $d) {
 		$settings[$d["key"]]=$d["value"];
 	}
+	$AuthBookingDays="+30 days";
 	$booking=intval($settings["booking_default"]);
 	if($G>=1 && $G<=3) {
 		$bookingDate=$settings["date_booking_G".$G];
@@ -39,13 +40,18 @@
 		$minDateStr="tomorrow";
 		$maxDateStr=sprintf("+%d days",$booking);
 	}
+	$disableBooking=(intval($endDate) && (date("Ymd") >= date("Ymd",strtotime($endDate))));
+
+	if(isAuthorized()) {
+		$maxDateStr=$AuthBookingDays;
+		$disableBooking=false;
+	}
 	if(intval($bookingDate) && (date("Ymd") >= date("Ymd",strtotime($startDate)))) {
 		$maxDateStr=$bookingDate;
+		if(isAuthorized() && (strtotime($bookingDate) < strtotime($AuthBookingDays))) {
+			$maxDateStr=$AuthBookingDays;
+		}
 	}
-	if(isAuthorized()) {
-		$maxDateStr="+30 days";
-	}
-	$disableBooking=(intval($endDate) && (date("Ymd") >= date("Ymd",strtotime($endDate))));
 
 	if($disableBooking) {
 		printf("暫停訂位");
