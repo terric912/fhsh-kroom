@@ -22,23 +22,35 @@
 			} else if($myDB->getCount("SELECT id FROM recentViolation WHERE user=?",[$data["user_id"]])) {
 				$disabled=true;
 			}
+
 			$G=U2G($data["user_id"]);
+			$settings=[];
+			foreach($myDB->doQuery("SELECT * FROM settings") as $d) {
+				$settings[$d["key"]]=$d["value"];
+			}
+			$booking=intval($settings["booking_default"]);
 			if($G>=1 && $G<=3) {
-				$endDate=($myDB->doQuery("SELECT value FROM settings WHERE settings.key='date_end_G".$G."'",null,true)[0]);
+				$bookingDate=$settings["date_booking_G".$G];
+				$startDate=$settings["date_start_G".$G];
+				$endDate=$settings["date_end_G".$G];
 				if(intval($endDate) && (date("Ymd") >= date("Ymd",strtotime($endDate)))) {
 					$disabled=true;
+				}
+				if(intval($bookingDate) && (date("Ymd") >= date("Ymd",strtotime($startDate)))) {
+					$booking=date_diff(date_create(date("Y-m-d")),date_create(date("Y-m-d",strtotime($bookingDate))))->days;
 				}
 			}
 
 			$sdata=[
-				"id"			=> $data["user_id"],
+				"id"		=> $data["user_id"],
 				"name"		=> $data["name"],
 				"gender"	=> $data["gender"],
 				"auth"		=> $data["authority"],
+				"booking"	=> $booking,
 				"disabled"	=> $disabled
 			];
 			setSession("login",$sdata);
-			$myDB->doQuery("INSERT INTO login (userID,fromIP) VALUES (?,?)",[$data["user_id"],$_SERVER['REMOTE_ADDR']]);
+			//$myDB->doQuery("INSERT INTO login (userID,fromIP) VALUES (?,?)",[$data["user_id"],$_SERVER['REMOTE_ADDR']]);
 			return 0;
 		}
 		return 2;//password error

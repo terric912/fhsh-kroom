@@ -13,26 +13,13 @@
 <div class="container">
 	<div class="well well-sm row">
 <?php
-	$uid=getSession("login")["id"];
-	$G=U2G($uid);
+	$disabled=getSession("login")["disabled"];
+	$booking=getSession("login")["booking"];
 
-	$settings=[];
-	$data=$myDB->doQuery("SELECT * FROM settings");
-	foreach($data as $d) {
-		$settings[$d["key"]]=$d["value"];
+	if(isAuthorized()) {
+		$disabled=false;
+		$booking=($booking<30)?30:$booking;
 	}
-	$AuthBookingDays="+30 days";
-	$booking=intval($settings["booking_default"]);
-	if($G>=1 && $G<=3) {
-		$bookingDate=$settings["date_booking_G".$G];
-		$startDate=$settings["date_start_G".$G];
-		$endDate=$settings["date_end_G".$G];
-	} else {
-		$bookingDate=0;
-		$startDate=0;
-		$endDate=0;
-	}
-
 	if(date("Hi")<"1730") {
 		$minDateStr="today";
 		$maxDateStr=sprintf("+%d days",$booking-1);
@@ -40,20 +27,8 @@
 		$minDateStr="tomorrow";
 		$maxDateStr=sprintf("+%d days",$booking);
 	}
-	$disableBooking=(intval($endDate) && (date("Ymd") >= date("Ymd",strtotime($endDate))));
 
-	if(isAuthorized()) {
-		$maxDateStr=$AuthBookingDays;
-		$disableBooking=false;
-	}
-	if(intval($bookingDate) && (date("Ymd") >= date("Ymd",strtotime($startDate)))) {
-		$maxDateStr=$bookingDate;
-		if(isAuthorized() && (strtotime($bookingDate) < strtotime($AuthBookingDays))) {
-			$maxDateStr=$AuthBookingDays;
-		}
-	}
-
-	if($disableBooking) {
+	if($disabled) {
 		printf("暫停訂位");
 	} else {
 ?>
@@ -62,6 +37,10 @@
 <?php
 	printf("%s<input type='date' id='selectDate' value='%s' min='%s' max='%s' onchange='setWeek(this.value);'>",indent(3),
 		date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($maxDateStr)));
+
+	if($booking>7) {
+		printf("<br>%s<a class='btn btn-xs btn-info' style='margin-top:10px;' href='bookings.php'>長期訂位</a>",indent(3));
+	}
 ?>
 		</div>
 		<div class="col-xs-4">早上：<span id="book1" seat=''>--</span><br>下午：<span id="book2" seat=''>--</span><br>晚上：<span id="book3" seat=''>--</span></div>

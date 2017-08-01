@@ -296,6 +296,42 @@ switch(@$_POST["cmd"]) {
 		$myDB->doQuery("DELETE FROM violation WHERE id=?",[$_POST["id"]]);
 		exit;
 	}
+	case "getSeatFree": {
+		$seat=strtoupper($_POST["data"][0]);
+		$df=[];
+		if($myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true)[0]) {
+			//the seat is reserved
+		} else if(in_array(substr($seat,0,1),['A','B'])) {
+			$dates=[];
+			foreach(new DatePeriod(new DateTime($_POST["data"][1]), new DateInterval("P1D"),
+						new DateTime($_POST["data"][2])) as $d) {
+				if($d->format("N")<6) {
+					array_push($dates,$d->format("Ymd"));
+				}
+			}
+			$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE seat=? AND booked=1 AND unbook_time IS NULL AND bookdate IN (".join(",",$dates).")",[$seat]);
+			$df=array_values(array_diff($dates,array_column($data,"bookdate")));
+		}
+		echo json_encode(["s"=>$seat,"d"=>$df]);
+		exit;
+	}
+	case "doBookings": {
+		$user=getSession("login")["id"];
+		$seat=strtoupper($_POST["data"][0]);
+		if($myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true)[0]) {
+			//the seat is reserved
+		} else if(in_array(substr($seat,0,1),['A','B'])) {
+			$dates=$_POST["data"][1];
+			$myDB->beginTransaction();
+			$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE user=? AND booked=1 AND unbook_time IS NULL AND bookdate IN (".$dates.")",[$user]);
+			$df=array_values(array_diff(explode(",",$dates),array_column($data,"bookdate")));
+			foreach($df as $d) {
+				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",[$user,$seat,TIME_NT,$d]);
+			}
+			$myDB->commit();
+		}
+		exit;
+	}
 	default: exit;
 }
 ?>
