@@ -9,7 +9,7 @@
 	if(isAuthorized()) {
 		$disabled=false;
 		$booking=($booking<30)?30:$booking;
-	} else if($booking<=7) {
+	} else if($disabled || $booking<=7) {
 		header("Location: booking.php");
 		exit;
 	}
@@ -24,9 +24,6 @@
 		$maxDateStr=sprintf("+%d days",$booking);
 	}
 
-	if($disabled) {
-		printf("暫停訂位");
-	} else {
 ?>
 <div class="container">
 	<div class="well row" style="max-width:720px;">
@@ -87,6 +84,6 @@ function doBookings(s) {
 	});
 }
 </script>
-<?php	
+<?php
 	putHtmlFooter();
 ?>
