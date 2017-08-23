@@ -41,6 +41,29 @@
 					</div>
 				</div>
 			</form>
+<?php
+	$warningList="";
+	$d1=$myDB->doQuery("SELECT def_pw,count(*) as N FROM account GROUP BY def_pw HAVING N>1");
+	foreach($d1 as $p) {
+		if(strlen($p["def_pw"])!=10) continue;
+		$warningList.="身分證號碼相同：".$p["def_pw"]."<ul>";
+		$data=$myDB->doQuery("SELECT user_id,class,num,name FROM account WHERE def_pw=?",[$p["def_pw"]]);
+		foreach($data as $d) {
+			$warningList.=sprintf("<li>%d%02d%02d %s %s</li>",U2G($d["user_id"]),$d["class"],$d["num"],$d["name"],$d["user_id"]);
+		}
+		$warningList.="</ul>";
+	}
+	$d1=$myDB->doQuery("SELECT LEFT(user_id,1) as G,class,num,count(*) as N FROM account GROUP BY G,class,num HAVING N>1");
+	foreach($d1 as $u) {
+		$warningList.="班級座號相同：<ul>";
+		$data=$myDB->doQuery("SELECT user_id,name FROM account WHERE user_id LIKE '".$u["G"]."%' AND class=? AND num=?",[$u["class"],$u["num"]]);
+		foreach($data as $d) {
+			$warningList.=sprintf("<li>%d%02d%02d %s %s</li>",U2G($d["user_id"]),$u["class"],$u["num"],$d["name"],$d["user_id"]);
+		}
+		$warningList.="</ul>";
+	}
+	if(strlen($warningList)) printf("<div class='well'>%s</div>\n",$warningList);
+?>
 		</div>
 		<div role="tabpanel" class="tab-pane table-responsive" id="list"></div>
 		<div role="tabpanel" class="tab-pane" id="add">
