@@ -232,6 +232,7 @@ switch(@$_POST["cmd"]) {
 		} else {
 			$msg="完成預訂！";
 		}
+		echo $msg;
 		exit;
 	}
 	case "doBooking": {
