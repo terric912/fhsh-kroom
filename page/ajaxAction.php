@@ -177,7 +177,7 @@ switch(@$_POST["cmd"]) {
 				}
 			}
 			$data[$i]["id"]=$reservation[$i]["id"];
-			$data[$i]["date"]=$reservation[$i]["bookdate"];
+			$data[$i]["date"]=sprintf("%s (%s)",$reservation[$i]["bookdate"],getWeekName($reservation[$i]["bookdate"]));
 			$data[$i]["seat"]=$reservation[$i]["seat"];
 			$data[$i]["cancel"]=$cancel;
 		}
@@ -310,7 +310,10 @@ switch(@$_POST["cmd"]) {
 				}
 			}
 			$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE seat=? AND booked=1 AND unbook_time IS NULL AND bookdate IN (".join(",",$dates).")",[$seat]);
-			$df=array_values(array_diff($dates,array_column($data,"bookdate")));
+			$df=[];
+			foreach(array_values(array_diff($dates,array_column($data,"bookdate"))) as $d) {
+				array_push($df,sprintf("%s (%s)",$d,getWeekName($d)));
+			}
 		}
 		echo json_encode(["s"=>$seat,"d"=>$df]);
 		exit;

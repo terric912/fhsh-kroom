@@ -360,7 +360,7 @@ switch(@$_POST["cmd"]) {
 					$data[$i]["id"]=$reservation[$i]["id"];
 					$data[$i]["uid"]=$reservation[$i]["user"];
 					$data[$i]["seat"]=$reservation[$i]["seat"];
-					$data[$i]["date"]=$reservation[$i]["bookdate"];
+					$data[$i]["date"]=sprintf("%s (%s)",$reservation[$i]["bookdate"],getWeekName($reservation[$i]["bookdate"]));
 					$data[$i]["time"]=$tname[$t];
 					$data[$i]["t0"]=($reservation[$i]["unbook_time"])?$reservation[$i]["unbook_time"]:"--";
 					$data[$i]["t1"]=$reservation[$i]["timestamp"];
