@@ -112,4 +112,8 @@ function getPages($nowpage,$maxpage) {
 	}
 	return $pages;
 }
+function getWeekName($date) {
+	$week=["日","一","二","三","四","五","六"];
+	return $week[date("w",strtotime($date))];
+}
 ?>
