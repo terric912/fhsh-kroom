@@ -414,36 +414,44 @@ switch(@$_POST["cmd"]) {
 	case "getHistory": {
 		$date1=date("Ymd",strtotime($_POST["date1"]));
 		$date2=date("Ymd",strtotime($_POST["date2"]));
-		$vios=$myDB->doQuery("SELECT date,COUNT(*) FROM violation WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",[$date1,$date2]);
-		$seats=$myDB->doQuery("SELECT bookdate,SUBSTRING(seat,1,1),COUNT(*) FROM reservation WHERE bookdate BETWEEN ? AND ? AND unbook_time is NULL GROUP BY bookdate,SUBSTRING(seat,1,1) ORDER BY bookdate ASC",[$date1,$date2]);
+		$vios=$myDB->doQuery("SELECT date,COUNT(*) as N FROM violation WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",[$date1,$date2]);
+		$seats=$myDB->doQuery("SELECT bookdate,SUBSTRING(seat,1,1) as R,COUNT(*) as N FROM reservation WHERE bookdate BETWEEN ? AND ? AND unbook_time is NULL GROUP BY bookdate,R ORDER BY bookdate ASC",[$date1,$date2]);
+		$clsRv=$myDB->doQuery("SELECT substring(user,1,1) as G,class,COUNT(*) as N FROM reservation,account WHERE user=user_id AND bookdate BETWEEN ? AND ? AND unbook_time is NULL GROUP BY G,class",[$date1,$date2]);
 		$item=[];
 		foreach($seats as $s) {
 			$d=$s["bookdate"];
 			if(!array_key_exists($d,$item)) {
-				$item[$d]["A"]=$item[$d]["B"]=$item[$d]["C"]=$item[$d]["D"]=$item[$d]["X"]=0;
+				$item[$d]["A"]=$item[$d]["B"]=$item[$d]["C"]=$item[$d]["D"]=$item[$d]["S"]=$item[$d]["X"]=0;
 			}
-			$item[$d][$s["SUBSTRING(seat,1,1)"]]=$s["COUNT(*)"];
+			$item[$d][$s["R"]]=$s["N"];
+			$item[$d]["S"]+=$s["N"];
 		}
 		foreach($vios as $v) {
 			$d=$v["date"];
 			if(!array_key_exists($d,$item)) {
 				$item[$d]["A"]=$item[$d]["B"]=$item[$d]["C"]=$item[$d]["D"]=0;
 			}
-			$item[$d]["X"]=$v["COUNT(*)"];
+			$item[$d]["X"]=$v["N"];
 		}
 		$data=[];
 		$sum["date"]="總　計";
-		$sum["A"]=$sum["B"]=$sum["C"]=$sum["D"]=$sum["X"]=0;
+		$sum["A"]=$sum["B"]=$sum["C"]=$sum["D"]=$sum["S"]=$sum["X"]=0;
 		foreach(array_keys($item) as $k) {
 			$A=$item[$k];
-			$A["date"]=$k;
-			foreach(["A","B","C","D","X"] as $i) {
+			$A["date"]=sprintf("%s (%s)",$k,getWeekName($k));
+			foreach(["A","B","C","D","S","X"] as $i) {
 				$sum[$i] += $A[$i];
 			}
 			array_push($data,$A);
 		}
 		array_push($data,$sum);
 		$data["count"]=count($data);
+		$data["title"]=sprintf("%s-%s",$date1,$date2);
+		$data["G"]=[];
+		foreach($clsRv as $c) {
+			$G=U2G($c["G"])*100+$c["class"];
+			$data["G"][$G]=$c["N"];
+		}
 		echo json_encode($data);
 		exit;
 	}

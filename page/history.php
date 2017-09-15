@@ -3,187 +3,152 @@
 	putHtmlHeader();
 	putNavBar();
 ?>
+<script src="../js/Chart-2.7.0.min.js"></script>
 <div class="container">
 <h4>統計訂位及違規人數</h4>
 	<div class="well">
 		<div class="form-inline text-center">
-			從<input id="fromDate" type="date" class="form-control" min="2016-01-01" max="<?php echo date("Y-m-d");?>">
-			到<input id="toDate" type="date" class="form-control" min="2016-01-01" max="<?php echo date("Y-m-d");?>">
+			從<input id="fromDate" type="date" class="form-control" min="2016-01-01" max="<?php echo date("Y-m-d");?>" oninput="$('#toDate').prop('min',this.value);">
+			到<input id="toDate" type="date" class="form-control" min="2016-01-01" max="2099-12-31">
 			<input type="button" class="btn btn-default btn-success" value="統計人數" onClick="getHistory();">
-			<input type="button" class="btn btn-default btn-warning" value="統計前三十名" onClick="getRank(30);">
-			<input type="button" class="btn btn-default btn-info" value="高三人數統計" onClick="getSenior();">
 		</div>
 	</div>
-	<div id="result" class="table-responsive"></div>
-	<div id="infoModal" class="modal fade" tabindex="-1" role="dialog">
-		<div class="modal-dialog modal-sm">
-			<div class="modal-content">
-				<div class="modal-header"><button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
-					<h5 class="modal-title"></h5></div>
-				<div class="modal-body">
-					<div id="top10resv"></div>
-					<div id="top10viol"></div>
-				</div>
-			</div>
+	<div id="history" style="display:none;">
+		<ul class="nav nav-tabs">
+			<li class="active"><a data-toggle="tab" href="#GR">各館人數</a></li>
+			<li><a data-toggle="tab" href="#G3">高三</a></li>
+			<li><a data-toggle="tab" href="#G2">高二</a></li>
+			<li><a data-toggle="tab" href="#G1">高一</a></li>
+		</ul>
+		<div class="tab-content">
+			<div id="GR" class="text-center tab-pane fade in active"><div id="TR"></div><br><canvas id="C0"></canvas><a id="L0" class="btn btn-info">匯出圖檔</a></div>
+			<div id="G3" class="text-center tab-pane fade"><div id="T3"></div><br><canvas id="C3"></canvas><a id="L3" class="btn btn-info">匯出圖檔</a></div>
+			<div id="G2" class="text-center tab-pane fade"><div id="T2"></div><br><canvas id="C2"></canvas><a id="L2" class="btn btn-info">匯出圖檔</a></div>
+			<div id="G1" class="text-center tab-pane fade"><div id="T1"></div><br><canvas id="C1"></canvas><a id="L1" class="btn btn-info">匯出圖檔</a></div>
 		</div>
 	</div>
 </div>
 <script>
 function createTable(data) {
 	var table=document.createElement("table");
-	document.getElementById("result").appendChild(table);
 	table.className="table table-striped table-condensed text-center";
+	$("#TR").html("").append(table);
+
 	var tr=table.insertRow(0);
-	var th=["日期","Ａ","Ｂ","Ｃ","Ｄ","違規人數"];
+	var th=["日期","Ａ","Ｂ","Ｃ","Ｄ","總共","違規人數"];
 	var td=[];
 	for(i=0;i<th.length;i++) {
 		td[i]=tr.insertCell(i);
 		td[i].innerHTML=th[i];
+		if(i) td[i].style.width="14%";
 	}
 	for(i=0;i<data.count;i++) {
-		x=data[i];
 		tr=table.insertRow(-1);
-		tr.setAttribute("id","tr"+x.id);
-		z=[x.date,x.A,x.B,x.C,x.D,x.X];
+		x=data[i];
+		z=[x.date,x.A,x.B,x.C,x.D,x.S,x.X];
 		for(j=0;j<z.length;j++) {
-			td[j]=tr.insertCell(j);
-			td[j].innerHTML=z[j];
+			tr.insertCell(-1).innerHTML=z[j];
 		}
+	}
+
+	for(i=1;i<=3;i++){
+		table=document.createElement("table");
+		table.className="table table-striped table-condensed text-center";
+		$("#T"+i).html("").append(table);
+
+		tr1=table.insertRow(-1); tr2=table.insertRow(-1);
+		tr1.insertCell(-1).innerHTML="班級";
+		tr2.insertCell(-1).innerHTML="人次";
+		for(j=1;j<=19;j++) {
+			k=i*100+j;
+			tr1.insertCell(-1).innerHTML=k;
+			tr2.insertCell(-1).innerHTML=(data.G[k])?data.G[k]:0;
+		}
+	}
+}
+Ct=[];
+function createChart(data) {
+	for(i=0;i<=3;i++) {
+		if(typeof(Ct[i])!="undefined") Ct[i].destroy();
+		$("#C"+i).html("");
+	}
+	LC=[];DC=[];
+	for(i=1;i<=3;i++){
+		LC[i]=[];DC[i]=[];
+		for(j=1;j<=19;j++) {
+			k=i*100+j
+			LC[i].push(k);
+			DC[i].push((data.G[k])?Number(data.G[k]):0);
+		}
+	}
+	Ld=[[],[],[],[],[],[]];
+	for(i=0;i<data.count-1;i++) {
+		x=data[i];
+		z=[x.date,x.A,x.B,x.C,x.D,x.S];
+		for(j=0;j<z.length;j++) {
+			Ld[j].push(z[j]);
+		}
+	}
+	optAnimationOnComplete=function(){
+		var ctx=this.chart.ctx;
+		ctx.font = "10px Arial";
+		ctx.fillStyle = "black";
+		ctx.textAlign = 'center';
+		ctx.textBaseline = 'bottom';
+		this.data.datasets.forEach(function(dataset) {
+			for(i=0;i<dataset.data.length;i++) {
+				for(key in dataset._meta) {
+					var model=dataset._meta[key].data[i]._model;
+					ctx.fillText(dataset.data[i],model.x,model.y-5);
+				}
+			}
+		});
+	};
+	opt1={
+			legend:{position:'bottom'},
+			title:{display:true,text:data.title,fontSize:16},
+			hover:{animationDuration:0},
+			animation:{duration:1,onComplete:optAnimationOnComplete}
+		};
+	opt2=$.extend({},opt1,{
+		legend:{display:false},
+		elements:{rectangle:{backgroundColor:"rgba(255,0,0,0.1)"}},
+	});
+
+	Ct[0]=new Chart($("#C0"),{type:'line', options:opt1,
+		data:{
+			labels:Ld[0],
+			datasets:[
+				{label:"A", data:Ld[1], backgroundColor:'rgba(0,255,255,0.1)'},
+				{label:"B", data:Ld[2], backgroundColor:'rgba(0,255,0,0.1)'},
+				{label:"C", data:Ld[3], backgroundColor:'rgba(0,0,255,0.1)'},
+				{label:"D", data:Ld[4], backgroundColor:'rgba(255,255,0,0.1)'},
+				{label:"總共", data:Ld[5], backgroundColor:'rgba(255,0,0,0.1)'},
+			]
+		}
+	});
+	LN=["總計_","高一_","高二_","高三_"];
+	for(i=0;i<=3;i++) {
+		if(i) Ct[i]=new Chart($("#C"+i),{type:'bar',data:{labels:LC[i],datasets:[{data:DC[i]}]},options:opt2});
+		$("#L"+i).prop("download",LN[i]+data.title+".png").on("click",function(){this.href=this.previousSibling.toDataURL();});
 	}
 }
 function getHistory() {
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
 		data:{cmd:"getHistory",date1:$("#fromDate").val(),date2:$("#toDate").val()},
 		beforeSend: function() {
+			$("#history").hide();
 			return ($("#fromDate").val().length > 0) && ($("#toDate").val().length > 0);
 		},
 		success: function(data) {
 			data=JSON.parse(data);
-			if(data.count>0) {
-				$("#result").html("");
-				createTable(data);
-			} else {
-				$("#result").html("查無資料。");
+			if(data.count<=0) {
+				$("#history").html("查無資料。");
+				return;
 			}
-		}
-	});
-}
-function createRank(data) {
-	var table=document.createElement("table");
-	document.getElementById("result").appendChild(table);
-	table.className="table table-striped table-condensed text-center";
-	var tr=table.insertRow(0);
-	var th=["學號/姓名","留Ｋ次數","名次","學號/姓名","違規次數"];
-	var td=[];
-	for(i=0;i<th.length;i++) {
-		td[i]=tr.insertCell(i);
-		td[i].innerHTML=th[i];
-	}
-	td[2].className="bg-success";
-	for(i=0;i<data.count;i++) {
-		x=data[i];
-		tr=table.insertRow(-1);
-		tr.setAttribute("id","tr"+x.id);
-		z=[x.Ruser,x.Rnum,i+1,x.Vuser,x.Vnum];
-		for(j=0;j<z.length;j++) {
-			td[j]=tr.insertCell(j);
-			td[j].innerHTML=z[j];
-		}
-		td[2].className="bg-success";
-		if(x.Ruser != "--") {
-			infoR=document.createElement("i");
-			infoR.className="fa fa-info-circle fa-fw";
-			infoR.setAttribute("onClick","getInfo('"+x.Ruid+"');");
-			td[0].appendChild(infoR);
-		}
-		if(x.Vuser != "--") {
-			infoV=document.createElement("i");
-			infoV.className="fa fa-info-circle fa-fw";
-			infoV.setAttribute("onClick","getInfo('"+x.Vuid+"');");
-			td[3].appendChild(infoV);
-		}
-	}
-}
-function getRank(num) {
-	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"getRank",rank:num,date1:$("#fromDate").val(),date2:$("#toDate").val()},
-		beforeSend: function() {
-			return ($("#fromDate").val().length > 0) && ($("#toDate").val().length > 0);
-		},
-		success: function(data) {
-			data=JSON.parse(data);
-			if(data.count>0) {
-				$("#result").html("");
-				createRank(data);
-			} else {
-				$("#result").html("查無資料。");
-			}
-		}
-	});
-}
-function getInfo(uid) {
-	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"getInfo",uid:uid},
-		success: function(data) {
-			data=JSON.parse(data);
-			$(".modal-title").text(data.clsno + " " + data.name);
-			table=document.createElement("table");
-			table.className="table table-striped table-condensed text-center";
-			$("#top10resv").html("最近"+data.seat.length+"次訂位紀錄").append(table);
-			for(i=0;i<data.seat.length;i++) {
-				tr=table.insertRow(-1);
-				x=data.seat[i];
-				t=["","晚上","下午",,"早上"];
-				z=[x.bookdate,t[x.booked],x.seat];
-				for(j=0;j<z.length;j++) {
-					tr.insertCell(j).innerHTML=z[j];
-				}
-			}
-			table=document.createElement("table");
-			table.className="table table-striped table-condensed text-center";
-			$("#top10viol").html("最近"+data.fault.length+"次違規紀錄").append(table);
-			for(i=0;i<data.fault.length;i++) {
-				tr=table.insertRow(-1);
-				x=data.fault[i];
-				z=[x.date,x.fault];
-				for(j=0;j<z.length;j++) {
-					tr.insertCell(j).innerHTML=z[j];
-				}
-			}
-			$("#infoModal").modal('show');
-		}
-	});
-}
-function getSenior() {
-	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"getSenior",date1:$("#fromDate").val(),date2:$("#toDate").val()},
-		beforeSend: function() {
-			return ($("#fromDate").val().length > 0) && ($("#toDate").val().length > 0);
-		},
-		success: function(data) {
-			$("#result").html("");
-			data=JSON.parse(data);
-			var frm=$("<form>").attr({method:"post",target:"_blank",action:"ajaxAdmin.php"});
-			frm.append($("<input>").attr({type:"hidden",name:"cmd",value:"exportSenior"}));
-			frm.append($("<input>").attr({type:"hidden",name:"date1",value:$("#fromDate").val()}));
-			frm.append($("<input>").attr({type:"hidden",name:"date2",value:$("#toDate").val()}));
-			frm.append($("<input>").attr({type:"submit",value:"匯出表格"}).addClass("btn btn-default btn-sm"));
-			$("#result").append($("<div>").addClass("text-right").append(frm));
-			var table=document.createElement("table");
-			document.getElementById("result").appendChild(table);
-			table.className="table table-bordered table-striped table-condensed text-center";
-			var tr,x;
-			var td=data.data;
-			for(i=0;i<data.count;i++) {
-				x=td[i];
-				tr=table.insertRow(-1);
-				for(j=0;j<data.length;j++) {
-					(tr.insertCell(j)).innerHTML=x[j];
-				}
-			}
-			if(data.msg.length>0) {
-				$("#result").append($("<div>").addClass("well").html(data.msg));
-			};
+			createTable(data);
+			createChart(data);
+			$("#history").show();
 		}
 	});
 }
