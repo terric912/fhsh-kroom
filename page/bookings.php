@@ -67,7 +67,7 @@ function doQuery() {
 			for(i=0;i<data.d.length;i++) {
 				$("#qtable tbody").append($("<tr>").append(
 					$("<td>").append("<input id='d"+data.d[i]+"' type='checkbox' value='"+data.d[i]+"' tabindex=-1>"),
-					$("<td>").append(data.d[i]), $("<td>").append("晚上"), $("<td>").append(data.s)
+					$("<td>").append(data.d[i]+data.w[i]), $("<td>").append("晚上"), $("<td>").append(data.s)
 				));
 			}
 			$("#bookings").attr("onclick","doBookings('"+data.s+"');").show();

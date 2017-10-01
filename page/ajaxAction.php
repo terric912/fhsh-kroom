@@ -310,12 +310,13 @@ switch(@$_POST["cmd"]) {
 				}
 			}
 			$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE seat=? AND booked=1 AND unbook_time IS NULL AND bookdate IN (".join(",",$dates).")",[$seat]);
-			$df=[];
+			$df=[];$wk=[];
 			foreach(array_values(array_diff($dates,array_column($data,"bookdate"))) as $d) {
-				array_push($df,sprintf("%s (%s)",$d,getWeekName($d)));
+				array_push($df,$d);
+				array_push($wk,sprintf(" (%s)",getWeekName($d)));
 			}
 		}
-		echo json_encode(["s"=>$seat,"d"=>$df]);
+		echo json_encode(["s"=>$seat,"d"=>$df,"w"=>$wk]);
 		exit;
 	}
 	case "doBookings": {
