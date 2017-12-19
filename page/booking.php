@@ -111,7 +111,7 @@ function setWeek(date) {
 			var open=[0,0,avail[0]+avail[1],avail[2]];
 			for(i in rid) {
 				r=rid[i];
-				if(room[r]>0 && open[i]==0) {
+				if(room[r]>0 && open[i]<5) {
 					$("#Room"+r).removeClass("hide");
 				} else {
 					$("#Room"+r).addClass("hide");

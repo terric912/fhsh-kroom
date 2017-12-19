@@ -298,7 +298,7 @@ switch(@$_POST["cmd"]) {
 	}
 	case "getSeatFree": {
 		$seat=strtoupper($_POST["data"][0]);
-		$df=[];
+		$df=[];$wk=[];
 		if($myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true)[0]) {
 			//the seat is reserved
 		} else if(in_array(substr($seat,0,1),['A','B'])) {
@@ -310,7 +310,6 @@ switch(@$_POST["cmd"]) {
 				}
 			}
 			$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE seat=? AND booked=1 AND unbook_time IS NULL AND bookdate IN (".join(",",$dates).")",[$seat]);
-			$df=[];$wk=[];
 			foreach(array_values(array_diff($dates,array_column($data,"bookdate"))) as $d) {
 				array_push($df,$d);
 				array_push($wk,sprintf(" (%s)",getWeekName($d)));
