@@ -143,7 +143,11 @@ switch(@$_POST["cmd"]) {
 			$myDB->doExecute($data);
 		}
 		printf("新增%d筆，修改%d筆。",count($newuser),count($exist));
-		if(count($exist)>0) printf("<div>修改的是：<br>%s</div>",join("<br>　",$exist));
+		if(count($exist)>0) {
+			$msg=[];
+			foreach($exist as $data) array_push($msg,join("　",$data));
+			printf("<div>修改的是：<br>%s</div>",join("<br>　",$msg));
+		}
 		exit;
 	}
 	case "ban": {
