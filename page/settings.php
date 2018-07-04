@@ -13,7 +13,8 @@
 <form id="frmSettings" method="post" class="form-inline">
 <h4>系統設定</h4>
 <div class="well well-sm">
-	允許預訂 <input type="number" class="form-control" name="booking_default" value="<?php echo $settings["booking_default"];?>" min="1" max="30"> 日內的座位 
+	<p>目前是 <input type="number" class="form-control" name="grade_year" value="<?php echo $settings["grade_year"];?>" min="<?php echo (date("Y") - 1912);?>" max="<?php echo (date("Y") - 1911);?>"> 學年度</P>
+	<p>允許預訂 <input type="number" class="form-control" name="booking_default" value="<?php echo $settings["booking_default"];?>" min="1" max="30"> 日內的座位</p>
 </div>
 <div class="panel-group" id="lsSettings" role="tablist">
 <?php
@@ -22,11 +23,10 @@
 		$id=$ids[$i]; $title=$titles[$i];
 ?>
 	<div class="panel panel-default">
-		<div class="panel-heading collapsed" role="tab">
-			<a href="#<?php echo $id;?>" aria-controls="rules" data-parent="#lsSettings" data-toggle="collapse" aria-expanded="false">
-			<h2 class="panel-title"><?php echo $title;?></h2></a>
+		<div class="panel-heading" role="tab">
+			<h2 class="panel-title"><?php echo $title;?></h2>
 		</div>
-		<div class="panel-collapse collapse" role="tabpanel" id="<?php echo $id;?>">
+		<div class="panel-collapse" role="tabpanel" id="<?php echo $id;?>">
 			<div class="panel-body">
 <?php
 		if(intval($settings["date_booking_".$id])>0) {
