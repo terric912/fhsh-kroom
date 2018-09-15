@@ -299,11 +299,15 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "getSeatFree": {
-		$seat=strtoupper($_POST["data"][0]);
+		$seat=$_POST["data"][0];
+		$room=strtoupper(substr($seat,0,1));
+		$num=intval(substr($seat,1),10);
+		$seat=$room.$num;
 		$df=[];$wk=[];
-		if($myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true)[0]) {
-			//the seat is reserved
-		} else if(in_array(substr($seat,0,1),['A','B'])) {
+		$data=$myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat]);
+		if(count($data)<=0 || $data[0]) {
+			//no seat or reserved seat
+		} else if(in_array($room,['A','B'])) {
 			$dates=[];
 			foreach(new DatePeriod(new DateTime($_POST["data"][1]), new DateInterval("P1D"),
 						new DateTime($_POST["data"][2])) as $d) {
