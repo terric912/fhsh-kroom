@@ -305,7 +305,7 @@ switch(@$_POST["cmd"]) {
 		$seat=$room.$num;
 		$df=[];$wk=[];
 		$data=$myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat]);
-		if(count($data)<=0 || $data[0]) {
+		if(count($data)<=0 || $data["reserved"]) {
 			//no seat or reserved seat
 		} else if(in_array($room,['A','B'])) {
 			$dates=[];
