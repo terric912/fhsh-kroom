@@ -86,6 +86,7 @@ function putHtmlHeader() { print<<<EOT
 	<meta http-equiv="X-UA-Compatible" content="IE=edge">
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<!-- The above 3 meta tags *must* come first in the head; any other head content must come *after* these tags -->
+	<meta name="Author" content="Terric Chen, terric_AT_gmail_com">
 	<link rel="icon" href="../img/Kroom.png">
 	<link rel="apple-touch-icon" href="../img/Kroom.png">
 	<link rel="apple-touch-icon" href="../img/Kroom.png" sizes="76x76">
