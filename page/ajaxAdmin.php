@@ -345,7 +345,7 @@ switch(@$_POST["cmd"]) {
 				break;
 			default: exit;
 		}
-		$sql="SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND ".$id."=? ORDER BY timestamp DESC";
+		$sql="SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND ".$id."=? ORDER BY bookdate DESC,timestamp DESC";
 		if($RPP>0) {
 			$sql.=sprintf(" LIMIT %d,%d",($page-1)*$RPP,$RPP);
 			$max=$myDB->getCount("SELECT id FROM reservation WHERE ".$id."=?",[$opt]);
