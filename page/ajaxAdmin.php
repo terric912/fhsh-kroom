@@ -330,21 +330,31 @@ switch(@$_POST["cmd"]) {
 	case "getReservation": {
 		$page=$_POST["page"];
 		$RPP=$_POST["recperpage"];
+		$sql="SELECT * FROM absent WHERE ";
 		switch($_POST["opt"]) {
 			case 1:
 				$id="user";
 				$opt=ClsNo2Uid($_POST["data"]);
+				$sql.=sprintf("user='%s'",$opt);
 				break;
 			case 2:
 				$id="bookdate";
-				$opt=date("Ymd",strtotime($_POST["data"]));
+				$timestr=strtotime($_POST["data"]);
+				$opt=date("Ymd",$timestr);
+				$sql.=sprintf("date='%s'",date("Y-m-d",$timestr));
 				break;
 			case 3:
 				$id="seat";
 				$opt=$_POST["data"];
+				$sql.=sprintf("seat='%s'",$opt);
 				break;
 			default: exit;
 		}
+		$absent=[];
+		foreach($myDB->doQuery($sql) as $d) {
+			array_push($absent,sprintf("%s-%s-%s-%d",$d['user'],$d['seat'],date("Ymd",strtotime($d['date'])),$d['time']));
+		}
+
 		$sql="SELECT id,seat,bookdate,booked,user,timestamp,unbook_time,name,class,num,penalty FROM reservation,account WHERE user=user_id AND ".$id."=? ORDER BY bookdate DESC,timestamp DESC";
 		if($RPP>0) {
 			$sql.=sprintf(" LIMIT %d,%d",($page-1)*$RPP,$RPP);
@@ -364,6 +374,14 @@ switch(@$_POST["cmd"]) {
 					$data[$i]["id"]=$reservation[$i]["id"];
 					$data[$i]["uid"]=$reservation[$i]["user"];
 					$data[$i]["seat"]=$reservation[$i]["seat"];
+
+					$ab=sprintf("%s-%s-%s-%d",$reservation[$i]["user"],$reservation[$i]["seat"],$reservation[$i]["bookdate"],$tval[$t]);
+					if(in_array($ab,$absent)) {
+						$data[$i]["seat"].=sprintf("<span class='text-danger'><i class='fa fa-times-circle'></i></span>");
+					} else if(date("Ymd") > $reservation[$i]["bookdate"]) {
+						$data[$i]["seat"].=sprintf("<span class='text-success'><i class='fa fa-check-circle'></i></span>");
+					}
+
 					$data[$i]["date"]=sprintf("%s (%s)",$reservation[$i]["bookdate"],getWeekName($reservation[$i]["bookdate"]));
 					$data[$i]["time"]=$tname[$t];
 					$data[$i]["t0"]=($reservation[$i]["unbook_time"])?$reservation[$i]["unbook_time"]:"--";
@@ -487,170 +505,6 @@ switch(@$_POST["cmd"]) {
 		}
 		$data["count"]=max(count($vios),count($seats));
 		echo json_encode($data);
-		exit;
-	}
-	case "getSenior": {
-		$date1=date("Ymd",strtotime($_POST["date1"]));
-		$date2=date("Ymd",strtotime($_POST["date2"]));
-		$result=[];$data=[["出席人數"]];$date=[""];
-
-		//班級
-		$acls=$myDB->doQuery("SELECT class FROM senior WHERE date BETWEEN ? AND ? GROUP BY class ORDER BY class",[$date1,$date2]);
-		foreach($acls as $c) array_push($data[0],$c["class"]);
-		array_push($data[0],"總共");
-		$lenCol=count($data[0]);
-
-		//日期
-		$dates=$myDB->doQuery("SELECT date FROM senior WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",[$date1,$date2]);
-		foreach($dates as $d) {
-			array_push($date,$d["date"]);
-			array_push($data,array_pad([$d["date"]],$lenCol,""));
-		}
-		array_push($data,array_pad(["平均"],$lenCol,0));
-		$lenRow=count($date);
-
-		//預設填入保留人數
-		$all=$myDB->doQuery("SELECT date,class,num FROM senior WHERE date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
-		foreach($all as $a) {
-			$d=array_search($a["date"],$date);
-			$c=array_search($a["class"],$data[0]);
-			$data[$d][$c]=$a["num"];
-
-			$data[$lenRow][$c]+=$a["num"];
-			$data[$d][$lenCol-1]+=$a["num"];
-			$data[$lenRow][$lenCol-1]+=$a["num"];
-		}
-
-		//找出有缺席的最小值，修改出席人數
-		$all=$myDB->doQuery("SELECT date,class,num,MIN(absent) as min FROM senior WHERE absent>0 AND absent<num AND date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
-		foreach($all as $a) {
-			$d=array_search($a["date"],$date);
-			$c=array_search($a["class"],$data[0]);
-			$data[$d][$c]=sprintf("%d/%d",$a["num"]-$a["min"],$a["num"]);
-
-			$data[$lenRow][$c]-=$a["min"];
-			$data[$d][$lenCol-1]-=$a["min"];
-			$data[$lenRow][$lenCol-1]-=$a["min"];
-		}
-		for($j=1;$j<$lenCol;$j++) $data[$lenRow][$j]=round($data[$lenRow][$j]/($lenRow-1),2);
-
-		$result["d1"]=$date[1];
-		$result["d2"]=$date[$lenRow-1];
-		$result["length"]=$lenCol;
-		$result["count"]=$lenRow+1;
-		$result["data"]=$data;
-
-		$alert_times=3;
-		$user=$myDB->doQuery("SELECT user FROM reservation WHERE bookdate>? AND unbook_time is NULL GROUP BY user",[date("Ymd",strtotime("+1 week"))]);
-		$data=$myDB->doQuery("SELECT user,name,class,num,COUNT(user) as N FROM violation,account WHERE user=user_id AND user IN (".join(",",array_column($user,"user")).") AND date BETWEEN ? AND ? GROUP BY user HAVING N>=? ORDER BY N DESC,class ASC,num ASC",[$date1,$date2,$alert_times]);
-		$result["msg"]="";
-		if(count($data)>0) {
-			$result["msg"]=sprintf("違規次數 %d 次以上的有：",$alert_times);
-			foreach($data as $d) {
-				$color=($d["N"]>4)?"text-danger bg-danger":(($d["N"]<4)?"text-primary":"text-danger bg-warning");
-				$result["msg"].=sprintf("<br>　<span class=\"%s\">%d年%02d班%02d號 %s(%s) 違規%d次</span>",$color,U2G($d["user"]),$d["class"],$d["num"],$d["name"],$d["user"],$d["N"]);
-			}
-		}
-		echo json_encode($result);
-		exit;
-	}
-	case "exportSenior": {
-		$date1=date("Ymd",strtotime($_POST["date1"]));
-		$date2=date("Ymd",strtotime($_POST["date2"]));
-		$data=[["出席人數"]];$date=[""];
-
-		//班級
-		$acls=$myDB->doQuery("SELECT class FROM senior WHERE date BETWEEN ? AND ? GROUP BY class ORDER BY class",[$date1,$date2]);
-		foreach($acls as $c) array_push($data[0],$c["class"]);
-		array_push($data[0],"總共");
-		$lenCol=count($data[0]);
-
-		//日期
-		$dates=$myDB->doQuery("SELECT date FROM senior WHERE date BETWEEN ? AND ? GROUP BY date ORDER BY date",[$date1,$date2]);
-		foreach($dates as $d) {
-			array_push($date,$d["date"]);
-			array_push($data,array_pad([$d["date"]],$lenCol,0));
-		}
-		array_push($data,array_pad(["平均"],$lenCol,0));
-		$lenRow=count($date);
-
-		//預設填入保留人數
-		$all=$myDB->doQuery("SELECT date,class,num FROM senior WHERE date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
-		foreach($all as $a) {
-			$d=array_search($a["date"],$date);
-			$c=array_search($a["class"],$data[0]);
-			$data[$d][$c]=$a["num"];
-
-			$data[$lenRow][$c]+=$a["num"];
-			$data[$d][$lenCol-1]+=$a["num"];
-			$data[$lenRow][$lenCol-1]+=$a["num"];
-		}
-
-		//找出有缺席的最小值，修改出席人數
-		$all=$myDB->doQuery("SELECT date,class,num,MIN(absent) as min FROM senior WHERE absent>0 AND absent<num AND date BETWEEN ? AND ? GROUP BY date,class,num",[$date1,$date2]);
-		foreach($all as $a) {
-			$d=array_search($a["date"],$date);
-			$c=array_search($a["class"],$data[0]);
-			$data[$d][$c]=$a["num"]-$a["min"];
-
-			$data[$lenRow][$c]-=$a["min"];
-			$data[$d][$lenCol-1]-=$a["min"];
-			$data[$lenRow][$lenCol-1]-=$a["min"];
-		}
-		for($j=1;$j<$lenCol;$j++) $data[$lenRow][$j]=round($data[$lenRow][$j]/($lenRow-1),2);
-
-		//統計每天各座位的出席情況
-		$excel=new PHPExcel(); $sheet=[];
-		$activeSheet=$excel->getSheet(0)->setTitle("高三班級統計")->fromArray($data);
-		$activeSheet->getColumnDimension("A")->setAutoSize(true);
-
-		$result=[];$seats=[]; $rows=[]; $dates=["出席座位"];
-		$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE bookdate BETWEEN ? AND ? GROUP BY bookdate ORDER BY bookdate",[$date1,$date2]);
-		foreach($data as $d) array_push($dates,$d["bookdate"]);
-		foreach(range('A','D') as $a) {
-			$rows[$a]=[];
-			array_push($rows[$a],$dates);
-		}
-		$len=count($dates);
-		$data=$myDB->doQuery("SELECT seat_id FROM seat");
-		foreach($data as $d) {
-			$result[$d["seat_id"]]=array_fill(0,$len+1,"");
-			$result[$d["seat_id"]][0]=$d["seat_id"];
-			array_push($seats,$d["seat_id"]);
-		}
-		natsort($seats);
-
-		$absent=[];
-		$data=$myDB->doQuery("SELECT date,seat FROM absent WHERE date BETWEEN ? AND ? AND time=?",[$date1,$date2,TIME_NT]);
-		foreach($data as $d) array_push($absent,sprintf("%s-%s",date("Ymd",strtotime($d["date"])),$d["seat"]));
-
-		$data=$myDB->doQuery("SELECT seat,bookdate,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate BETWEEN ? AND ? AND booked=? AND unbook_time is NULL",[$date1,$date2,TIME_NT]);
-		foreach($data as $a) {
-			if(FALSE===array_search(sprintf("%s-%s",$a["bookdate"],$a["seat"]),$absent)) {
-				$idx=array_search($a["bookdate"],$dates);
-				$result[$a["seat"]][$idx]=sprintf("%d%02d%02d\n%s",U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
-			}
-		}
-		foreach($seats as $s) array_push($rows[substr($s,0,1)],$result[$s]);
-		//下載xlsx檔
-		foreach(range('A','D') as $r) {
-			$sheet[$r]=new PHPExcel_Worksheet($excel,$r);
-			$sheet[$r]->fromArray($rows[$r]);
-			foreach(range('A',$sheet[$r]->getHighestDataColumn()) as $col) $sheet[$r]->getColumnDimension($col)->setWidth(11);
-			foreach($sheet[$r]->getCellCollection(false) as $cell) {
-				$sheet[$r]->getCell($cell)->getStyle()->getAlignment()
-					->setHorizontal(PHPExcel_Style_Alignment::HORIZONTAL_CENTER)
-					->setVertical(PHPExcel_Style_Alignment::VERTICAL_CENTER)
-					->setWrapText(true);
-			}
-			$excel->addSheet($sheet[$r]);
-		}
-		$filename=sprintf("kroom_%s-%s.xlsx",$date1,$date2);
-		header('Content-Type: application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
-		header('Content-Disposition: attachment;filename='.$filename);
-		$objWriter = new PHPExcel_Writer_Excel2007($excel);
-		$objWriter->setPreCalculateFormulas(false);
-		$objWriter->save('php://output');
 		exit;
 	}
 	case "exportSeat": {

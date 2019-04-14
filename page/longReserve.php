@@ -28,7 +28,7 @@
 		for($i=0;$i<count($_POST["uid"]);$i++) {
 			$id="tr".($i+1);
 			printf("<tr id=\"%s\"><td>",$id);
-			printf("<input id=\"%sid\" type=\"text\" maxlength=\"5\" size=\"4\" value=\"%s\"></td><td>",$id,$_POST["uid"][$i]);
+			printf("<input id=\"%sid\" type=\"text\" maxlength=\"5\" size=\"5\" value=\"%s\"></td><td>",$id,$_POST["uid"][$i]);
 			printf("<input id=\"%sst\" list=\"seats\" size=\"3\"></td>",$id);
 			for($j=1;$j<=5;$j++) {
 				printf("<td><input id=\"%s-%d\" type=\"checkbox\" value=\"%d\"></td>",$id,$j,$j);
@@ -58,7 +58,7 @@ function addRow() {
 	var num=table.rows.length-2;
 	tr.setAttribute("id","tr"+num);
 	td=tr.insertCell(0);
-	td.innerHTML="<input id=\"tr"+num+"id\" type=\"text\" maxlength=5 size=4>";
+	td.innerHTML="<input id=\"tr"+num+"id\" type=\"text\" maxlength=5 size=5>";
 	td=tr.insertCell(1);
 	td.innerHTML="<input id=\"tr"+num+"st\" list=\"seats\" size=3>";
 	for(i=1;i<=5;i++) {

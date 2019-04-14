@@ -247,10 +247,6 @@ switch(@$_POST["cmd"]) {
 		$allusr=[];/* 所有訂位者 */
 		$data=$myDB->doQuery("SELECT seat,user FROM reservation WHERE bookdate=? AND booked=? AND unbook_time is NULL",[date("Ymd"),$time]);
 		foreach($data as $d) $allusr[$d["seat"]]=$d["user"];
-		/*$allcls=[];/* 班級保留位 * /
-		$data=$myDB->doQuery("SELECT reserved as C,COUNT(reserved) as N FROM seat WHERE reserved > 1 GROUP BY reserved");
-		foreach($data as $d) $allcls[$d["C"]]=[$d["N"],0];
-		*/
 		$myDB->beginTransaction();
 		foreach($_POST["data"] as $d) {
 			/* 不重覆記缺席 */
@@ -264,17 +260,8 @@ switch(@$_POST["cmd"]) {
 				$myDB->doQuery("INSERT INTO recentViolation (user,admin,seat,fault,date,absentId) VALUES (?,?,?,?,?,?)",
 					[$allusr[$d],$admin,$d,$fault,date("Ymd"),$absId]);
 			}
-			/* 記班級缺席數 */
-			/*if(array_key_exists($d,$allrsv) && $allrsv[$d] > 1) {
-				$myDB->doQuery("INSERT INTO absent (date,time,seat,user) VALUES (?,?,?,?)",[date("Y-m-d"),$time,$d,$allrsv[$d]]);
-				$allcls[$allrsv[$d]][1]++;
-			}*/
 		}
 		$myDB->commit();
-		/*foreach(array_keys($allcls) as $k) {
-			$myDB->doQuery("INSERT INTO senior (date,time,class,num,absent) VALUES (?,?,?,?,?)",
-				[date("Y-m-d"),$time,$k,$allcls[$k][0],$allcls[$k][1]]);
-		}*/
 		exit;
 	}
 	case "delRecentVio": {
@@ -299,8 +286,8 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "getSeatFree": {
-		$seat=$_POST["data"][0];
-		$room=strtoupper(substr($seat,0,1));
+		$seat=strtoupper(trim($_POST["data"][0]));
+		$room=substr($seat,0,1);
 		$num=intval(substr($seat,1),10);
 		$seat=$room.$num;
 		$df=[];$wk=[];
@@ -326,7 +313,7 @@ switch(@$_POST["cmd"]) {
 	}
 	case "doBookings": {
 		$user=getSession("login")["id"];
-		$seat=strtoupper($_POST["data"][0]);
+		$seat=strtoupper(trim($_POST["data"][0]));
 		if($myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true)[0]) {
 			//the seat is reserved
 		} else if(in_array(substr($seat,0,1),['A','B'])) {
