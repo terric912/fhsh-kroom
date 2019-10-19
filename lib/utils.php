@@ -7,6 +7,7 @@ require_once("Classes/PHPExcel.php");
 date_default_timezone_set('Asia/Taipei');
 
 $GRADE_YEAR=$myDB->doQuery("SELECT value FROM settings WHERE settings.key='grade_year'",NULL,true)[0];
+if(!isset($GRADE_YEAR)) $GRADE_YEAR=(date("Y")-(date("m")>7?1911:1912));
 define("GRADE_YEAR",$GRADE_YEAR);
 function U2G($uid) {
 	return ((GRADE_YEAR % 10 + 10) - substr($uid,0,1)) % 10 + 1;

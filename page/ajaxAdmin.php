@@ -588,9 +588,12 @@ switch(@$_POST["cmd"]) {
 			unset($settings["cbs".$G]);
 			unset($settings["cbe".$G]);
 		}
-		$myDB->setPrepare("UPDATE settings SET settings.value=? WHERE settings.key=?");
 		foreach(array_keys($settings) as $k) {
-			$myDB->doExecute([$settings[$k],$k]);
+			if($myDB->getCount("SELECT * FROM settings WHERE settings.key=?",[$k])>0) {
+				$myDB->doQuery("UPDATE settings SET settings.value=? WHERE settings.key=?",[$settings[$k],$k]);
+			} else {
+				$myDB->doQuery("INSERT INTO settings (settings.key,settings.value) VALUES (?,?)",[$k,$settings[$k]]);
+			}
 		}
 		exit;
 	}

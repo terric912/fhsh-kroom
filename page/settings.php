@@ -8,6 +8,8 @@
 	foreach($data as $d) {
 		$settings[$d["key"]]=$d["value"];
 	}
+	if(!isset($settings["grade_year"])) $settings["grade_year"]=GRADE_YEAR;
+	if(!isset($settings["booking_default"])) $settings["booking_default"]=7;
 ?>
 <div class="container">
 <form id="frmSettings" method="post" class="form-inline">
