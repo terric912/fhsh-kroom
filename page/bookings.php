@@ -6,33 +6,22 @@
 	}
 	$disabled=getSession("login")["disabled"];
 	$booking=getSession("login")["booking"];
-	if(isAuthorized()) {
-		$disabled=false;
-		$booking=($booking<30)?30:$booking;
-	} else if($disabled || $booking<=7) {
+	$minDate=getSession("login")["minDate"];
+	$maxDate=getSession("login")["maxDate"];
+
+	if($disabled || $booking<=7) {
 		header("Location: booking.php");
 		exit;
 	}
 	putHtmlHeader();
 	putNavBar();
-
-	if(date("Hi")<"1730") {
-		$minDateStr="today";
-		$maxDateStr=sprintf("+%d days",$booking-1);
-	} else {
-		$minDateStr="tomorrow";
-		$maxDateStr=sprintf("+%d days",$booking);
-	}
-
 ?>
 <div class="container">
 	<div class="well row" style="max-width:720px;">
 		<div class="form-inline col-sm-10">
 			座位<input id="qseat" type="text" class="form-control" size="2">
-			從<input id="qdate1" type="date" class="form-control" <?php printf("value=\"%s\" min=\"%s\" max=\"%s\"",
-	date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($maxDateStr))); ?>>
-			到<input id="qdate2" type="date" class="form-control" <?php printf("value=\"%s\" min=\"%s\" max=\"%s\"",
-	date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($maxDateStr))); ?>>
+			從<input id="qdate1" type="date" class="form-control" <?php printf("value=\"%s\" min=\"%s\" max=\"%s\"",$minDate,$minDate,$maxDate); ?>>
+			到<input id="qdate2" type="date" class="form-control" <?php printf("value=\"%s\" min=\"%s\" max=\"%s\"",$minDate,$minDate,$maxDate); ?>>
 		</div>
 		<div class="col-sm-1"><button class='btn btn-lg btn-info' onclick='doQuery();'>查詢</button></div>
 	</div>

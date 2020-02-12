@@ -10,11 +10,12 @@
 
 		if($_POST["pass"]===$data["def_pw"] || encryptPW($_POST["pass"],$_POST["name"])===$data["pswd"]) {
 			$disabled=false;
+			$Ymd=date("Ymd");
 			if($data["authority"] & AUTH_DISABLE) { //user disabled
 				$disabled=true;
 				if($data["disabled_until"] == NULL) {
 					//do nothing
-				} else if(date("Ymd") > $data["disabled_until"]) {
+				} else if($Ymd > $data["disabled_until"]) {
 					$disabled=false;
 					$auth=$data["authority"] & (~AUTH_DISABLE);
 					$myDB->doQuery("UPDATE account SET authority=?,penalty=?,disabled_until=? WHERE user_id=?",array($auth,0,null,$data["user_id"]));
@@ -29,15 +30,30 @@
 				$settings[$d["key"]]=$d["value"];
 			}
 			$booking=intval($settings["booking_default"]);
+			if(($data["authority"] & AUTH_MANAGE)==AUTH_MANAGE) {
+				$disabled=false;
+				$booking=30;
+			}
+			if(date("Hi")<"1730") {
+				$minDateStr=date("Y-m-d",strtotime("today"));
+				$maxDateStr=date("Y-m-d",strtotime(sprintf("+%d days",$booking-1)));
+			} else {
+				$minDateStr=date("Y-m-d",strtotime("tomorrow"));
+				$maxDateStr=date("Y-m-d",strtotime(sprintf("+%d days",$booking)));
+			}
 			if($G>=1 && $G<=3) {
 				$bookingDate=$settings["date_booking_G".$G];
 				$startDate=$settings["date_start_G".$G];
 				$endDate=$settings["date_end_G".$G];
-				if(intval($endDate) && (date("Ymd") >= date("Ymd",strtotime($endDate)))) {
+				if(intval($endDate) && ($Ymd >= date("Ymd",strtotime($endDate)))) {
 					$disabled=true;
 				}
-				if(intval($bookingDate) && (date("Ymd") >= date("Ymd",strtotime($startDate)))) {
+				if(intval($startDate) && ($Ymd < date("Ymd",strtotime($startDate)))) {
+					$disabled=true;
+				}
+				if(intval($bookingDate) && ($Ymd >= date("Ymd",strtotime($startDate)))) {
 					$booking=date_diff(date_create(date("Y-m-d")),date_create(date("Y-m-d",strtotime($bookingDate))))->days;
+					$maxDateStr=date("Y-m-d",strtotime($bookingDate));
 				}
 			}
 
@@ -47,6 +63,8 @@
 				"gender"	=> $data["gender"],
 				"auth"		=> $data["authority"],
 				"booking"	=> $booking,
+				"minDate"	=> $minDateStr,
+				"maxDate"	=> $maxDateStr,
 				"disabled"	=> $disabled
 			];
 			setSession("login",$sdata);

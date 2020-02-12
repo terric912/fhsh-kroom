@@ -9,34 +9,18 @@
 	
 	$rooms=$myDB->doQuery("SELECT * FROM room");
 	$title=array("A館","B館","C館","1F閱覽室");
+
+	$disabled=getSession("login")["disabled"];
+	$booking=getSession("login")["booking"];
+	$minDate=getSession("login")["minDate"];
+	$maxDate=getSession("login")["maxDate"];
 ?>
 <div class="container">
 	<div class="well well-sm row">
-<?php
-	$disabled=getSession("login")["disabled"];
-	$booking=getSession("login")["booking"];
-
-	if(isAuthorized()) {
-		$disabled=false;
-		$booking=($booking<30)?30:$booking;
-	}
-	if(date("Hi")<"1730") {
-		$minDateStr="today";
-		$maxDateStr=sprintf("+%d days",$booking-1);
-	} else {
-		$minDateStr="tomorrow";
-		$maxDateStr=sprintf("+%d days",$booking);
-	}
-
-	if($disabled) {
-		printf("暫停訂位");
-	} else {
-?>
 		<div class="col-xs-5">
 			請選擇日期：
 <?php
-	printf("%s<input type='date' id='selectDate' value='%s' min='%s' max='%s' onchange='setWeek(this.value);'>",indent(3),
-		date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($minDateStr)),date("Y-m-d",strtotime($maxDateStr)));
+	printf("%s<input type='date' id='selectDate' value='%s' min='%s' max='%s' onchange='setWeek(this.value);'>",indent(3),$minDate,$minDate,$maxDate);
 
 	if($booking>7) {
 		printf("<br>%s<a class='btn btn-xs btn-info' style='margin-top:10px;' href='bookings.php'>長期訂位</a>",indent(3));
@@ -45,9 +29,14 @@
 		</div>
 		<div class="col-xs-4">早上：<span id="book1" seat=''>--</span><br>下午：<span id="book2" seat=''>--</span><br>晚上：<span id="book3" seat=''>--</span></div>
 		<div class="col-xs-3">
-			<button class='btn btn-success' style="float:right;white-space:normal;width:60px;" onclick='doBooking();'>我要訂位</button>
+<?php
+	if($disabled) {
+		printf("%s<button class='btn btn-danger disabled' style='float:right;white-space:normal;width:60px;'>暫停訂位</button>\n",indent(3));
+	} else {
+		printf("%s<button class='btn btn-success' style='float:right;white-space:normal;width:60px;' onclick='doBooking();'>我要訂位</button>\n",indent(3));
+	}
+?>
 		</div>
-<?php } //else ?>
 	</div>
 	<div class="panel-group" id="rooms" role="tablist">
 <?php
