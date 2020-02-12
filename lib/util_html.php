@@ -75,7 +75,7 @@ EOT;
 
 EOT;
 	if(isDisabled()) {
-		printf("<div class='alert alert-danger'><a class='close' data-dismiss='alert'>&times;</a>帳號停權中，有問題請洽管理員。</div>\n");
+		printf("<div class='alert alert-danger' style='margin:0 50px 20px;'><a class='close' data-dismiss='alert'>&times;</a>暫停訂位中，有問題請洽管理員。</div>\n");
 	}
 }
 function putHtmlHeader() { print<<<EOT
