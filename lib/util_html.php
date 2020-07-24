@@ -111,12 +111,8 @@ function putHtmlHeader() { print<<<EOT
 EOT;
 } 
 function putHtmlFooter() { print<<<EOT
-<div class="footer">
-	<span style="color:#B93A32;" class="fa fa-map-marker"></span> 830高雄市鳳山區新富路257號 &nbsp;
-	<span style="color:#006E51;" class="fa fa-phone"></span> 07-7658288 　&nbsp; <br>
-	<span style="color:#3B5998;" class="fa fa-thumbs-o-up"></span> <small>National Feng Hsin Senior High School</small> &nbsp;
-	<a rel="license" target="_blank" href="http://creativecommons.org/licenses/by-nc-sa/4.0/deed.zh_TW">
-	<img alt="創用 CC 授權條款" style="border-width:0;width:90px;" src="../img/cc-by-nc-sa-sm.png"></a>
+<div class="footer" style="display:flex;">
+	<div style="margin:auto 0 0 auto;">Copyright &copy; reserved.</div>
 </div>
 </body>
 </html>
