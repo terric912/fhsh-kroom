@@ -118,37 +118,16 @@ EOT;
 <div class="container-fluid">
 	<div class="myForm">
 	<form role="form" method="post" action="login.php?login">
-		<div class="input-group">
-			<input id="loginID" name="name" type="text" class="form-control input-lg" placeholder="請輸入帳號／學號">
-			<span class="input-group-btn">
-				<button type="button" class="btn btn-default btn-lg kb" onclick="KB.showKB('#loginID');" tabindex="-1"><i class="fa fa-keyboard-o"></i></button>
-			</span>
+		<input id="loginID" name="name" type="text" class="form-control input-lg" placeholder="請輸入帳號／學號">
+		<br>
+		<input id="loginPW" name="pass" type="password" class="form-control input-lg" placeholder="請輸入密碼">
+		<div class="help-block row">
+			<span class="col-md-9 col-sm-12 col-xs-12 text-left">※ 預設登入密碼為身份證字號，字母大寫。</span>
 		</div><br>
-		<div class="input-group">
-			<input id="loginPW" name="pass" type="password" class="form-control input-lg" placeholder="請輸入密碼">
-			<span class="input-group-btn">
-				<button type="button" class="btn btn-default btn-lg kb" onclick="KB.showKB('#loginPW');" tabindex="-1"><i class="fa fa-keyboard-o"></i></button>
-			</span>
-		</div>
-		<span class="help-block text-left">※ 預設登入密碼為身份證字號，字母大寫。</span><br>
 		<button type="submit" class="btn btn-info btn-lg btn-block">確定</button>
 	</form>
 	</div>
 </div>
-<script>
-$(document).ready(function(){
-	KB=$(document).keyboard();
-	$(window).resize(function(){
-		if($(window).width()<500) {
-			KB.hideKB();
-			$(".input-group-btn .kb").hide();
-		} else {
-			$(".input-group-btn .kb").show();
-		}
-	});
-	$("#loginID").focus();
-});
-</script>
 <?php	
 	putHtmlFooter();
 ?>

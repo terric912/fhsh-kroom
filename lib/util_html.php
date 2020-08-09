@@ -98,13 +98,11 @@ function putHtmlHeader() { print<<<EOT
 	<script src="../js/jquery-3.1.1.min.js"></script>
 	<script src="../js/bootstrap-3.3.7.min.js"></script>
 	<script src="../js/ie10-viewport-bug-workaround.js"></script>
-	<script src="../js/keyboard.js"></script>
 
 	<link href="../css/bootstrap-3.3.7.min.css" rel="stylesheet">
 	<link href="../css/font-awesome-4.7.0.min.css" rel="stylesheet">
 	<link href="../css/ie10-viewport-bug-workaround.css" rel="stylesheet">
 	<link href="../css/kroom.css" rel="stylesheet">
-	<link href="../css/keyboard.css" rel="stylesheet">
 </head>
 <body>
 

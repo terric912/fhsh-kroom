@@ -27,8 +27,8 @@ div.collapsed>a {
 	text-decoration:none;
 }
 div.myForm {
-	width:40%;
-	min-width:240px;
+	max-width:35%;
+	min-width:320px;
 	margin:auto;
 	text-align:center;
 }
