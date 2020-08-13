@@ -296,8 +296,11 @@ switch(@$_POST["cmd"]) {
 			//no seat or reserved seat
 		} else if(in_array($room,['A','B'])) {
 			$dates=[];
-			foreach(new DatePeriod(new DateTime($_POST["data"][1]), new DateInterval("P1D"),
-						new DateTime($_POST["data"][2])) as $d) {
+			$d1=new DateTime($_POST["data"][1]);
+			$d2=new DateTime($_POST["data"][2]);
+			$d2=$d2->modify("+1 day");
+			$interval=new DateInterval("P1D");
+			foreach(new DatePeriod($d1, $interval, $d2) as $d) {
 				if($d->format("N")<6) {
 					array_push($dates,$d->format("Ymd"));
 				}
