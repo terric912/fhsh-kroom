@@ -106,15 +106,6 @@ function clspop(x) {
 	$("#"+pid).popover("hide");
 }
 $(document).ready(function(){
-	KB=$(document).keyboard();
-	$(window).resize(function(){
-		if($(window).width()<500) {
-			KB.hideKB();
-			$(".input-group-btn .kb").hide();
-		} else {
-			$(".input-group-btn .kb").show();
-		}
-	});
 	setReserved();setBooked();
 	$("#searchText").keydown(function(e){
 		if(e.which == 13) doSearch();
