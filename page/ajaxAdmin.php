@@ -245,11 +245,15 @@ switch(@$_POST["cmd"]) {
 		$time=$_POST["data"]["time"];
 		$uid=$_POST["data"]["uid"];
 		$user=ClsNo2Uid($uid);
-		if(strlen($user)==6) {
+		if(strlen($user)!=6) {
+			echo json_encode(["error"=>1,"msg"=>"查無此人！"]);
+		} else if(0 < $myDB->getCount("SELECT * FROM reservation WHERE user=? AND bookdate=? AND booked=? AND unbook_time IS NULL",[$user,$date,$time])) {
+			echo json_encode(["error"=>2,"msg"=>"此人已訂位！"]);
+		} else if(0 < $myDB->getCount("SELECT * FROM reservation WHERE seat=? AND bookdate=? AND booked=? AND unbook_time IS NULL",[$seat,$date,$time])) {
+			echo json_encode(["error"=>3,"msg"=>"這個座位已被預訂！"]);
+		} else {
 			$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",[$user,$seat,$time,$date]);
 			echo json_encode(["error"=>0,"msg"=>"訂位成功！"]);
-		} else {
-			echo json_encode(["error"=>1,"msg"=>"查無此人！"]);
 		}
 		exit;
 	}
