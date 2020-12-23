@@ -215,7 +215,10 @@ function clspop(x) {
 	$("#"+pid).popover("hide");
 }
 $(document).ready(function(){
-	setWeek(<?php echo date("'Y-m-d'",strtotime((date("Hi")<"1830")?"today":"tomorrow"));?>);
+	setWeek(<?php 
+		//echo date("'Y-m-d'",strtotime((date("Hi")<"1830")?"today":"tomorrow"));
+		echo date("'Y-m-d'"); //因應防疫實名制，不限制訂位時間
+	?>);
 });
 </script>
 <?php	

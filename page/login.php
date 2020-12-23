@@ -34,7 +34,8 @@
 				$disabled=false;
 				$booking=30;
 			}
-			if(date("Hi")<"1730") {
+			//if(date("Hi")<"1730") {
+			if(true) { //因應防疫實名制，不限制訂位時間
 				$minDateStr=date("Y-m-d",strtotime("today"));
 				$maxDateStr=date("Y-m-d",strtotime(sprintf("+%d days",$booking-1)));
 			} else {
