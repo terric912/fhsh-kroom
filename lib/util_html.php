@@ -50,11 +50,10 @@ EOT;
 EOT;
 	if (isLogined()) {
 		$name=getSession("login")["name"];
-		$bgclass=(getSession("login")["gender"]=="男")?"bg-info":"bg-danger";
 		print<<<EOT
 				<li><span style="display:block;padding:15px;">哈囉，$name</span></li>
 				<li class="dropdown">
-					<a href="#" class="dropdown-toggle loginIcon $bgclass" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
+					<a href="#" class="dropdown-toggle loginIcon bg-info" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
 						<span class="fa fa-user"></span>
 					</a>
 					<ul class="dropdown-menu">

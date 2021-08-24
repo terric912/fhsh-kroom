@@ -8,7 +8,7 @@
 		$data=$myDB->doQuery("SELECT * FROM account WHERE user_id=?",[$_POST["name"]],true);
 		if(!$data || count($data)==0) return 1;//user not exist
 
-		if($_POST["pass"]===$data["def_pw"] || encryptPW($_POST["pass"],$_POST["name"])===$data["pswd"]) {
+		if(encryptPW($_POST["pass"],$_POST["name"])===$data["pswd"]) {
 			$disabled=false;
 			$Ymd=date("Ymd");
 			if($data["authority"] & AUTH_DISABLE) { //user disabled
@@ -61,7 +61,6 @@
 			$sdata=[
 				"id"		=> $data["user_id"],
 				"name"		=> $data["name"],
-				"gender"	=> $data["gender"],
 				"auth"		=> $data["authority"],
 				"booking"	=> $booking,
 				"minDate"	=> $minDateStr,

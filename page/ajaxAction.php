@@ -131,7 +131,7 @@ switch(@$_POST["cmd"]) {
 	//-----------------
 	case "getInfo": {
 		$uid=getSession("login")["id"];
-		$user=$myDB->doQuery("SELECT user_id,class,num,name,gender,def_pw,penalty,disabled_until FROM account WHERE user_id=?",[$uid],true);
+		$user=$myDB->doQuery("SELECT user_id,class,num,name,email,penalty,disabled_until FROM account WHERE user_id=?",[$uid],true);
 		if($user["disabled_until"]) {
 			$user["penalty"]=sprintf("%s　(停用至%s)",$user["penalty"],date("Y-m-d",strtotime($user["disabled_until"])));
 		}
@@ -140,7 +140,6 @@ switch(@$_POST["cmd"]) {
 		} else {
 			$user["clsno"]="無";
 		}
-		$user["idNum"]=$user["def_pw"];$user["def_pw"]=null;//change name to transfer
 		echo json_encode($user);
 		exit;
 	}

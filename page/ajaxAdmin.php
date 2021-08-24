@@ -82,8 +82,8 @@ switch(@$_POST["cmd"]) {
 			case 3: $auth=AUTH_ADMIN; break;
 		}
 		if(isset($data["disable"])) $auth|=AUTH_DISABLE;
-		$myDB->doQuery("INSERT INTO account (user_id,pswd,authority,name,gender,def_pw) VALUES (?,?,?,?,?,?)",
-			[$data["uid"],encryptPW($data["pswd"],$data["uid"]),$auth,$data["name"],$data["gender"],$data["idNum"]]);
+		$myDB->doQuery("INSERT INTO account (user_id,pswd,authority,name,email) VALUES (?,?,?,?,?)",
+			[$data["uid"],encryptPW($data["pswd"],$data["uid"]),$auth,$data["name"],$data["email"]]);
 		if(isset($data["clsnum"])) {
 			$clsnum=$data["clsnum"];
 			$num=$clsnum%100;
@@ -106,8 +106,8 @@ switch(@$_POST["cmd"]) {
 			$auth|=AUTH_DISABLE;
 			$disDate=date("Ymd",strtotime($data["disDate"]));
 		}
-		$myDB->doQuery("UPDATE account SET authority=?,name=?,gender=?,def_pw=?,penalty=?,disabled_until=? WHERE user_id=?",
-			[$auth,$data["name"],$data["gender"],$data["idNum"],$data["penalty"],$disDate,$data["uid"]]);
+		$myDB->doQuery("UPDATE account SET authority=?,name=?,email=?,penalty=?,disabled_until=? WHERE user_id=?",
+			[$auth,$data["name"],$data["email"],$data["penalty"],$disDate,$data["uid"]]);
 		if(isset($data["class"]) && isset($data["num"])) {
 			$myDB->doQuery("UPDATE account SET class=?, num=? WHERE user_id=?",[$data["class"],$data["num"],$data["uid"]]);
 		}
@@ -123,22 +123,23 @@ switch(@$_POST["cmd"]) {
 		$data=getExcel($uploadfile);
 		unlink($uploadfile);
 		$newuser=[]; $exist=[];
-		//年級、班級、座號、學號、性別、姓名、身份證
+		//學號、班級、座號、姓名
 		foreach($data as $sheet) {
 			foreach($sheet as $row) {
-				list(,$cls,$num,$uid,$sex,$name,$defpw)=$row;
+				list($uid,$cls,$num,$name)=$row;
+				$cls%=100;//避免有年級出現
 				if(0 == $myDB->getCount("SELECT * FROM account WHERE user_id=?",[$uid])) {
-					array_push($newuser,[$uid,encryptPW($defpw,$uid),$cls,$num,$sex,$name,0,$defpw]);
+					array_push($newuser,[$uid,$cls,$num,$name,$uid."@fhsh.khc.edu.tw"]);
 				} else {
-					array_push($exist,[$cls,$num,$sex,$name,$defpw,$uid]);
+					array_push($exist,[$cls,$num,$name,$uid]);
 				}
 			}
 		}
-		$myDB->setPrepare("INSERT INTO account (user_id,pswd,class,num,gender,name,authority,def_pw) VALUES (?,?,?,?,?,?,?,?)");
+		$myDB->setPrepare("INSERT INTO account (user_id,class,num,name,email) VALUES (?,?,?,?,?)");
 		foreach($newuser as $data) {
 			$myDB->doExecute($data);
 		}
-		$myDB->setPrepare("UPDATE account SET class=?,num=?,gender=?,name=?,def_pw=? WHERE user_id=?");
+		$myDB->setPrepare("UPDATE account SET class=?,num=?,name=? WHERE user_id=?");
 		foreach($exist as $data) {
 			$myDB->doExecute($data);
 		}
@@ -181,7 +182,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "edit": {
-		$user=$myDB->doQuery("SELECT user_id,class,num,name,gender,penalty,def_pw,authority,disabled_until FROM account WHERE user_id=?",[$_POST["uid"]],true);
+		$user=$myDB->doQuery("SELECT user_id,class,num,name,penalty,email,authority,disabled_until FROM account WHERE user_id=?",[$_POST["uid"]],true);
 		$user["disable"]=($user["authority"] & AUTH_DISABLE);
 		if($user["disabled_until"]) {
 			$user["disDate"]=date("Y-m-d",strtotime($user["disabled_until"]));
@@ -189,7 +190,6 @@ switch(@$_POST["cmd"]) {
 			$user["disDate"]="2999-12-31";
 		}
 		$user["self"]=(getSession("login")["id"] == $_POST["uid"]);
-		$user["idNum"]=$user["def_pw"];$user["def_pw"]=null;//change name to transfer
 		switch($user["authority"] & (~AUTH_DISABLE)) {
 			case AUTH_ADMIN: $user["auth"]=3; break;
 			case AUTH_MANAGE: $user["auth"]=2; break;
