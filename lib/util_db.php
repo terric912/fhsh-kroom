@@ -7,8 +7,8 @@ class MyDB extends PDO {
 		$dbname="kroom2";
 		$dbuser="kroomadmin";
 		$dbpswd="nimdamoork";
-		$this->_db=new PDO("mysql:host=localhost;dbname=".$dbname,$dbuser,$dbpswd);
-		$this->_db->query("SET NAMES 'utf8'"); 
+		$_DSN=sprintf("mysql:host=localhost;dbname=%s;charset=UTF8",$dbname);
+		$this->_db=new PDO($_DSN,$dbuser,$dbpswd);
 	}
 	public function dbClose() {
 		$this->_db=null;
@@ -22,9 +22,8 @@ class MyDB extends PDO {
 	}
 	private function _query($sql=null,$opt=null) {
 		if(!isset($sql)) return;
-		$this->_link = $this->_db->prepare($sql);
-		if ($opt) $this->_link->execute($opt);
-		else $this->_link->execute();
+		$this->setPrepare($sql);
+		$this->doExecute($opt);
 	}
 	public function getCount($sql=null,$opt=null) {
 		$this->_query($sql,$opt);
