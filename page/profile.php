@@ -25,8 +25,8 @@
 			<div class="col-sm-6"><p id="name" class="form-control-static"></p></div>
 		</div>
 		<div class="form-group">
-			<label class="col-sm-3 control-label">身份證字號：</label>
-			<div class="col-sm-6"><p id="idNum" class="form-control-static"></p></div>
+			<label class="col-sm-3 control-label">E-mail：</label>
+			<div class="col-sm-6"><p id="email" class="form-control-static"></p></div>
 		</div>
 		<div class="form-group">
 			<label class="col-sm-3 control-label">目前違規點數：</label>
@@ -82,7 +82,7 @@ function getInfo() {
 			if(status=="success") {
 				var user=JSON.parse(data);
 				$("#userid").text(user.user_id);
-				$("#idNum").text(user.idNum+" (有錯誤請通知管理員。)");
+				$("#email").text(user.email);
 				$("#penalty").text(user.penalty);
 				$("#clsno").text(user.clsno);
 				$("#name").text(user.name);

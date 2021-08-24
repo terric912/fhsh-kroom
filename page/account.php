@@ -43,17 +43,7 @@
 			</form>
 <?php
 	$warningList="";
-	$d1=$myDB->doQuery("SELECT def_pw,count(*) as N FROM account GROUP BY def_pw HAVING N>1");
-	foreach($d1 as $p) {
-		if(strlen($p["def_pw"])!=10) continue;
-		$warningList.="身分證號碼相同：".$p["def_pw"]."<ul>";
-		$data=$myDB->doQuery("SELECT user_id,class,num,name FROM account WHERE def_pw=?",[$p["def_pw"]]);
-		foreach($data as $d) {
-			$warningList.=sprintf("<li>%d%02d%02d %s %s</li>",U2G($d["user_id"]),$d["class"],$d["num"],$d["name"],$d["user_id"]);
-		}
-		$warningList.="</ul>";
-	}
-	$d1=$myDB->doQuery("SELECT LEFT(user_id,1) as G,class,num,count(*) as N FROM account GROUP BY G,class,num HAVING N>1");
+	$d1=$myDB->doQuery("SELECT LEFT(user_id,1) as G,class,num,count(*) as N FROM account WHERE num is not NULL GROUP BY G,class,num HAVING N>1");
 	foreach($d1 as $u) {
 		$warningList.="班級座號相同：<ul>";
 		$data=$myDB->doQuery("SELECT user_id,name FROM account WHERE user_id LIKE '".$u["G"]."%' AND class=? AND num=?",[$u["class"],$u["num"]]);
@@ -75,7 +65,7 @@
 				<dt>批次新增/修改</dt>
 					<dd>上傳一個EXCEL檔案以新增/修改大量帳號。<br>
 					若該學號不存在則新增，若該學號已存在則修改為上傳的資料。<br>
-					欄位依序是　<b>年級、班級、座號、學號、性別、姓名、身份證</b>。
+					欄位依序是　<b>學號、班級、座號、姓名</b>。
 					</dd>
 			</dl>
 			</div>
@@ -125,19 +115,8 @@
 						<div class="col-sm-6"><input type="text" name="name" class="form-control" required></div>
 					</div>
 					<div class="form-group">
-						<label class="col-sm-3 control-label">性別：</label>
-						<div class="col-sm-6">
-							<div class="btn-group" data-toggle="buttons">
-								<label class="btn btn-default active">
-									<input type="radio" name="gender" value="男" autocomplete="off" checked>男</label>
-								<label class="btn btn-default">
-									<input type="radio" name="gender" value="女" autocomplete="off">女</label>
-							</div>
-						</div>
-					</div>
-					<div class="form-group">
-						<label class="col-sm-3 control-label">身份證字號：</label>
-						<div class="col-sm-6"><input type="text" name="idNum" class="form-control" required></div>
+						<label class="col-sm-3 control-label">E-mail：</label>
+						<div class="col-sm-6"><input type="text" name="email" class="form-control" required></div>
 					</div>
 					<div class="form-group">
 						<label class="col-sm-3 control-label">權限：</label>
@@ -204,19 +183,8 @@
 						<div class="col-sm-6"><input type="text" id="editName" name="name" class="form-control" required></div>
 					</div>
 					<div class="form-group">
-						<label class="col-sm-3 control-label">性別：</label>
-						<div class="col-sm-6">
-							<div class="btn-group" data-toggle="buttons">
-								<label class="btn btn-default">
-									<input type="radio" id="editSexM" name="gender" value="男" autocomplete="off">男</label>
-								<label class="btn btn-default">
-									<input type="radio" id="editSexF" name="gender" value="女" autocomplete="off">女</label>
-							</div>
-						</div>
-					</div>
-					<div class="form-group">
-						<label class="col-sm-3 control-label">身份證字號：</label>
-						<div class="col-sm-6"><input type="text" id="editIDN" name="idNum" class="form-control" required></div>
+						<label class="col-sm-3 control-label">E-mail：</label>
+						<div class="col-sm-6"><input type="text" id="editEmail" name="email" class="form-control" required></div>
 					</div>
 					<div class="form-group">
 						<label class="col-sm-3 control-label">權限：</label>

@@ -302,9 +302,7 @@ function edit(uid) {
 				$("#editNum").val(user.num);
 				$("#editName").val(user.name);
 				$("#editPoint").val(user.penalty);
-				$("#editIDN").val(user.idNum);
-				$("#editSexM").prop("checked",user.gender=="男");
-				$("#editSexF").prop("checked",user.gender=="女");
+				$("#editEmail").val(user.email);
 				$("#editAuth"+user.auth).prop("checked",true);
 				$("#editDis").prop("checked",user.disable);
 				$("#editDisDate").prop("disabled",!user.disable);
