@@ -13,6 +13,101 @@ function getRoomAvail($date) {
 }
 
 switch(@$_POST["cmd"]) {
+	case "login": {
+/* payload {
+	"hd": "gmail.com", // If present, the host domain of the user's GSuite email address
+	"email": "elisa.g.beckett@gmail.com", // The user's email address
+	"name": "Elisa Beckett",
+	"picture": "https://lh3.googleusercontent.com/a-/e2718281828459045235360uler",
+	"given_name": "Elisa",
+	"family_name": "Beckett",
+	"iat": 1596474000, // Unix timestamp of the assertion's creation time
+	"exp": 1596477600, // Unix timestamp of the assertion's expiration time
+} */
+		$user=json_decode($_POST["data"],true);
+		if(!isset($user["hd"]) || strcmp($user["hd"],"fhsh.khc.edu.tw")) exit("請使用校內帳號登入！");
+		$data=$myDB->doQuery("SELECT * FROM account WHERE email=?",[$user["email"]],true);
+		if(!$data || count($data)==0) {
+			$uid=explode("@",$user["email"])[0];
+			if (mb_strlen($user["family_name"])>2) {
+				$name=$user["given_name"];
+			} else {
+				$name=$user["name"];
+			}
+			$myDB->doQuery("INSERT INTO account (user_id,name,email) VALUES (?,?,?)", [$uid,$name,$user["email"]]);
+			$data=$myDB->doQuery("SELECT * FROM account WHERE email=?",[$user["email"]],true);
+		}
+
+		$disabled=false;
+		$Ymd=date("Ymd");
+		if($data["authority"] & AUTH_DISABLE) { //user disabled
+			$disabled=true;
+			if($data["disabled_until"] == NULL) {
+				//do nothing
+			} else if($Ymd > $data["disabled_until"]) {
+				$disabled=false;
+				$auth=$data["authority"] & (~AUTH_DISABLE);
+				$myDB->doQuery("UPDATE account SET authority=?,penalty=?,disabled_until=? WHERE user_id=?",array($auth,0,null,$data["user_id"]));
+			}
+		} else if($myDB->getCount("SELECT id FROM recentViolation WHERE user=?",[$data["user_id"]])) {
+			$disabled=true;
+		}
+
+		$G=U2G($data["user_id"]);
+		$settings=[];
+		foreach($myDB->doQuery("SELECT * FROM settings") as $d) {
+			$settings[$d["key"]]=$d["value"];
+		}
+		$booking=intval($settings["booking_default"]);
+		if(($data["authority"] & AUTH_MANAGE)==AUTH_MANAGE) {
+			$disabled=false;
+			$booking=30;
+		}
+		//if(date("Hi")<"1730") {
+		if(true) { //因應防疫實名制，不限制訂位時間
+			$minDateStr=date("Y-m-d",strtotime("today"));
+			$maxDateStr=date("Y-m-d",strtotime(sprintf("+%d days",$booking-1)));
+		} else {
+			$minDateStr=date("Y-m-d",strtotime("tomorrow"));
+			$maxDateStr=date("Y-m-d",strtotime(sprintf("+%d days",$booking)));
+		}
+		if($G>=1 && $G<=3) {
+			$bookingDate=$settings["date_booking_G".$G];
+			$startDate=$settings["date_start_G".$G];
+			$endDate=$settings["date_end_G".$G];
+			if(intval($endDate) && ($Ymd >= date("Ymd",strtotime($endDate)))) {
+				$disabled=true;
+			}
+			if(intval($startDate) && ($Ymd < date("Ymd",strtotime($startDate)))) {
+				$disabled=true;
+			}
+			if(intval($bookingDate) && ($Ymd >= date("Ymd",strtotime($startDate)))) {
+				$booking=date_diff(date_create(date("Y-m-d")),date_create(date("Y-m-d",strtotime($bookingDate))))->days;
+				$maxDateStr=date("Y-m-d",strtotime($bookingDate));
+			}
+		}
+		$sdata=[
+			"id"		=> $data["user_id"],
+			"email"		=> $user["email"],
+			"photo"		=> $user["picture"],
+			"f_name"	=> $user["family_name"],
+			"g_name"	=> $user["given_name"],
+			"auth"		=> $data["authority"],
+			"booking"	=> $booking,
+			"minDate"	=> $minDateStr,
+			"maxDate"	=> $maxDateStr,
+			"disabled"	=> $disabled
+		];
+		setSession("login",$sdata);
+		exit;
+	}
+	case "logout": {
+		$myDB->dbClose();
+		$login=getSession("login");
+		echo $login["email"];
+		session_destroy();
+		exit;
+	}
 	case "clickAnn": {
 		$id=$_POST["id"];
 		$myDB->doQuery("UPDATE announce SET click=click+1 WHERE id=?",[$id]);

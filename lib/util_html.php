@@ -49,22 +49,26 @@ EOT;
 
 EOT;
 	if (isLogined()) {
-		$name=getSession("login")["name"];
+		$user=getSession("login");
+		if (mb_strlen($user["f_name"])>2) {
+			printf("%s<li><span style=\"display:block;padding:15px;\">哈囉，%s</span></li>\n", indent(4), $user["g_name"]);
+		}
 		print<<<EOT
-				<li><span style="display:block;padding:15px;">哈囉，$name</span></li>
 				<li class="dropdown">
-					<a href="#" class="dropdown-toggle loginIcon bg-info" data-toggle="dropdown" role="button" aria-haspopup="true" aria-expanded="false">
-						<span class="fa fa-user"></span>
-					</a>
+					<img class="dropdown-toggle loginIcon" data-toggle="dropdown" src="${user["photo"]}">
 					<ul class="dropdown-menu">
 EOT;
 		putLink("profile.php?info","基本資料",6);
 		putLink("profile.php?resevation","訂位紀錄",6);
 		putLink("profile.php?violation","違規紀錄",6);
-		putLink("login.php?logout","登出",6);
+		putLink("#\" onclick=\"signOut();","登出",6);
 		printf("%s</ul>\n%s</li>\n",indent(5),indent(4));
 	} else {
 		printf("%s<li><a class=\"loginIcon bg-success\" href=\"login.php\">登入</a></li>\n",indent(4));
+		print<<<EOT
+				<li><div id="g_id_onload" data-client_id="1049354953354-7n5el6sbsbkg5ce9bnlavilfrr1dghtg.apps.googleusercontent.com" data-context="signin" data-ux_mode="popup" data-callback="signIn" data-auto_prompt="false"></div><div class="g_id_signin loginIcon" data-type="icon" data-shape="circle" data-theme="outline" data-text="signin_with" data-size="large"></div></li>
+
+EOT;
 	}
 	print<<<EOT
 			</ul>
@@ -97,6 +101,8 @@ function putHtmlHeader() { print<<<EOT
 	<script src="../js/jquery-3.1.1.min.js"></script>
 	<script src="../js/bootstrap-3.3.7.min.js"></script>
 	<script src="../js/ie10-viewport-bug-workaround.js"></script>
+	<script src="https://accounts.google.com/gsi/client" async defer></script>
+	<script src="../js/google_auth.js"></script>
 
 	<link href="../css/bootstrap-3.3.7.min.css" rel="stylesheet">
 	<link href="../css/font-awesome-4.7.0.min.css" rel="stylesheet">

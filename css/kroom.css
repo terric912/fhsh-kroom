@@ -22,6 +22,8 @@ dd {
 }
 .loginIcon {
 	border-radius:30px;
+	width:40px;
+	margin:5px;
 }
 div.collapsed>a {
 	text-decoration:none;
