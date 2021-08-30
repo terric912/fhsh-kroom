@@ -225,8 +225,8 @@ switch(@$_POST["cmd"]) {
 	}
 	//-----------------
 	case "getInfo": {
-		$uid=getSession("login")["id"];
-		$user=$myDB->doQuery("SELECT user_id,class,num,name,email,penalty,disabled_until FROM account WHERE user_id=?",[$uid],true);
+		$email=getSession("login")["email"];
+		$user=$myDB->doQuery("SELECT class,num,name,email,penalty,disabled_until FROM account WHERE email=?",[$email],true);
 		if($user["disabled_until"]) {
 			$user["penalty"]=sprintf("%s　(停用至%s)",$user["penalty"],date("Y-m-d",strtotime($user["disabled_until"])));
 		}
@@ -236,12 +236,6 @@ switch(@$_POST["cmd"]) {
 			$user["clsno"]="無";
 		}
 		echo json_encode($user);
-		exit;
-	}
-	case "savePSWD": {
-		$uid=getSession("login")["id"];
-		$pswd=$_POST["data"];
-		$myDB->doQuery("UPDATE account SET pswd=? WHERE user_id=?",[encryptPW($pswd,$uid),$uid]);
 		exit;
 	}
 	case "cancelBooking": {

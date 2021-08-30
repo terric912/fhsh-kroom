@@ -82,8 +82,8 @@ switch(@$_POST["cmd"]) {
 			case 3: $auth=AUTH_ADMIN; break;
 		}
 		if(isset($data["disable"])) $auth|=AUTH_DISABLE;
-		$myDB->doQuery("INSERT INTO account (user_id,pswd,authority,name,email) VALUES (?,?,?,?,?)",
-			[$data["uid"],encryptPW($data["pswd"],$data["uid"]),$auth,$data["name"],$data["email"]]);
+		$myDB->doQuery("INSERT INTO account (user_id,authority,name,email) VALUES (?,?,?,?)",
+			[$data["uid"],$auth,$data["name"],$data["email"]]);
 		if(isset($data["clsnum"])) {
 			$clsnum=$data["clsnum"];
 			$num=$clsnum%100;
@@ -110,9 +110,6 @@ switch(@$_POST["cmd"]) {
 			[$auth,$data["name"],$data["email"],$data["penalty"],$disDate,$data["uid"]]);
 		if(isset($data["class"]) && isset($data["num"])) {
 			$myDB->doQuery("UPDATE account SET class=?, num=? WHERE user_id=?",[$data["class"],$data["num"],$data["uid"]]);
-		}
-		if(isset($data["pswd"])) {
-			$myDB->doQuery("UPDATE account SET pswd=? WHERE user_id=?",[encryptPW($data["pswd"],$data["uid"]),$data["uid"]]);
 		}
 		exit;
 	}

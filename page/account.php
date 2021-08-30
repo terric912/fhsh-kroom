@@ -134,20 +134,6 @@
 							<input type="checkbox" name="disable">暫停登入
 						</div>
 					</div>
-					<div class="form-group has-feedback">
-						<label class="col-sm-3 control-label" for="addPw1">密碼：</label>
-						<div class="col-sm-6">
-							<input type="password" id="addPw1" name="pswd" class="form-control" required onblur="chkPW('add');">
-							<span id="addfeedback1" class="fa form-control-feedback" aria-hidden="true"></span>
-						</div>
-					</div>
-					<div class="form-group has-feedback">
-						<label class="col-sm-3 control-label" for="addPw2">再輸入一次密碼：</label>
-						<div class="col-sm-6">
-							<input type="password" id="addPw2" class="form-control" required onblur="chkPW('add');">
-							<span id="addfeedback2" class="fa form-control-feedback" aria-hidden="true"></span>
-						</div>
-					</div>
 					<div class="form-group">
 						<span class="col-sm-3"></span>
 						<button type="submit" class="btn btn-primary col-sm-6" onclick="addUser();">確定註冊</button>
@@ -208,20 +194,6 @@
 						<div class="col-sm-6"><select id="editPoint" name="penalty" class="form-control">
 							<?php foreach(range(0,9) as $i) echo "<option value=$i>$i</option>"; ?>
 						</select></div>
-					</div>
-					<div class="form-group has-feedback">
-						<label class="col-sm-3 control-label" for="editPw1">密碼：</label>
-						<div class="col-sm-6">
-							<input type="password" id="editPw1" name="pswd" class="form-control" onblur="chkPW('edit');">
-							<span id="editfeedback1" class="fa form-control-feedback" aria-hidden="true"></span>
-						</div>
-					</div>
-					<div class="form-group has-feedback">
-						<label class="col-sm-3 control-label" for="editPw2">再輸入一次密碼：</label>
-						<div class="col-sm-6">
-							<input type="password" id="editPw2" class="form-control" onblur="chkPW('edit');">
-							<span id="editfeedback2" class="fa form-control-feedback" aria-hidden="true"></span>
-						</div>
 					</div>
 					<div class="form-group">
 						<span class="col-sm-3"></span>

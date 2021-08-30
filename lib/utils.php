@@ -36,9 +36,6 @@ function isDisabled() {
 function isLogined() {
 	return (issetSession("login"));
 }
-function encryptPW($pw,$id) {
-	return crypt($pw,"$$".$id."&^%*@**");
-}
 function indent($level) {
 	return str_repeat("\t",$level);	
 }

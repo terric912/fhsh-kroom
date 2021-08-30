@@ -13,8 +13,8 @@
 <div class="container">
 	<form role="form" id="frmInfo" class="form-horizontal" method="post">
 		<div class="form-group">
-			<label class="col-sm-3 control-label">帳號：</label>
-			<div class="col-sm-6"><p id="userid" class="form-control-static"></p></div>
+			<label class="col-sm-3 control-label">E-mail：</label>
+			<div class="col-sm-6"><p id="email" class="form-control-static"></p></div>
 		</div>
 		<div class="form-group form-inline">
 			<label class="col-sm-3 control-label">班級座號：</label>
@@ -25,69 +25,20 @@
 			<div class="col-sm-6"><p id="name" class="form-control-static"></p></div>
 		</div>
 		<div class="form-group">
-			<label class="col-sm-3 control-label">E-mail：</label>
-			<div class="col-sm-6"><p id="email" class="form-control-static"></p></div>
-		</div>
-		<div class="form-group">
 			<label class="col-sm-3 control-label">目前違規點數：</label>
 			<div class="col-sm-6"><p id="penalty" class="form-control-static"></p></div>
-		</div>
-		<div class="form-group has-feedback">
-			<label class="col-sm-3 control-label" for="pw1">密碼：</label>
-			<div class="col-sm-6">
-				<input type="password" id="pw1" name="pswd" class="form-control" onblur="chkPW();">
-				<span id="feedback1" class="fa form-control-feedback" aria-hidden="true"></span>
-			</div>
-		</div>
-		<div class="form-group has-feedback">
-			<label class="col-sm-3 control-label" for="pw2">再輸入一次密碼：</label>
-			<div class="col-sm-6">
-				<input type="password" id="pw2" class="form-control" onblur="chkPW();">
-				<span id="feedback2" class="fa form-control-feedback" aria-hidden="true"></span>
-			</div>
-		</div>
-		<div class="form-group">
-			<span class="col-sm-3"></span>
-			<button type="submit" class="btn btn-primary col-sm-6" onclick="savePSWD();">確定修改</button>
 		</div>
 	</form>
 </div>
 <script>
-function chkPW() {
-	var pw1=document.getElementById("pw1").value;
-	var pw2=document.getElementById("pw2").value;
-	if(pw1==pw2 || pw1.length==0 || pw2.length==0) {
-		$("#feedback1").removeClass("fa-times");
-		$("#feedback2").removeClass("fa-times");
-		return true;
-	} else {
-		$("#feedback1").addClass("fa-times");
-		$("#feedback2").addClass("fa-times");
-		return false;
-	}
-}
-function savePSWD() {
-	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
-		data:{cmd:"savePSWD",data:$("#pw1").val()},
-		beforeSend:function() {
-			return ($("#pw1").val().length > 0) && chkPW();
-		},
-		success:function(data) {
-			alert("修改完成");
-		}
-	});
-}
 function getInfo() {
 	$.post("ajaxAction.php",{cmd:"getInfo"},function(data,status){
 			if(status=="success") {
 				var user=JSON.parse(data);
-				$("#userid").text(user.user_id);
 				$("#email").text(user.email);
 				$("#penalty").text(user.penalty);
 				$("#clsno").text(user.clsno);
 				$("#name").text(user.name);
-				$("#pw1").val("");
-				$("#pw2").val("");
 			}
 	});
 }

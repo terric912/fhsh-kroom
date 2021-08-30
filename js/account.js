@@ -16,19 +16,6 @@ function chkID(uid) {
 		}
 	});
 }
-function chkPW(prefix) {
-	var pw1=document.getElementById(prefix+"Pw1").value;
-	var pw2=document.getElementById(prefix+"Pw2").value;
-	if(pw1==pw2 || pw1.length==0 || pw2.length==0) {
-		$("#"+prefix+"feedback1").removeClass("fa-times");
-		$("#"+prefix+"feedback2").removeClass("fa-times");
-		return true;
-	} else {
-		$("#"+prefix+"feedback1").addClass("fa-times");
-		$("#"+prefix+"feedback2").addClass("fa-times");
-		return false;
-	}
-}
 function chkAll(chk) {
 	$("[name=chk]").each(function(){
 		$(this).prop("checked",chk.checked);
@@ -157,7 +144,6 @@ function listAjax(opt) {
 function addUser() {
 	var frm=$("#addModal form");
 	frm.submit(function(e){
-		if(!chkPW('add')) return false;
 		e.preventDefault();
 		$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
 			success: function(data) {
@@ -175,7 +161,6 @@ function addUser() {
 function editUser() {
 	var frm=$("#editForm");
 	frm.submit(function(e){
-		if(!chkPW('edit')) return false;
 		e.preventDefault();
 		$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
 			success: function(data) {
