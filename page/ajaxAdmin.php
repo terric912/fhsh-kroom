@@ -57,7 +57,7 @@ switch(@$_POST["cmd"]) {
 		foreach($data as $d) {
 			$uid=$d["user_id"];
 			$clsno="無";
-			if(is_numeric($uid)) {
+			if(is_numeric($d["num"])) {
 				$clsno=sprintf("%d%02d%02d",U2G($uid),$d["class"],$d["num"]);
 			}
 			$nd["uid"]=$uid;
