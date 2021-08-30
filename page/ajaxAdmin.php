@@ -82,7 +82,7 @@ switch(@$_POST["cmd"]) {
 			case 3: $auth=AUTH_ADMIN; break;
 		}
 		if(isset($data["disable"])) $auth|=AUTH_DISABLE;
-		$myDB->doQuery("INSERT INTO account (user_id,pswd,authority,name,email) VALUES (?,?,?,?)",
+		$myDB->doQuery("INSERT INTO account (user_id,pswd,authority,name,email) VALUES (?,?,?,?,?)",
 			[$data["uid"],encryptPW($data["pswd"],$data["uid"]),$auth,$data["name"],$data["email"]]);
 		if(isset($data["clsnum"])) {
 			$clsnum=$data["clsnum"];
