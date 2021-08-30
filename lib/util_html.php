@@ -64,7 +64,6 @@ EOT;
 		putLink("#\" onclick=\"signOut();","登出",6);
 		printf("%s</ul>\n%s</li>\n",indent(5),indent(4));
 	} else {
-		printf("%s<li><a class=\"loginIcon bg-success\" href=\"login.php\">登入</a></li>\n",indent(4));
 		print<<<EOT
 				<li><div id="g_id_onload" data-client_id="1049354953354-7n5el6sbsbkg5ce9bnlavilfrr1dghtg.apps.googleusercontent.com" data-context="signin" data-ux_mode="popup" data-callback="signIn" data-auto_prompt="false"></div><div class="g_id_signin loginIcon" data-type="icon" data-shape="circle" data-theme="outline" data-text="signin_with" data-size="large"></div></li>
 
