@@ -1,5 +1,9 @@
 <?php
 	include_once("../lib/utils.php");
+	if(!isAdmin()) {
+		header("Location: index.php");
+		exit;
+	}
 	putHtmlHeader();
 	putNavBar();
 ?>
