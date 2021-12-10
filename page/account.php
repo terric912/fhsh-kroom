@@ -24,8 +24,8 @@
 						<div class="btn-group" role="group">
 							<button type="button" onclick="listAjax('listA,0');" class="btn btn-default">停用帳號</button>
 							<button type="button" onclick="listAjax('listA,1');" class="btn btn-default">教職員</button>
-							<button type="button" onclick="listAjax('listA,2');" class="btn btn-default">工讀生</button>
-							<button type="button" onclick="listAjax('listA,3');" class="btn btn-default">管理員</button>
+							<button type="button" onclick="listAjax('listA,2');" class="btn btn-default">管理員</button>
+							<button type="button" onclick="listAjax('listA,3');" class="btn btn-default">最高權限</button>
 						</div>
 					</div>
 				</div>
@@ -127,9 +127,9 @@
 								<label class="btn btn-default">
 									<input type="radio" name="auth" value="1" autocomplete="off">教職員</label>
 								<label class="btn btn-default">
-									<input type="radio" name="auth" value="2" autocomplete="off">工讀生</label>
+									<input type="radio" name="auth" value="2" autocomplete="off">管理員</label>
 								<label class="btn btn-default">
-									<input type="radio" name="auth" value="3" autocomplete="off">管理員</label>
+									<input type="radio" name="auth" value="3" autocomplete="off">最高權限</label>
 							</div><br>
 							<input type="checkbox" name="disable">暫停登入
 						</div>
@@ -181,9 +181,9 @@
 								<label class="btn btn-default">
 									<input type="radio" id="editAuth1" name="auth" value="1" autocomplete="off">教職員</label>
 								<label class="btn btn-default">
-									<input type="radio" id="editAuth2" name="auth" value="2" autocomplete="off">工讀生</label>
+									<input type="radio" id="editAuth2" name="auth" value="2" autocomplete="off">管理員</label>
 								<label class="btn btn-default">
-									<input type="radio" id="editAuth3" name="auth" value="3" autocomplete="off">管理員</label>
+									<input type="radio" id="editAuth3" name="auth" value="3" autocomplete="off">最高權限</label>
 							</div><br>
 							<input type="checkbox" id="editDis" name="disable" onchange="disChg();">暫停登入直到
 							<input type="date" id="editDisDate" name="disDate" disabled>

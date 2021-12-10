@@ -26,9 +26,9 @@ switch(@$_POST["cmd"]) {
 					if($cmdlen!=1) break;
 					switch($cmd[1]) {
 						case "0": $auth="&1"; break; //停用帳號
-						case "1": $auth="&2"; break; //教師
-						case "2": $auth="=4"; break; //工讀生
-						case "3": $auth="=6"; break; //管理員
+						case "1": $auth="&2"; break; //教職員
+						case "2": $auth="=4"; break; //管理員
+						case "3": $auth="=6"; break; //最高權限
 					}
 					$data=$myDB->doQuery($sql." WHERE authority".$auth." ORDER BY user_id ASC");
 					break;
