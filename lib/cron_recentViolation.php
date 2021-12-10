@@ -10,7 +10,7 @@
 	 */
 	require_once("utils.php");
 
-	$data=$myDB->doQuery("SELECT user,admin,seat,fault,date,timestamp FROM recentViolation WHERE date=? ORDER BY timestamp DESC",[date("Ymd",strtotime("yesterday"))]);
+	$data=$myDB->doQuery("SELECT user,admin,seat,fault,date,timestamp FROM recentViolation WHERE date<? ORDER BY timestamp DESC",[date("Ymd")]);
 	$myDB->setPrepare("INSERT INTO violation (user,admin,seat,fault,date,timestamp) VALUES (?,?,?,?,?,?)");
 	foreach($data as $d) {
 		$myDB->doExecute(array_values($d));
@@ -18,6 +18,6 @@
 	foreach($data as $d) {
 		doPenalty($d["user"]);
 	}
-	$myDB->doQuery("DELETE FROM recentViolation WHERE date=?",[date("Ymd",strtotime("yesterday"))]);
+	$myDB->doQuery("DELETE FROM recentViolation WHERE date<?",[date("Ymd")]);
 
 ?>
