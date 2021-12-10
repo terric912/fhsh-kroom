@@ -10,7 +10,7 @@ $GRADE_YEAR=$myDB->doQuery("SELECT value FROM settings WHERE settings.key='grade
 if(!isset($GRADE_YEAR)) $GRADE_YEAR=(date("Y")-(date("m")>7?1911:1912));
 define("GRADE_YEAR",$GRADE_YEAR);
 function U2G($uid) {
-	return ((GRADE_YEAR % 10 + 10) - substr($uid,0,1)) % 10 + 1;
+	return ((GRADE_YEAR % 10 + 10) - intval(substr($uid,0,1))) % 10 + 1;
 }
 function G2U($grade) {
 	return (GRADE_YEAR % 10 + 11 - $grade) % 10;
