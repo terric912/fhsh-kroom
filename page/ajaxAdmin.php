@@ -566,7 +566,11 @@ switch(@$_POST["cmd"]) {
 		$data=$myDB->doQuery("SELECT seat,name,user,class,num FROM reservation,account WHERE user=user_id AND bookdate=? AND booked=? AND unbook_time is NULL",[$date,$time]);
 		foreach($data as $a) {
 			$seat["id"]=$a["seat"];
-			$seat["name"]=sprintf("<code>%s</code><small>%d%02d%02d<br>%s</small>",$a["seat"],U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
+			if($a["class"]) {
+				$seat["name"]=sprintf("<code>%s</code> <small>%d%02d%02d<br>%s</small>",$a["seat"],U2G($a["user"]),$a["class"],$a["num"],$a["name"]);
+			} else {
+				$seat["name"]=sprintf("<code>%s</code><br><small>%s</small>",$a["seat"],$a["name"]);
+			}
 			$seat["class"]=(in_array($a["seat"],$absent))?"absent":"attend";
 			array_push($result,$seat);
 		}
