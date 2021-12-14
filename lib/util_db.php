@@ -1,14 +1,18 @@
 <?php
+if(!file_exists("../lib/db_settings.php")) {
+	define("DBHOST","localhost");
+	define("DBNAME","dbname");//to be changed.
+	define("DBUSER","dbuser");//to be changed.
+	define("DBPSWD","dbpass");//to be changed.
+} else require_once("../lib/db_settings.php");
+
 class MyDB extends PDO {
 	private $_db = null;
 	private $_link = null;
-	
+
 	public function __construct() {
-		$dbname="kroom2";
-		$dbuser="kroomadmin";
-		$dbpswd="nimdamoork";
-		$_DSN=sprintf("mysql:host=localhost;dbname=%s;charset=UTF8",$dbname);
-		$this->_db=new PDO($_DSN,$dbuser,$dbpswd);
+		$_DSN=sprintf("mysql:host=%s;dbname=%s;charset=UTF8",DBHOST,DBNAME);
+		$this->_db=new PDO($_DSN,DBUSER,DBPSWD);
 	}
 	public function dbClose() {
 		$this->_db=null;
