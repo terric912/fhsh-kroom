@@ -97,10 +97,11 @@ function setWeek(date) {
 			for(i in rid) {
 				avail[i]=$("td.isseat:not(.reserved,.full,.can)[id^='"+rid[i]+"']").length;
 			}
-			var open=[0,0,avail[0]+avail[1],avail[2]];
+			var open=[true, true, true, true];
+			//var open=[true, true, (avail[0]+avail[1])<20, avail[2]<20];
 			for(i in rid) {
 				r=rid[i];
-				if(room[r]>0 && open[i]<=20) {
+				if(room[r]>0 && open[i]) {
 					$("#Room"+r).removeClass("hide");
 				} else {
 					$("#Room"+r).addClass("hide");
