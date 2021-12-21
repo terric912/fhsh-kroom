@@ -14,7 +14,12 @@ class MyDB extends PDO {
 		$_DSN=sprintf("mysql:host=%s;dbname=%s;charset=UTF8",DBHOST,DBNAME);
 		$this->_db=new PDO($_DSN,DBUSER,DBPSWD);
 	}
+	public function __destruct() {
+		$this->dbClose();
+    }
 	public function dbClose() {
+		unset($this->_db);
+		unset($this->_link);
 		$this->_db=null;
 	}
 	public function setPrepare($sql) {
