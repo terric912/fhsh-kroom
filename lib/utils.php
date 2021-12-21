@@ -40,6 +40,7 @@ function indent($level) {
 	return str_repeat("\t",$level);	
 }
 function ClsNo2Uid($clsno) {
+	if(strcmp("@",substr($clsno,-1))==0) return substr($clsno,0,-1);
 	if(strlen($clsno)!=5) return $clsno;
 	if(intval($clsno)!=$clsno) return $clsno;
 	global $myDB;

@@ -118,7 +118,10 @@ switch(@$_POST["cmd"]) {
 	case "searchBooked": {
 		$text=$_POST["text"];
 		$sql="SELECT user_id,name FROM account WHERE ";
-		if(strlen($text)==5 && is_numeric(substr($text,0,1))) {
+		if(strcmp("@",substr($text,-1))==0) {
+			$sql.="user_id=?";
+			$opt=[substr($text,0,-1)];
+		} else if(strlen($text)==5 && is_numeric(substr($text,0,1))) {
 			$uid_like=G2U(substr($text,0,1));
 			$num=$text % 100;
 			$class=($text % 10000 - $num)/100;
