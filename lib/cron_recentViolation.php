@@ -1,7 +1,7 @@
 <?php
 	/* Only running under CLI mode, avoid running via HTTP */
 	if(!isset($_SERVER['SHELL'])) { 
-		header("Location: ../index.php");
+		header("HTTP/1.0 403 Forbidden");
 		exit; 
 	}
 	/**
