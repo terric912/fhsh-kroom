@@ -170,7 +170,9 @@ switch(@$_POST["cmd"]) {
 		$bookSeat=$myDB->doQuery("SELECT seat,booked,name,user_id FROM reservation,account WHERE bookdate=? AND user=user_id AND unbook_time is NULL",[$bookdate]);
 		$tval=[TIME_AM,TIME_PM,TIME_NT];
 		$s=[]; $self=["--","--","--"];
-		$uid=getSession("login")["id"];
+		if(isLogined()) {
+			$uid=getSession("login")["id"];
+		} else $uid=NULL;
 		foreach($bookSeat as $a) {
 			$s[$a["seat"]]=["--","--","--",0];
 		}
@@ -209,6 +211,10 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "doBooking": {
+		if(!isLogined()) {
+			echo "請重新登入！"
+			exit;
+		}
 		$user=getSession("login")["id"];
 		$date=date("Ymd",strtotime($_POST["date"]));
 		$seat=$_POST["seat"];
@@ -229,7 +235,7 @@ switch(@$_POST["cmd"]) {
 	//-----------------
 	case "getInfo": {
 		$email=getSession("login")["email"];
-		$user=$myDB->doQuery("SELECT class,num,name,email,penalty,disabled_until FROM account WHERE email=?",[$email],true);
+		$user=$myDB->doQuery("SELECT user_id,class,num,name,email,penalty,disabled_until FROM account WHERE email=?",[$email],true);
 		if($user["disabled_until"]) {
 			$user["penalty"]=sprintf("%s　(停用至%s)",$user["penalty"],date("Y-m-d",strtotime($user["disabled_until"])));
 		}
@@ -330,6 +336,10 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "doRollcall": {
+		if(!isLogined()) {
+			echo "請重新登入";
+			exit;
+		}
 		$admin=getSession("login")["id"];
 		$tval=[TIME_OFF,TIME_AM,TIME_PM,TIME_NT,TIME_NT];
 		$time=$tval[$_POST["time"]];
@@ -356,6 +366,7 @@ switch(@$_POST["cmd"]) {
 			}
 		}
 		$myDB->commit();
+		echo "登記完成";
 		exit;
 	}
 	case "delRecentVio": {
@@ -386,7 +397,7 @@ switch(@$_POST["cmd"]) {
 		$seat=$room.$num;
 		$df=[];$wk=[];
 		$data=$myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true);
-		if(count($data)<=0 || $data["reserved"]) {
+		if($data && (count($data)<=0 || $data["reserved"])) {
 			//no seat or reserved seat
 		} else if(in_array($room,['A','B'])) {
 			$dates=[];

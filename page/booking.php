@@ -189,7 +189,11 @@ function doBooking() {
 			return ret;
 		},
 		success: function(data) {
-			location="profile.php?resevation";
+			if(data) {
+				alert(data);
+			} else {
+				location="profile.php?resevation";
+			}
 		}
 	});
 }

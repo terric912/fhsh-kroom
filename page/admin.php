@@ -123,7 +123,7 @@ function rollcall() {
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
 		data:{cmd:"doRollcall",data:data,time:<?php echo $t_now;?>},
 		success: function(data) {
-			alert("登記完成");
+			alert(data);
 			setBooked();
 		}
 	});
