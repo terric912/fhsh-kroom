@@ -212,7 +212,7 @@ switch(@$_POST["cmd"]) {
 	}
 	case "doBooking": {
 		if(!isLogined()) {
-			echo "請重新登入！"
+			echo "請重新登入！";
 			exit;
 		}
 		$user=getSession("login")["id"];
