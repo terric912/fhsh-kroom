@@ -29,6 +29,7 @@ switch(@$_POST["cmd"]) {
 		$data=$myDB->doQuery("SELECT * FROM account WHERE email=?",[$user["email"]],true);
 		if(!$data || count($data)==0) {
 			$uid=explode("@",$user["email"])[0];
+			if (preg_match("[0-9]10[0-9]{3}",$uid) && (U2G($uid)>3)) exit("校友帳號請洽圖書館。");
 			if (mb_strlen($user["family_name"])>2) {
 				$name=$user["given_name"];
 			} else {
@@ -338,6 +339,10 @@ switch(@$_POST["cmd"]) {
 	case "doRollcall": {
 		if(!isLogined()) {
 			echo "請重新登入";
+			exit;
+		}
+		if(!$_POST["data"]) {
+			echo "無人缺席";
 			exit;
 		}
 		$admin=getSession("login")["id"];
