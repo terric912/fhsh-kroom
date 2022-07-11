@@ -126,7 +126,7 @@ switch(@$_POST["cmd"]) {
 		foreach($data as $sheet) {
 			foreach($sheet as $row) {
 				list($uid,$cls,$num,$name)=$row;
-				$cls%=100;//避免有年級出現
+				$cls=intval($cls) % 100; //避免有年級出現
 				if(0 == $myDB->getCount("SELECT * FROM account WHERE user_id=?",[$uid])) {
 					array_push($newuser,[$uid,$cls,$num,$name,$uid."@fhsh.khc.edu.tw"]);
 				} else {
