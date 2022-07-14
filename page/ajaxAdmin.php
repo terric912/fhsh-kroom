@@ -38,8 +38,13 @@ switch(@$_POST["cmd"]) {
 					} else if(strcmp("@",substr($cmd[1],-1))==0) {
 						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",[substr($cmd[1],0,-1)]);
 					} elseif($cmdlen==1) { //年級
-						$uid_like=G2U($cmd[1]);
-						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",[$uid_like."%"]);
+						if($cmd[1]=="0") { //非學生
+							$uid_like="_10___";
+							$data=$myDB->doQuery($sql." WHERE user_id NOT LIKE ? ORDER BY user_id ASC",[$uid_like]);
+						} else {
+							$uid_like=G2U($cmd[1])."10___";
+							$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",[$uid_like]);
+						}
 					} elseif($cmdlen==3) { //班級
 						$uid_like=G2U(substr($cmd[1],0,1));
 						$class=$cmd[1]%100;
