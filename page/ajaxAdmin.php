@@ -39,11 +39,11 @@ switch(@$_POST["cmd"]) {
 						$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",[substr($cmd[1],0,-1)]);
 					} elseif($cmdlen==1) { //年級
 						if($cmd[1]=="0") { //非學生
-							$uid_like="_10___";
-							$data=$myDB->doQuery($sql." WHERE user_id NOT LIKE ? ORDER BY user_id ASC",[$uid_like]);
+							$uid_like="[".G2U(1).G2U(2).G2U(3)."][19]0[0-9]{3}";
+							$data=$myDB->doQuery($sql." WHERE user_id NOT REGEXP ? ORDER BY user_id ASC",[$uid_like]);
 						} else {
-							$uid_like=G2U($cmd[1])."10___";
-							$data=$myDB->doQuery($sql." WHERE user_id LIKE ? ORDER BY user_id ASC",[$uid_like]);
+							$uid_like=G2U($cmd[1])."[19]0[0-9]{3}";
+							$data=$myDB->doQuery($sql." WHERE user_id REGEXP ? ORDER BY user_id ASC",[$uid_like]);
 						}
 					} elseif($cmdlen==3) { //班級
 						$uid_like=G2U(substr($cmd[1],0,1));
