@@ -288,16 +288,16 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "saveRule": {
-		$myDB->setPrepare("UPDATE rules SET rank=? WHERE id=?");
-		for($rank=0;$rank<count($_POST["rules"]);$rank++) {
-			$myDB->doExecute([$rank,$_POST["rules"][$rank]]);
+		$myDB->setPrepare("UPDATE rules SET orders=? WHERE id=?");
+		for($r=0;$r<count($_POST["rules"]);$r++) {
+			$myDB->doExecute([$r,$_POST["rules"][$r]]);
 		}
 		exit;
 	}
 	case "addRule": {
-		$max=$myDB->doQuery("SELECT MAX(rank) FROM rules",null,true)[0];
-		$myDB->doQuery("UPDATE rules SET rank=? WHERE id=0",[$max+1]);
-		$myDB->doQuery("INSERT INTO rules (rule,rank) VALUES (?,?)",[$_POST["newrule"],$max]);
+		$max=$myDB->doQuery("SELECT MAX(orders) FROM rules",null,true)[0];
+		$myDB->doQuery("UPDATE rules SET orders=? WHERE id=0",[$max+1]);
+		$myDB->doQuery("INSERT INTO rules (rule,orders) VALUES (?,?)",[$_POST["newrule"],$max]);
 		exit;
 	}
 	case "delRule": {

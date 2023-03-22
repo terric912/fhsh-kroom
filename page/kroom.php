@@ -112,7 +112,7 @@ $(document).ready(function(){
 <?php
 		} break;
 	case "rule": {
-		$rules=$myDB->doQuery("SELECT id,rule FROM rules ORDER BY rank ASC");
+		$rules=$myDB->doQuery("SELECT id,rule FROM rules ORDER BY orders ASC");
 ?>
 <div class="container">
 <h4>違規管理</h4>

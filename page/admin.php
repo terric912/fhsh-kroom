@@ -11,9 +11,9 @@
 		$date=date("Ymd",strtotime($_POST["date"]));
 		if($_POST["rules"] == 0) {
 			$fault=$_POST["newrule"];
-			$max=$myDB->doQuery("SELECT MAX(rank) FROM rules",null,true)[0];
-			$myDB->doQuery("UPDATE rules SET rank=? WHERE id=0",array($max+1));
-			$myDB->doQuery("INSERT INTO rules (rule,rank) VALUES (?,?)",array($fault,$max));
+			$max=$myDB->doQuery("SELECT MAX(orders) FROM rules",null,true)[0];
+			$myDB->doQuery("UPDATE rules SET orders=? WHERE id=0",[$max+1]);
+			$myDB->doQuery("INSERT INTO rules (rule,orders) VALUES (?,?)",[$fault,$max]);
 		} else {
 			$fault=$myDB->doQuery("SELECT rule FROM rules WHERE id=?",array($_POST["rules"]),true)[0];
 		}
@@ -147,7 +147,7 @@ $(document).ready(function(){
 			break;
 		}
 		case "punish": {
-			$rules=$myDB->doQuery("SELECT id,rule FROM rules ORDER BY rank ASC");
+			$rules=$myDB->doQuery("SELECT id,rule FROM rules ORDER BY orders ASC");
 ?>
 <div class="container">
 <div class="panel-group" id="listPunish" role="tablist">
