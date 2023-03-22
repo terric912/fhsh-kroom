@@ -55,7 +55,7 @@ EOT;
 		}
 		print<<<EOT
 				<li class="dropdown">
-					<img class="dropdown-toggle loginIcon" data-toggle="dropdown" src="${user["photo"]}">
+					<img class="dropdown-toggle loginIcon" data-toggle="dropdown" src="{$user["photo"]}">
 					<ul class="dropdown-menu">
 EOT;
 		putLink("profile.php?info","基本資料",6);
