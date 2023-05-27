@@ -43,13 +43,13 @@ class MyDB extends PDO {
 		if ($onlyone) return $this->_link->fetch(PDO::FETCH_BOTH);
 		return $this->_link->fetchAll(PDO::FETCH_ASSOC);
 	}
-	public function beginTransaction() {
+	public function beginTransaction():bool {
 		return $this->_db->beginTransaction();
 	}
-	public function commit() {
+	public function commit():bool {
 		return $this->_db->commit();
 	}
-	public function rollback() {
+	public function rollback():bool {
 		return $this->_db->rollback();
 	}
 	public function lastInsId() {
