@@ -105,7 +105,7 @@ switch(@$_POST["cmd"]) {
 	case "logout": {
 		$myDB->dbClose();
 		$login=getSession("login");
-		echo $login["email"];
+		if($login) printf("%s",$login["email"]);
 		session_destroy();
 		exit;
 	}
@@ -117,6 +117,7 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	case "searchBooked": {
+		if(!isset($_POST["text"])) exit;
 		$text=$_POST["text"];
 		$sql="SELECT user_id,name FROM account WHERE ";
 		if(strcmp("@",substr($text,-1))==0) {
@@ -124,8 +125,8 @@ switch(@$_POST["cmd"]) {
 			$opt=[substr($text,0,-1)];
 		} else if(strlen($text)==5 && is_numeric(substr($text,0,1))) {
 			$uid_like=G2U(substr($text,0,1));
-			$num=$text % 100;
-			$class=($text % 10000 - $num)/100;
+			$num=intval($text) % 100;
+			$class=(intval($text) % 10000 - $num)/100;
 			$sql.="class=? AND num=? AND user_id LIKE ?";
 			$opt=[$class,$num,$uid_like."%"];
 		} else {
@@ -341,7 +342,7 @@ switch(@$_POST["cmd"]) {
 			echo "請重新登入";
 			exit;
 		}
-		if(!$_POST["data"]) {
+		if(!isset($_POST["data"])) {
 			echo "無人缺席";
 			exit;
 		}

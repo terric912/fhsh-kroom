@@ -116,12 +116,12 @@ function setBooked() {
 	});
 }
 function rollcall() {
-	var data=[];
+	var absent=[];
 	$("td.absent").each(function(){
-		data.push($(this).attr("id"));
+		absent.push($(this).attr("id"));
 	});
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
-		data:{cmd:"doRollcall",data:data,time:<?php echo $t_now;?>},
+		data:{cmd:"doRollcall",data:absent,time:<?php echo $t_now;?>},
 		success: function(data) {
 			alert(data);
 			setBooked();
