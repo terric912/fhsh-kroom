@@ -60,6 +60,25 @@ function createTable(data) {
 		table.className="table table-striped table-condensed text-center";
 		$("#T"+i).html("").append(table);
 
+		if(i==3 && data.grad) {
+			tr=table.insertRow(0);
+			th=["日期","班級座號","學號","姓名","座位"];
+			td=[];
+			for(i=0;i<th.length;i++) {
+				td[i]=tr.insertCell(i);
+				td[i].innerHTML=th[i];
+				td[i].style.width="20%";
+			}
+			for(i=0;i<data.grad.length;i++) {
+				tr=table.insertRow(-1);
+				x=data.grad[i];
+				z=[x.bookdate,x.clsno,x.user,x.name,x.seat];
+				for(j=0;j<z.length;j++) {
+					tr.insertCell(-1).innerHTML=z[j];
+				}
+			}
+			return;
+		}
 		tr1=table.insertRow(-1); tr2=table.insertRow(-1);
 		tr1.insertCell(-1).innerHTML="班級";
 		tr2.insertCell(-1).innerHTML="人次";
@@ -138,11 +157,15 @@ function createChart(data) {
 	}
 }
 function getHistory() {
+	var d1=new Date($("#fromDate").val());
+	var d2=new Date($("#toDate").val());
+	var d1m6=new Date(d1.getFullYear(),5);
+	var d1m8=new Date(d1.getFullYear(),7);
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
-		data:{cmd:"getHistory",date1:$("#fromDate").val(),date2:$("#toDate").val()},
+		data:{cmd:"getHistory",date1:d1.toDateString(),date2:d2.toDateString(),grad:(d1m6<=d1 && d2<d1m8)},
 		beforeSend: function() {
 			$("#history").hide();
-			return ($("#fromDate").val().length > 0) && ($("#toDate").val().length > 0);
+			return (!isNaN(d1.getDate()) && !isNaN(d2.getDate())) && (d1 <= d2);
 		},
 		success: function(data) {
 			data=JSON.parse(data);

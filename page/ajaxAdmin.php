@@ -482,6 +482,11 @@ switch(@$_POST["cmd"]) {
 			$G=U2G($c["G"])*100+$c["class"];
 			$data["G"][$G]=$c["N"];
 		}
+		$data["grad"]=filter_var($_POST["grad"], FILTER_VALIDATE_BOOLEAN);
+		if($data["grad"]) {
+			$sql="SELECT bookdate,CONCAT(3,LPAD(class,2,0),LPAD(num,2,0)) as clsno,user,name,seat FROM reservation,account WHERE bookdate BETWEEN ? AND ? AND unbook_time is NULL AND reservation.user=account.user_id AND user_id LIKE '".G2U(3)."%' ORDER BY bookdate,clsno ASC";
+			$data["grad"]=$myDB->doQuery($sql,[$date1,$date2]);
+		}
 		echo json_encode($data);
 		exit;
 	}
