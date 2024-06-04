@@ -7,7 +7,7 @@
 	putHtmlHeader();
 	putNavBar();
 	
-	$weekname=array("週一/晚","週二/晚","週三/晚","週四/晚","週五/晚");
+	$weekname=["週一/早午晚","週二/早午晚","週三/早午晚","週四/早午晚","週五/早午晚"];
 ?>
 <div class="container">
 <h4>長期預訂</h4>
@@ -22,8 +22,13 @@
 	<table id="table" class="table table-striped table-condensed table-bordered">
 	<tr style="vertical-align:middle;"><th><input type="button" value="新增一筆" onclick="addRow();"></th>
 		<th>全選 <input type="checkbox" onclick="selectAll(this,null);"></th><?php
-	for($i=1;$i<=count($weekname);$i++) 
-		printf("<th><input type=\"checkbox\" onclick=\"selectAll(this,'-%d');\"></th>",$i);
+	for($i=1;$i<=count($weekname);$i++) {
+		printf("<th>");
+		foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
+			printf("<input type=\"checkbox\" onclick=\"selectAll(this,'-%d-%d');\"> ",$i,$t);
+		}
+		printf("</th>");
+	}
 ?>
 	</tr>
 	<tr><th>班級座號</th><th>座位</th><th><?php echo join("</th><th>",$weekname); ?></th></tr>
@@ -34,8 +39,12 @@
 			printf("<tr id=\"%s\"><td>",$id);
 			printf("<input id=\"%sid\" type=\"text\" maxlength=\"5\" size=\"5\" value=\"%s\"></td><td>",$id,$_POST["uid"][$i]);
 			printf("<input id=\"%sst\" list=\"seats\" size=\"3\"></td>",$id);
-			for($j=1;$j<=5;$j++) {
-				printf("<td><input id=\"%s-%d\" type=\"checkbox\" value=\"%d\"></td>",$id,$j,$j);
+			for($j=1;$j<=count($weekname);$j++) {
+				printf("<td>");
+				foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
+					printf("<input type=\"checkbox\" id=\"%s-%d-%d\" value=\"%d-%d\"> ",$id,$j,$t,$j,$t);
+				}
+				printf("</td>");
 			}
 			printf("</tr>\n");
 		}
@@ -43,7 +52,7 @@
 ?>
 	</table>
 	<datalist id="seats"><?php
-$maxseat=array(156,151,136,84);
+$maxseat=[130,120,136,84];
 for($r=0;$r<4;$r++) {
 	for($i=1;$i<=$maxseat[$r];$i++) {
 		printf("<option value=\"%s%d\">",chr($r+65),$i);
@@ -67,7 +76,10 @@ function addRow() {
 	td.innerHTML="<input id=\"tr"+num+"st\" list=\"seats\" size=3>";
 	for(i=1;i<=5;i++) {
 		td=tr.insertCell(-1);
-		td.innerHTML="<input id=\"tr"+num+"-"+i+"\" type=\"checkbox\" value=\""+i+"\" tabindex=-1 checked>";
+		td.innerHTML="";
+		for(let t of [<?php echo join(",",[TIME_AM,TIME_PM,TIME_NT]);?>]) {
+			td.innerHTML+=`<input type='checkbox' id='tr${num}-${i}-${t}' value='${i}-${t}' tabindex=-1 checked> `;
+		}
 	}
 }
 function selectAll(t,s) {
@@ -79,12 +91,14 @@ function doBooking() {
 	var data=[];
 	data.push([$("#fromDate").val(),$("#toDate").val()]);
 	for(i=1;i<=num;i++) {
-		var id="#tr"+i;
-		var day=[0];day[6]=0;
-		$("input[id^='tr"+i+"-']").each(function(){
-			day[$(this).val()]=($(this).prop("checked"))?1:0;
+		var clsno=$(`#tr${i}id`).val().length?$(`#tr${i}id`).val():null;
+		var seat=$(`#tr${i}st`).val().length?$(`#tr${i}st`).val().toUpperCase():null;
+		var daytime=[0,0,0,0,0,0,0];
+		$(`input[id^='tr${i}-']:checked`).each(function(){
+			var v=$(this).val().split("-");
+			daytime[v[0]]|=parseInt(v[1]);
 		});
-		data.push([$(id+"id").val(),$(id+"st").val().toUpperCase(),day]);
+		data.push([clsno,seat,daytime]);
 	}
 	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
 		data:{cmd:"longReserve",data:data},
@@ -122,6 +136,7 @@ function doBooking() {
 			return ret;
 		},
 		success: function(data) {
+			console.log(data);
 			alert(data);
 			location.reload();
 		}

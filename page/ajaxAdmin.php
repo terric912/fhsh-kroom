@@ -208,6 +208,7 @@ switch(@$_POST["cmd"]) {
 		$user=[]; $seat=[];
 		for($i=1;$i<count($_POST["data"]);$i++) {
 			$user[$i]=ClsNo2Uid($_POST["data"][$i][0]);
+			$user[$user[$i]]=$_POST["data"][$i][0];//$user[uid]=clsno
 			$seat[$i]=strtoupper($_POST["data"][$i][1]);
 		}
 		$check=[]; $data=[];
@@ -218,20 +219,23 @@ switch(@$_POST["cmd"]) {
 			$date=date("Ymd",$dt);
 			for($i=1;$i<count($_POST["data"]);$i++) {
 				$days=$_POST["data"][$i][2];
-				if($days[$week]==1) {
-					array_push($check,[$seat[$i],TIME_NT,$date]);
-					array_push($data,[$user[$i],$seat[$i],TIME_NT,$date]);
+				foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
+					if($days[$week] & $t) {
+						array_push($check,[$seat[$i],$t,$date]);
+						array_push($data,[$user[$i],$seat[$i],$t,$date]);
+					}
 				}
 			}
 			$dt=strtotime("+1 day",$dt);
 		}
+		$timename=[TIME_AM=>"早",TIME_PM=>"午",TIME_NT=>"晚"];
 		$msg="";
 		$myDB->beginTransaction();
 		for($i=0;$i<count($data);$i++){
 			if(0==$myDB->getCount("SELECT user FROM reservation WHERE seat=? AND booked=? AND bookdate=? AND unbook_time is NULL",$check[$i])) {
 				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",$data[$i]);
 			} else {
-				$msg.=sprintf("　%s %s %s\n",$data[$i][0],$data[$i][3],$data[$i][1]);
+				$msg.=sprintf("　%s(%s) %s(%s) %s\n",$user[$data[$i][0]],$data[$i][0],$data[$i][3],$timename[$data[$i][2]],$data[$i][1]);//clsno(uid) date(time) seat
 			}
 		}
 		$myDB->commit();

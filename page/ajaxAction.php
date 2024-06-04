@@ -401,28 +401,35 @@ switch(@$_POST["cmd"]) {
 		$room=substr($seat,0,1);
 		$num=intval(substr($seat,1),10);
 		$seat=$room.$num;
-		$df=[];$wk=[];
+		$df=[];$wk=[];$tn=[];$val=[];
 		$data=$myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true);
 		if($data && (count($data)<=0 || $data["reserved"])) {
 			//no seat or reserved seat
 		} else if(in_array($room,['A','B'])) {
-			$dates=[];
+			$dates=[];$dts=[];
 			$d1=new DateTime($_POST["data"][1]);
 			$d2=new DateTime($_POST["data"][2]);
 			$d2=$d2->modify("+1 day");
 			$interval=new DateInterval("P1D");
 			foreach(new DatePeriod($d1, $interval, $d2) as $d) {
 				if($d->format("N")<6) {
-					array_push($dates,$d->format("Ymd"));
+					foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
+						array_push($dates,$d->format("Ymd"));
+						array_push($dts,sprintf("%s-%d",$d->format("Ymd"),$t));
+					}
 				}
 			}
-			$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE seat=? AND booked=1 AND unbook_time IS NULL AND bookdate IN (".join(",",$dates).")",[$seat]);
-			foreach(array_values(array_diff($dates,array_column($data,"bookdate"))) as $d) {
-				array_push($df,$d);
-				array_push($wk,sprintf(" (%s)",getWeekName($d)));
+			$timename=[TIME_AM=>"早上",TIME_PM=>"下午",TIME_NT=>"晚上"];
+			$data=$myDB->doQuery("SELECT CONCAT(bookdate,'-',booked) as bookdatetime FROM reservation WHERE seat=? AND unbook_time IS NULL AND bookdate IN (".join(",",$dates).")",[$seat]);
+			foreach(array_values(array_diff($dts,array_column($data,"bookdatetime"))) as $dt) {
+				$d=explode("-",$dt);
+				array_push($df,$d[0]);
+				array_push($wk,sprintf(" (%s)",getWeekName($d[0])));
+				array_push($tn,$timename[$d[1]]);
+				array_push($val,$dt);
 			}
 		}
-		echo json_encode(["s"=>$seat,"d"=>$df,"w"=>$wk]);
+		echo json_encode(["s"=>$seat,"d"=>$df,"w"=>$wk,"t"=>$tn,"v"=>$val]);
 		exit;
 	}
 	case "doBookings": {
@@ -431,12 +438,12 @@ switch(@$_POST["cmd"]) {
 		if($myDB->doQuery("SELECT reserved FROM seat WHERE seat_id=?",[$seat],true)[0]) {
 			//the seat is reserved
 		} else if(in_array(substr($seat,0,1),['A','B'])) {
-			$dates=$_POST["data"][1];
 			$myDB->beginTransaction();
-			$data=$myDB->doQuery("SELECT bookdate FROM reservation WHERE user=? AND booked=1 AND unbook_time IS NULL AND bookdate IN (".$dates.")",[$user]);
-			$df=array_values(array_diff(explode(",",$dates),array_column($data,"bookdate")));
-			foreach($df as $d) {
-				$myDB->doQuery("INSERT INTO reservation (user,seat,booked,bookdate) VALUES (?,?,?,?)",[$user,$seat,TIME_NT,$d]);
+			foreach(explode(",",$_POST["data"][1]) as $dts) {
+				$dt=explode("-",$dts);
+				if(0==$myDB->getCount("SELECT * FROM reservation WHERE bookdate=? AND booked=? AND unbook_time IS NULL",[$dt[0],$dt[1]])) {
+					$myDB->doQuery("INSERT INTO reservation (user,seat,bookdate,booked) VALUES (?,?,?,?)",[$user,$seat,$dt[0],$dt[1]]);
+				}
 			}
 			$myDB->commit();
 		}

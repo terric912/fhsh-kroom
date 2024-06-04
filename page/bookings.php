@@ -55,8 +55,8 @@ function doQuery() {
 			)));
 			for(i=0;i<data.d.length;i++) {
 				$("#qtable tbody").append($("<tr>").append(
-					$("<td>").append("<input id='d"+data.d[i]+"' type='checkbox' value='"+data.d[i]+"' tabindex=-1>"),
-					$("<td>").append(data.d[i]+data.w[i]), $("<td>").append("晚上"), $("<td>").append(data.s)
+					$("<td>").append("<input type='checkbox' name='dt[]' value='"+data.v[i]+"' tabindex=-1>"),
+					$("<td>").append(data.d[i]+data.w[i]), $("<td>").append(data.t[i]), $("<td>").append(data.s)
 				));
 			}
 			$("#bookings").attr("onclick","doBookings('"+data.s+"');").show();
@@ -64,7 +64,7 @@ function doQuery() {
 	});
 }
 function doBookings(s) {
-	var data=[s,$("input[id^=d]:checked").map(function(){return this.value;}).get().join(',')];
+	var data=[s,$("input[name^=dt]:checked").map(function(){return this.value;}).get().join(',')];
 	$.ajax({url:"ajaxAction.php",type:"POST",cache:false,
 		data:{cmd:"doBookings",data:data},
 		success: function(data) {
