@@ -406,14 +406,21 @@ switch(@$_POST["cmd"]) {
 		if($data && (count($data)<=0 || $data["reserved"])) {
 			//no seat or reserved seat
 		} else if(in_array($room,['A','B'])) {
+			$data=$myDB->doQuery("SELECT * FROM room WHERE room_id=?",[$room],true);
+			$avail=array_fill(1,7,0);
+			foreach($avail as $k=>$v) {
+				$avail[$k]=$data["avail".$k];
+			}
 			$dates=[];$dts=[];
 			$d1=new DateTime($_POST["data"][1]);
 			$d2=new DateTime($_POST["data"][2]);
 			$d2=$d2->modify("+1 day");
 			$interval=new DateInterval("P1D");
 			foreach(new DatePeriod($d1, $interval, $d2) as $d) {
-				if($d->format("N")<6) {
+				$w=$d->format("N");
+				if($w<6 && $avail[$w]>0) {
 					foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
+						if(($avail[$w] & $t) != $t) continue;
 						array_push($dates,$d->format("Ymd"));
 						array_push($dts,sprintf("%s-%d",$d->format("Ymd"),$t));
 					}
