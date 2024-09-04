@@ -25,7 +25,7 @@
 		</div>
 		<div class="col-sm-1"><button class='btn btn-lg btn-info' onclick='doQuery();'>查詢</button></div>
 	</div>
-	說明：查詢座位在日期區間內尚可訂位的日期(不含週末)。
+	說明：查詢座位在日期區間內尚可訂位的時段。
 	<div class="table-responsive text-center" style="max-width:720px;">
 		<table id="qtable" class="table table-bordered table-striped table-condensed"></table>
 		<button id="bookings" class="btn btn-success" style="display:none;">我要訂位</button>

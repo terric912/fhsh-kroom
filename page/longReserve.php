@@ -7,22 +7,22 @@
 	putHtmlHeader();
 	putNavBar();
 	
-	$weekname=["週一/早午晚","週二/早午晚","週三/早午晚","週四/早午晚","週五/早午晚"];
+	$weekname=["週日/早午晚","週一/早午晚","週二/早午晚","週三/早午晚","週四/早午晚","週五/早午晚","週六/早午晚"];
 ?>
 <div class="container">
 <h4>長期預訂</h4>
-	<div class="well text-center row" style="max-width:720px; margin:0 0 20px 0;">
+	<div class="well text-center row" style="max-width:768px; margin:0 0 20px 0;">
 		<div class="form-inline col-sm-10">
 			從<input id="fromDate" type="date" class="form-control" min="<?php echo date("Y-m-d",strtotime("tomorrow"));?>">
 			到<input id="toDate" type="date" class="form-control" min="<?php echo date("Y-m-d",strtotime("tomorrow"));?>">
 		</div>
 		<div class="col-sm-2"><button class='btn btn-lg btn-warning' onclick='doBooking();'>預訂完成</button></div>
 	</div>
-	<div class="table-responsive text-center" style="max-width:720px;">
+	<div class="table-responsive text-center" style="max-width:768px;">
 	<table id="table" class="table table-striped table-condensed table-bordered">
 	<tr style="vertical-align:middle;"><th><input type="button" value="新增一筆" onclick="addRow();"></th>
 		<th>全選 <input type="checkbox" onclick="selectAll(this,null);"></th><?php
-	for($i=1;$i<=count($weekname);$i++) {
+	for($i=0;$i<count($weekname);$i++) {
 		printf("<th>");
 		foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
 			printf("<input type=\"checkbox\" onclick=\"selectAll(this,'-%d-%d');\"> ",$i,$t);
@@ -39,7 +39,7 @@
 			printf("<tr id=\"%s\"><td>",$id);
 			printf("<input id=\"%sid\" type=\"text\" maxlength=\"5\" size=\"5\" value=\"%s\"></td><td>",$id,$_POST["uid"][$i]);
 			printf("<input id=\"%sst\" list=\"seats\" size=\"3\"></td>",$id);
-			for($j=1;$j<=count($weekname);$j++) {
+			for($j=0;$j<count($weekname);$j++) {
 				printf("<td>");
 				foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
 					printf("<input type=\"checkbox\" id=\"%s-%d-%d\" value=\"%d-%d\"> ",$id,$j,$t,$j,$t);
@@ -74,7 +74,7 @@ function addRow() {
 	td.innerHTML="<input id=\"tr"+num+"id\" type=\"text\" maxlength=5 size=5>";
 	td=tr.insertCell(1);
 	td.innerHTML="<input id=\"tr"+num+"st\" list=\"seats\" size=3>";
-	for(i=1;i<=5;i++) {
+	for(i=0;i<7;i++) {
 		td=tr.insertCell(-1);
 		td.innerHTML="";
 		for(let t of [<?php echo join(",",[TIME_AM,TIME_PM,TIME_NT]);?>]) {

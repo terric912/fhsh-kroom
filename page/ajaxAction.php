@@ -418,7 +418,7 @@ switch(@$_POST["cmd"]) {
 			$interval=new DateInterval("P1D");
 			foreach(new DatePeriod($d1, $interval, $d2) as $d) {
 				$w=$d->format("N");
-				if($w<6 && $avail[$w]>0) {
+				if($avail[$w]>0) {
 					foreach([TIME_AM,TIME_PM,TIME_NT] as $t) {
 						if(($avail[$w] & $t) != $t) continue;
 						array_push($dates,$d->format("Ymd"));
