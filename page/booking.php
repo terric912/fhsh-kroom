@@ -186,7 +186,7 @@ function doBooking() {
 				alert("日期請設定在 "+$("#selectDate").attr("min")+" 至 "+$("#selectDate").attr("max")+" 之間。");
 				return false;
 			}
-			return ret;
+			return confirm("你確定知道不可以帶食物和飲料進Ｋ館嗎？") && ret;
 		},
 		success: function(data) {
 			if(data) {
