@@ -7,7 +7,8 @@
 	putHtmlHeader();
 	putNavBar();
 ?>
-<script src="../js/Chart-2.7.0.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-datalabels"></script>
 <div class="container">
 <h4>統計訂位及違規人數</h4>
 	<div class="well">
@@ -112,33 +113,15 @@ function createChart(data) {
 			Ld[j].push(z[j]);
 		}
 	}
-	optAnimationOnComplete=function(){
-		var ctx=this.chart.ctx;
-		ctx.font = "10px Arial";
-		ctx.fillStyle = "black";
-		ctx.textAlign = 'center';
-		ctx.textBaseline = 'bottom';
-		this.data.datasets.forEach(function(dataset) {
-			for(i=0;i<dataset.data.length;i++) {
-				for(key in dataset._meta) {
-					var model=dataset._meta[key].data[i]._model;
-					ctx.fillText(dataset.data[i],model.x,model.y-5);
-				}
+	var opt1={
+			fill: true,
+			plugins:{
+				legend:{position:'bottom'},
+				title:{display:true,text:data.title,font:{size:16}},
+				datalabels:{anchor:'end',align:'end',display:'auto'}
 			}
-		});
-	};
-	opt1={
-			legend:{position:'bottom'},
-			title:{display:true,text:data.title,fontSize:16},
-			hover:{animationDuration:0},
-			animation:{duration:1,onComplete:optAnimationOnComplete}
 		};
-	opt2=$.extend({},opt1,{
-		legend:{display:false},
-		elements:{rectangle:{backgroundColor:"rgba(255,0,0,0.1)"}},
-	});
-
-	Ct[0]=new Chart($("#C0"),{type:'line', options:opt1,
+	Ct[0]=new Chart($("#C0"),{type:'line', options:opt1, plugins:[ChartDataLabels],
 		data:{
 			labels:Ld[0],
 			datasets:[
@@ -150,10 +133,21 @@ function createChart(data) {
 			]
 		}
 	});
+	var opt2={
+			backgroundColor:"rgba(255,0,255,0.1)",
+			scales:{x:{offset:true,grid:{offset:true},tick:{offset:true}}},
+			plugins:{
+				legend:{display:false},
+				title:{display:true,text:data.title,font:{size:16}},
+				datalabels:{anchor:'end',align:'end',display:'auto'}
+			}
+		};
 	LN=["總計_","高一_","高二_","高三_"];
 	for(i=0;i<=3;i++) {
-		if(i) Ct[i]=new Chart($("#C"+i),{type:'bar',data:{labels:LC[i],datasets:[{data:DC[i]}]},options:opt2});
-		$("#L"+i).prop("download",LN[i]+data.title+".png").on("click",function(){this.href=this.previousSibling.toDataURL();});
+		if(i) Ct[i]=new Chart($("#C"+i),{type:'bar', options:opt2, plugins:[ChartDataLabels],
+			data:{labels:LC[i],datasets:[{data:DC[i]}]}
+		});
+		$("#L"+i).prop("download",`${LN[i]}${data.title}.png`).on("click",function(){this.href=this.previousSibling.toDataURL();});
 	}
 }
 function getHistory() {
