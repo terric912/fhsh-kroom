@@ -56,14 +56,27 @@ $maxseat=[130,120,136,84];
 for($r=0;$r<4;$r++) {
 	for($i=1;$i<=$maxseat[$r];$i++) {
 		printf("<option value=\"%s%d\">",chr($r+65),$i);
-		
 	}
 }
 ?></datalist>
 	</div>
-	
 </div>
 <script>
+function chkClsno(elm) {
+	$.ajax({url:"ajaxAdmin.php",type:"POST",cache:false,
+		data:{cmd:"check_clsno",data:elm.value},
+		beforeSend: function() {
+			return elm.value.length>0;
+		},
+		success: function(data) {
+			if(data==="false") {
+				$(elm).addClass("bg-danger");
+			} else {
+				$(elm).removeClass("bg-danger");
+			}
+		}
+	});
+}
 function addRow() {
 	var table=document.getElementById("table");
 	var tr=table.insertRow(-1);
@@ -71,7 +84,7 @@ function addRow() {
 	var num=table.rows.length-2;
 	tr.setAttribute("id","tr"+num);
 	td=tr.insertCell(0);
-	td.innerHTML="<input id=\"tr"+num+"id\" type=\"text\" maxlength=5 size=5>";
+	td.innerHTML="<input id=\"tr"+num+"id\" type=\"text\" onblur='chkClsno(this)' maxlength=5 size=5>";
 	td=tr.insertCell(1);
 	td.innerHTML="<input id=\"tr"+num+"st\" list=\"seats\" size=3>";
 	for(i=0;i<7;i++) {
@@ -115,11 +128,12 @@ function doBooking() {
 			$("input[id$='id']").each(function(){
 				var d=$(this).val();
 				if((d.length!=5)||(-1!==sid.indexOf(d))) {
-					$(this).addClass("bg-danger");ret=false;
+					$(this).addClass("bg-danger");
 				} else {
 					$(this).removeClass("bg-danger");
 					sid.push(d);
 				}
+				if($(this).hasClass("bg-danger")) ret=false;
 			});
 			var seats=[];
 			$("input[id$='st']").each(function(){

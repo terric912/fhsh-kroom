@@ -204,6 +204,18 @@ switch(@$_POST["cmd"]) {
 		exit;
 	}
 	//-----------------
+	case "check_clsno": {
+		$ret=false;
+		if(strlen($_POST["data"])==5) {
+			$uid_first=G2U(substr($_POST["data"],0,1));
+			$class=intval(substr($_POST["data"],1,2));
+			$num=intval(substr($_POST["data"],3,2));
+			$uid=$myDB->doQuery("SELECT user_id FROM account WHERE class=? AND num=? AND user_id LIKE ?",[$class,$num,$uid_first."%"],true)[0];
+			$ret=(strlen($uid)==6);
+		}
+		echo json_encode($ret);
+		exit;
+	}
 	case "longReserve": {
 		$user=[]; $seat=[];
 		for($i=1;$i<count($_POST["data"]);$i++) {
