@@ -5,6 +5,15 @@ $page = Router::page();
 if ($page === 'error') {
 	http_response_code(404);
 }
+$permission = Router::permission($page);
+if ($permission !== 'public' && $currentUser === null) {
+	header('Location: ./');
+	exit;
+}
+if ($permission === 'admin' && empty($currentUser['is_admin'])) {
+	http_response_code(403);
+	$page = 'error';
+}
 ?>
 <!doctype html>
 <html lang="zh-Hant">
@@ -19,20 +28,48 @@ if ($page === 'error') {
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet">
 	<style>
 		body { padding-bottom: 90px; }
+		.google-circle { width:40px; height:40px; border-radius:50%; background:white; display:grid; place-items:center; transition: all 0.2s; }
+		.google-circle:hover { transform: scale(0.95); }
 		.site-nav { background: linear-gradient(90deg, #33566e, #6b8296); }
-		.site-footer {
-			background: url('img/footer_bg.png') no-repeat #808080;
-			min-height: 70px;
-		}
-		@media (max-width: 576px) {
-			.site-footer { background-position-x: -56px;}
-		}
+		.site-footer { background: url('img/footer_bg.png') no-repeat #808080; min-height: 70px; }
+		@media (max-width: 576px) { .site-footer { background-position-x: -56px;} }
 	</style>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark site-nav">
 	<div class="container-fluid">
 		<a class="navbar-brand fw-bold" href="./"><?= e($siteTitle) ?></a>
+		<div class="ms-auto">
+<?php if ($currentUser === null && $googleClientId !== ''): ?>
+			<div id="g_id_onload" data-ux_mode="popup" data-auto_prompt="false" data-callback="signIn" data-hd="<?= e($db->setting("google_hd")) ?>" data-client_id="<?= e($googleClientId) ?>"></div>
+			<div class="g_id_signin google-circle" data-type="icon" data-shape="circle"></div>
+			<script src="https://accounts.google.com/gsi/client" async></script>
+			<script>
+			function signIn(response) {
+				fetch('./', { method:'POST', headers:{'Content-Type': 'application/x-www-form-urlencoded'},
+					body:'credential='+encodeURIComponent(response.credential)
+				}).then(r => r.text()).then(t => {
+					if (t.startsWith("登入失敗")) { alert(t); console.log(t); } else { location.reload(); }
+				});
+			}
+			</script>
+<?php elseif ($currentUser === null): ?>
+			<a href="setup" title="第一次登入" class="google-circle"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3c/Google_Favicon_2025.svg/500px-Google_Favicon_2025.svg.png" alt="File:Google Favicon 2025.svg" width="16"></a>
+<?php else: ?>
+			<div class="dropdown">
+				<a href="#" class="google-circle" data-bs-toggle="dropdown" title="<?= e($currentUser['name']) ?>">
+					<img src="<?= e($_SESSION['google_pic']) ?>" alt="<?= e($currentUser['name']) ?>" class="google-circle">
+				</a>
+				<ul class="dropdown-menu dropdown-menu-end">
+					<?php $emoji=["😀","😁","😄","😊","😎","☺️","🤩","🤪","😇","🥳","🤓"];
+						$greetings="嗨！" . e($currentUser['name']) . $emoji[array_rand($emoji)]; ?>
+					<li><span class="dropdown-item-text"><?= e($greetings) ?></span></li>
+					<li><hr class="dropdown-divider"></li>
+					<li><a class="dropdown-item" href="logout">登出</a></li>
+				</ul>
+			</div>
+<?php endif; ?>
+		</div>
 	</div>
 </nav>
 <main class="container py-4">

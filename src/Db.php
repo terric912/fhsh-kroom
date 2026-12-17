@@ -22,4 +22,12 @@ class Db {
 		$value = $stmt->fetchColumn();
 		return $value === false ? $default : (string) $value;
 	}
+
+	public function setSetting(string $name, string $value): void {
+		$stmt = $this->pdo->prepare(
+			'INSERT INTO settings (name, value) VALUES (?, ?)'
+			. ' ON DUPLICATE KEY UPDATE value = VALUES(value)'
+		);
+		$stmt->execute([$name, $value]);
+	}
 }

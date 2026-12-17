@@ -1,5 +1,18 @@
 <?php
 class Router {
+	// 每頁需要的權限：public 不用登入、login 要登入、admin 要管理者。
+	// 沒登記的頁面預設要登入。
+	private static array $permissions = [
+		'home' => 'public',
+		'setup' => 'public',
+		'logout' => 'public',
+		'error' => 'public',
+	];
+
+	public static function permission(string $page): string {
+		return self::$permissions[$page] ?? 'login';
+	}
+
 	public static function page(): string {
 		$path = trim(parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH) ?? '/', '/');
 		$base = trim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/');
@@ -14,7 +27,7 @@ class Router {
 		if (str_starts_with($path, 'public/')) {
 			$path = trim(substr($path, strlen('public/')), '/');
 		}
-		if ($path === '' || $path === 'index.php' || $path === 'home') {
+		if ($path === '' || $path === 'index.php' || $path === 'home' || $path === 'public') {
 			$page = 'home';
 		} else {
 			$page = $path;
