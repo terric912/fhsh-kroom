@@ -4,6 +4,10 @@ require __DIR__ . '/Router.php';
 require __DIR__ . '/Db.php';
 require __DIR__ . '/Auth.php';
 
+define('ANNOUNCE_IMG_URL', 'img/announce/');
+define('ANNOUNCE_IMG_DIR', __DIR__ . '/../public/' . ANNOUNCE_IMG_URL);
+define('ANNOUNCE_IMG_MAX_SIZE', 5 * 1024 * 1024);
+
 session_start();
 
 $configFile = __DIR__ . '/../config/config.php';

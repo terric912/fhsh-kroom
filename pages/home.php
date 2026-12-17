@@ -7,6 +7,10 @@ $stmt = $pdo->prepare(
 );
 $stmt->execute([date('Y-m-d H:i')]);
 $announcements = $stmt->fetchAll();
+$images = [];
+foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id, sort_no')->fetchAll() as $image) {
+	$images[$image['announcement_id']][] = $image;
+}
 ?>
 <h1 class="h3 mb-3">最新公告</h1>
 <?php if ($announcements === []): ?>
@@ -24,7 +28,15 @@ $announcements = $stmt->fetchAll();
 			</button>
 		</h2>
 		<div id="announcement-<?= $announcement['id'] ?>" class="accordion-collapse collapse" data-bs-parent="#announcements">
-			<div class="accordion-body"><?= nl2br(e($announcement['body'])) ?></div>
+			<div class="accordion-body">
+				<?= nl2br(e($announcement['body'])) ?>
+				<?php foreach ($images[$announcement['id']] ?? [] as $image): ?>
+				<figure class="mt-2 mb-0">
+					<a href="<?= ANNOUNCE_IMG_URL . e($image['file_name']) ?>" target="_blank"><img src="img/announce/<?= e($image['file_name']) ?>" class="img-fluid rounded" style="max-height: 300px"></a>
+					<?php if ($image['caption']): ?><figcaption class="text-muted small"><?= e($image['caption']) ?></figcaption><?php endif; ?>
+				</figure>
+				<?php endforeach; ?>
+			</div>
 		</div>
 	</div>
 <?php endforeach; ?>
