@@ -36,6 +36,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		.badge-new span:nth-child(2) { animation-delay: 0.3s; }
 		.badge-new span:nth-child(3) { animation-delay: 0.6s; }
 		.accordion-button::after { display: none;}
+		.accordion-button:not(.collapsed) { font-size:large; font-weight:bold; }
 		@keyframes badge-wave { 50% { transform: translateY(-3px); } }
 		.site-footer { background: url('img/footer_bg.png') no-repeat #808080; min-height: 70px; }
 		@media (max-width: 576px) { .site-footer { background-position-x: -56px;} }

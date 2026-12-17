@@ -123,7 +123,7 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 	<div class="list-group-item p-0 overflow-hidden">
 		<div class="d-flex flex-wrap align-items-center gap-2 bg-body-secondary px-3 py-2">
 			<?= $announcement['is_pinned'] ? '<i class="bi bi-pin-angle-fill text-danger" title="置頂"></i>' : '' ?>
-			<span class="fw-semibold"><?= e($announcement['title']) ?></span>
+			<span class="fw-semibold<?= $announcement['show_until'] && $announcement['show_until'] < date('Y-m-d H:i') ? ' text-decoration-line-through text-muted' : '' ?>"><?= e($announcement['title']) ?></span>
 			<?= $announcement['show_until'] ? '<span class="badge text-bg-light text-nowrap">顯示至 ' . e(substr($announcement['show_until'], 0, 16)) . '</span>' : '' ?>
 			<span class="text-muted small ms-auto text-nowrap"><?= e($announcement['created_by']) ?>@<?= e(substr($announcement['created_at'], 0, 16)) ?></span>
 			<a class="btn btn-sm btn-outline-primary text-nowrap" href="_announce?edit=<?= e($announcement['id']) ?>">編輯</a>
