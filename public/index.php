@@ -62,7 +62,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 				</a>
 				<ul class="dropdown-menu dropdown-menu-end">
 					<?php $emoji=["😀","😁","😄","😊","😎","☺️","🤩","🤪","😇","🥳","🤓"];
-						$greetings="嗨！" . e($currentUser['name']) . $emoji[array_rand($emoji)]; ?>
+						$greetings="嗨！ {$currentUser['name']} {$emoji[array_rand($emoji)]}"; ?>
 					<li><span class="dropdown-item-text"><?= e($greetings) ?></span></li>
 					<li><hr class="dropdown-divider"></li>
 					<li><a class="dropdown-item" href="logout">登出</a></li>
