@@ -7,6 +7,7 @@ class Router {
 		'setup' => 'public',
 		'logout' => 'public',
 		'error' => 'public',
+		'_announce' => 'admin',
 	];
 
 	public static function permission(string $page): string {

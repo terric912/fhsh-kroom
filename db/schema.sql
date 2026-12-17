@@ -105,7 +105,7 @@ CREATE TABLE announcements (
 	created_by VARCHAR(50) NOT NULL COMMENT '發布人帳號',
 	created_at DATETIME NOT NULL COMMENT '發布時間',
 	is_pinned TINYINT(1) NOT NULL DEFAULT 0 COMMENT '置頂旗標',
-	show_until DATE NULL COMMENT '顯示截止日，NULL 不下架',
+	show_until DATETIME NULL COMMENT '顯示截止日期時間，NULL表示不下架',
 	PRIMARY KEY (id),
 	KEY idx_announcements_pinned_created (is_pinned, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公告';

@@ -31,6 +31,12 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		.google-circle { width:40px; height:40px; border-radius:50%; background:white; display:grid; place-items:center; transition: all 0.2s; }
 		.google-circle:hover { transform: scale(0.95); }
 		.site-nav { background: linear-gradient(90deg, #33566e, #6b8296); }
+		.badge-new { font-size: 0.75em; line-height: 0.1; }
+		.badge-new span { display: inline-block; animation: badge-wave 1.2s ease-in-out infinite; }
+		.badge-new span:nth-child(2) { animation-delay: 0.3s; }
+		.badge-new span:nth-child(3) { animation-delay: 0.6s; }
+		.accordion-button::after { display: none;}
+		@keyframes badge-wave { 50% { transform: translateY(-3px); } }
 		.site-footer { background: url('img/footer_bg.png') no-repeat #808080; min-height: 70px; }
 		@media (max-width: 576px) { .site-footer { background-position-x: -56px;} }
 	</style>
@@ -65,6 +71,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 						$greetings="嗨！ {$currentUser['name']} {$emoji[array_rand($emoji)]}"; ?>
 					<li><span class="dropdown-item-text"><?= e($greetings) ?></span></li>
 					<li><hr class="dropdown-divider"></li>
+					<?php if (!empty($currentUser['is_admin'])): ?><li><a class="dropdown-item" href="_announce">公告管理</a></li><?php endif; ?>
 					<li><a class="dropdown-item" href="logout">登出</a></li>
 				</ul>
 			</div>
