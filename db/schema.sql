@@ -1,5 +1,5 @@
 -- 鳳新K館訂位系統 建表 SQL（MySQL）
--- 2026-12-15 定版，共 12 張表。
+-- 2026-12-18 定版，共 13 張表。
 
 SET NAMES utf8mb4;
 
@@ -53,7 +53,7 @@ CREATE TABLE bookings (
 -- 3. seats（座位與座位圖格子）
 CREATE TABLE seats (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
-	room CHAR(1) NOT NULL COMMENT '館別 A/B/C/D',
+	room CHAR(1) NOT NULL COMMENT '館別代號',
 	row_no SMALLINT UNSIGNED NOT NULL COMMENT '列',
 	col_no SMALLINT UNSIGNED NOT NULL COMMENT '欄',
 	cell_type VARCHAR(10) NOT NULL COMMENT '類型 座/道/門/柱/廁',
@@ -121,12 +121,20 @@ CREATE TABLE announcement_images (
 	UNIQUE KEY uk_announcement_images_sort (announcement_id, sort_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公告圖片';
 
--- 8. room_rules（場館基本開放規則）
+-- 8. rooms（場館）
+CREATE TABLE rooms (
+	code CHAR(1) NOT NULL COMMENT '館別代號，單一英文字母，主鍵',
+	name VARCHAR(50) NOT NULL COMMENT '場館名稱',
+	is_active TINYINT(1) NOT NULL DEFAULT 1 COMMENT '啟用中旗標，停用不刪除',
+	PRIMARY KEY (code)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='場館';
+
+-- 9. room_rules（場館基本開放規則）
 CREATE TABLE room_rules (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	start_date DATE NOT NULL COMMENT '基本規則區間開始日',
 	end_date DATE NOT NULL COMMENT '基本規則區間結束日',
-	room CHAR(1) NOT NULL COMMENT '館別 A/B/C/D',
+	room CHAR(1) NOT NULL COMMENT '館別代號',
 	weekday TINYINT UNSIGNED NOT NULL COMMENT '星期幾，0 週日至 6 週六',
 	slot CHAR(2) NOT NULL COMMENT '時段代碼 AM/PM/NT',
 	is_open TINYINT(1) NOT NULL DEFAULT 0 COMMENT '開不開放',
@@ -135,12 +143,12 @@ CREATE TABLE room_rules (
 	KEY idx_room_rules_room_weekday_slot (room, weekday, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='場館基本開放規則';
 
--- 9. room_exceptions（場館開放特例）
+-- 10. room_exceptions（場館開放特例）
 CREATE TABLE room_exceptions (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	start_date DATE NOT NULL COMMENT '特例開始日',
 	end_date DATE NOT NULL COMMENT '特例結束日',
-	room VARCHAR(4) NOT NULL COMMENT '適用館別組合，如 A、AB、ABCD 全部館',
+	room VARCHAR(26) NOT NULL COMMENT '適用館別組合，如 A、AB、ABCD',
 	slot CHAR(2) NOT NULL COMMENT '時段代碼 AM/PM/NT',
 	is_open TINYINT(1) NOT NULL DEFAULT 0 COMMENT '開或關',
 	reason VARCHAR(200) NULL COMMENT '原因，如段考週、維修、寒假',
@@ -148,7 +156,7 @@ CREATE TABLE room_exceptions (
 	KEY idx_room_exceptions_range (start_date, end_date, room, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='場館開放特例';
 
--- 10. grade_settings（年級設定）
+-- 11. grade_settings（年級設定）
 CREATE TABLE grade_settings (
 	grade TINYINT UNSIGNED NOT NULL COMMENT '年級 1/2/3，主鍵',
 	open_start DATE NOT NULL COMMENT '開放訂位開始日',
@@ -158,7 +166,7 @@ CREATE TABLE grade_settings (
 	PRIMARY KEY (grade)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='年級設定';
 
--- 11. action_logs（動作紀錄）
+-- 12. action_logs（動作紀錄）
 CREATE TABLE action_logs (
 	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	account VARCHAR(50) NOT NULL COMMENT '帳號，誰做的',
@@ -171,7 +179,7 @@ CREATE TABLE action_logs (
 	KEY idx_action_logs_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='動作紀錄';
 
--- 12. settings（系統設定）
+-- 13. settings（系統設定）
 CREATE TABLE settings (
 	name VARCHAR(50) NOT NULL COMMENT '設定名稱，主鍵',
 	value VARCHAR(255) NOT NULL COMMENT '設定值',
