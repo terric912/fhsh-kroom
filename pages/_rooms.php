@@ -1,7 +1,7 @@
 <?php
 $today = date('Y-m-d');
 $weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
-$slotNames = ['AM' => '早上', 'PM' => '下午', 'NT' => '晚上'];
+$slotNames = ['AM' => '早', 'PM' => '午', 'NT' => '晚'];
 $error = '';
 
 // 表單狀態：編輯哪一組區間、哪些開關是開的。存檔失敗時用送出的值重畫。
@@ -11,6 +11,15 @@ $editStart = '';
 $editEnd = '';
 $openSet = [];
 $readonly = false;
+
+// 特例表單狀態
+$excIds = '';
+$excRooms = [];
+$excStart = '';
+$excEnd = '';
+$excStates = ['AM' => 'none', 'PM' => 'none', 'NT' => 'none'];
+$excReason = '';
+$excError = '';
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$action = $_POST['action'] ?? '';
@@ -107,10 +116,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 			}
 		}
-		$validDate = function ($date) {
-			return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
-		};
-		if (!$validDate($editStart) || !$validDate($editEnd) || $editStart > $editEnd) {
+		if (!validDate($editStart) || !validDate($editEnd) || $editStart > $editEnd) {
 			$error = '區間日期不正確。';
 		} elseif ($origEnd !== '' && $origEnd < $today) {
 			$error = '過期區間不能修改，只能複製或刪除。';
@@ -145,11 +151,81 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			header('Location: _rooms?start=' . $editStart . '&end=' . $editEnd);
 			exit;
 		}
+	} elseif ($action === 'save_exception') {
+		$excIds = (string) ($_POST['ids'] ?? '');
+		$excRooms = array_values(array_filter((array) ($_POST['exc_rooms'] ?? []), 'is_string'));
+		$excStart = (string) ($_POST['exc_start'] ?? '');
+		$excEnd = (string) ($_POST['exc_end'] ?? '');
+		foreach ($slotNames as $slot => $slotName) {
+			$state = (string) ($_POST['exc_state_' . $slot] ?? 'none');
+			$excStates[$slot] = in_array($state, ['open', 'close'], true) ? $state : 'none';
+		}
+		$excReason = trim((string) ($_POST['exc_reason'] ?? ''));
+		$codes = $pdo->query('SELECT code FROM rooms ORDER BY code')->fetchAll(PDO::FETCH_COLUMN);
+		$excRooms = array_values(array_intersect($codes, $excRooms));
+		if (!$excRooms) {
+			$excError = '請至少選一間場館。';
+		} elseif (!validDate($excStart) || !validDate($excEnd) || $excStart > $excEnd) {
+			$excError = '特例日期不正確。';
+		} elseif (!array_filter($excStates, fn($state) => $state !== 'none')) {
+			$excError = '請至少設定一個時段。';
+		} else {
+			$pdo->beginTransaction();
+			$ids = array_filter(array_map('intval', explode(',', $excIds)));
+			if ($ids) {
+				$stmt = $pdo->prepare('DELETE FROM room_exceptions WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+				$stmt->execute($ids);
+			}
+			$stmt = $pdo->prepare('INSERT INTO room_exceptions (start_date, end_date, room, slot, is_open, reason) VALUES (?, ?, ?, ?, ?, ?)');
+			foreach ($excStates as $slot => $state) {
+				if ($state === 'none') continue;
+				$stmt->execute([$excStart, $excEnd, implode('', $excRooms), $slot, $state === 'open' ? 1 : 0, $excReason === '' ? null : $excReason]);
+			}
+			$pdo->commit();
+			header('Location: _rooms#exceptions');
+			exit;
+		}
+	} elseif ($action === 'delete_exception') {
+		$ids = array_filter(array_map('intval', explode(',', (string) ($_POST['ids'] ?? ''))));
+		if ($ids) {
+			$stmt = $pdo->prepare('DELETE FROM room_exceptions WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
+			$stmt->execute($ids);
+		}
+		header('Location: _rooms#exceptions');
+		exit;
 	}
 }
 
 $rooms = $pdo->query('SELECT * FROM rooms ORDER BY code')->fetchAll();
 $intervals = $pdo->query('SELECT DISTINCT start_date, end_date FROM room_rules ORDER BY start_date ASC')->fetchAll();
+
+// 特例整組：連續寫入且同日期區間、館別組合、原因的列併成一組
+$exceptionGroups = [];
+$lastKey = null;
+foreach ($pdo->query('SELECT * FROM room_exceptions ORDER BY id ASC')->fetchAll() as $exc) {
+	$key = implode('|', [$exc['start_date'], $exc['end_date'], $exc['room'], $exc['reason'] ?? '']);
+	if ($key !== $lastKey) {
+		$exceptionGroups[] = $exc + ['ids' => [], 'slots' => []];
+		$lastKey = $key;
+	}
+	$exceptionGroups[count($exceptionGroups) - 1]['ids'][] = $exc['id'];
+	$exceptionGroups[count($exceptionGroups) - 1]['slots'][$exc['slot']] = (bool) $exc['is_open'];
+}
+if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['exception'])) {
+	foreach ($exceptionGroups as $group) {
+		if (in_array((int) $_GET['exception'], array_map('intval', $group['ids']), true)) {
+			$excIds = implode(',', $group['ids']);
+			$excRooms = str_split($group['room']);
+			$excStart = $group['start_date'];
+			$excEnd = $group['end_date'];
+			foreach ($group['slots'] as $slot => $isOpen) {
+				$excStates[$slot] = $isOpen ? 'open' : 'close';
+			}
+			$excReason = $group['reason'] ?? '';
+			break;
+		}
+	}
+}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	if (isset($_GET['new'])) {
@@ -193,9 +269,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 ?>
 <h1 class="h3 mb-3">場館管理</h1>
-<?php if ($error !== ''): ?>
-<div class="alert alert-danger"><?= e($error) ?></div>
-<?php endif; ?>
+<?php if ($error !== ''): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
 
 <div class="card mb-4<?= ($rooms) ? '' : ' d-none' ?>">
 	<div class="card-header fw-semibold d-flex align-items-center">基本開放規則
@@ -231,7 +305,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 			<input type="hidden" name="orig_start" value="<?= e($origStart) ?>">
 			<input type="hidden" name="orig_end" value="<?= e($origEnd) ?>">
 			<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-				<label class="form-label mb-0">區間</label>
+				<label class="form-label mb-0 fw-semibold" style="width:3rem">區間</label>
 				<input class="form-control w-auto" type="date" name="start" required value="<?= e($editStart) ?>" <?= $readonly ? 'readonly' : '' ?>>
 				～
 				<input class="form-control w-auto" type="date" name="end" required value="<?= e($editEnd) ?>" <?= $readonly ? 'readonly' : '' ?>>
@@ -262,6 +336,98 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 			<div class="text-end"><button class="btn btn-primary">儲存基本規則</button></div>
 			<?php endif; ?>
 		</form>
+	</div>
+</div>
+
+<?php if ($excError !== ''): ?><div class="alert alert-danger"><?= e($excError) ?></div><?php endif; ?>
+
+<div class="card mb-4<?= $rooms ? '' : ' d-none' ?>" id="exceptions">
+	<div class="card-header fw-semibold d-flex align-items-center">特例設定
+		<button type="button" class="btn btn-link btn-sm text-secondary p-0 ms-2" data-bs-toggle="modal" data-bs-target="#exceptionHelp" aria-label="特例規則說明"><i class="bi bi-question-circle"></i></button>
+		<a class="btn btn-sm btn-success ms-auto" href="_rooms?newException=1#exceptionForm">新增特例</a>
+	</div>
+	<div class="card-body">
+		<?php if ($exceptionGroups): ?>
+		<div class="list-group mb-3">
+			<?php foreach ($exceptionGroups as $group): ?>
+			<div class="list-group-item d-flex flex-wrap align-items-center gap-2<?= $group['end_date'] < $today ? ' text-muted' : '' ?>">
+				<span class="fw-semibold"><?= e($group['start_date']) ?>～<?= e($group['end_date']) ?></span>
+				<?php foreach (str_split($group['room']) as $code): ?><span class="badge text-bg-secondary"><?= e($code) ?></span><?php endforeach; ?>
+				<?php foreach ($slotNames as $slot => $slotName): ?><?php if (isset($group['slots'][$slot])): ?><span class="badge <?= $group['slots'][$slot] ? 'text-bg-success' : 'text-bg-danger' ?>"><?= $slotName ?>/<?= $group['slots'][$slot] ? '開' : '關' ?></span><?php endif; ?><?php endforeach; ?>
+				<?php if ($group['reason']): ?><span class="badge text-bg-light text-muted small">原因：<?= e($group['reason']) ?></span><?php endif; ?>
+				<span class="ms-auto d-inline-flex gap-1">
+					<a class="btn btn-sm btn-outline-primary" href="_rooms?exception=<?= e($group['ids'][0]) ?>#exceptionForm">編輯</a>
+					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這組特例？')">
+						<input type="hidden" name="action" value="delete_exception">
+						<input type="hidden" name="ids" value="<?= e(implode(',', $group['ids'])) ?>">
+						<button class="btn btn-sm btn-outline-danger">刪除</button>
+					</form>
+				</span>
+			</div>
+			<?php endforeach; ?>
+		</div>
+		<?php endif; ?>
+		<form method="post" id="exceptionForm">
+			<input type="hidden" name="action" value="save_exception">
+			<input type="hidden" name="ids" value="<?= e($excIds) ?>">
+			<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+				<span class="fw-semibold" style="width:3rem">場館</span>
+				<?php foreach ($rooms as $room): ?>
+				<input class="btn-check" type="checkbox" name="exc_rooms[]" value="<?= e($room['code']) ?>" id="excRoom_<?= e($room['code']) ?>" <?= in_array($room['code'], $excRooms, true) ? 'checked' : '' ?>>
+				<label class="btn btn-sm btn-outline-secondary" for="excRoom_<?= e($room['code']) ?>"><?= e($room['code']) ?></label>
+				<?php endforeach; ?>
+			</div>
+			<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+				<label class="form-label mb-0 fw-semibold" style="width:3rem">區間</label>
+				<input class="form-control w-auto" type="date" name="exc_start" required value="<?= e($excStart) ?>">
+				～
+				<input class="form-control w-auto" type="date" name="exc_end" required value="<?= e($excEnd) ?>">
+			</div>
+			<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+				<span class="fw-semibold" style="width:3rem">時段</span>
+				<?php foreach ($slotNames as $slot => $slotName): ?>
+				<span><?= $slotName ?>
+					<span class="btn-group btn-group-sm ms-1" role="group">
+						<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="open" id="excState_<?= $slot ?>_open" <?= $excStates[$slot] === 'open' ? 'checked' : '' ?>>
+						<label class="btn btn-outline-success" for="excState_<?= $slot ?>_open">開</label>
+						<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="close" id="excState_<?= $slot ?>_close" <?= $excStates[$slot] === 'close' ? 'checked' : '' ?>>
+						<label class="btn btn-outline-danger" for="excState_<?= $slot ?>_close">關</label>
+						<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="none" id="excState_<?= $slot ?>_none" <?= $excStates[$slot] === 'none' ? 'checked' : '' ?>>
+						<label class="btn btn-outline-secondary" for="excState_<?= $slot ?>_none">無</label>
+					</span>
+				</span>
+				<?php endforeach; ?>
+			</div>
+			<div class="d-flex flex-wrap align-items-center gap-2">
+				<label class="form-label mb-0 fw-semibold" style="width:3rem" for="excReason">原因</label>
+				<input class="form-control w-auto" name="exc_reason" id="excReason" maxlength="200" placeholder="管理者備註（選填）" value="<?= e($excReason) ?>">
+				<span class="ms-auto d-inline-flex gap-1">
+					<?php if ($excIds !== ''): ?><a class="btn btn-outline-secondary" href="_rooms#exceptionForm">取消編輯</a><?php endif; ?>
+					<button class="btn btn-primary"><?= $excIds !== '' ? '儲存特例' : '新增特例' ?></button>
+				</span>
+			</div>
+		</form>
+	</div>
+</div>
+
+<div class="modal fade" id="exceptionHelp" tabindex="-1" aria-labelledby="exceptionHelpTitle" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title" id="exceptionHelpTitle">說明</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+			</div>
+			<div class="modal-body">
+				<p>場館開放與否的判定順序：</p>
+				<ol>
+					<li>有特例，依特例設定。</li>
+					<li>沒特例，依基本規則。</li>
+					<li>不在基本規則也沒特例，預設不開放。</li>
+					<li>特例衝突時，<strong>後寫的贏</strong>。列表順序越下面越新、越優先；<br>編輯過的特例會變成最新的一組。</li>
+				</ol>
+				<p class="mb-0">原因只給管理者看，不會顯示給學生。</p>
+			</div>
+		</div>
 	</div>
 </div>
 
