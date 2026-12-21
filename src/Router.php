@@ -8,6 +8,7 @@ class Router {
 		'logout' => 'public',
 		'error' => 'public',
 		'_announce' => 'admin',
+		'_accounts' => 'admin',
 		'_rooms' => 'admin',
 	];
 
