@@ -531,7 +531,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 						<span class="d-none align-items-center gap-1" id="nextNoWrap">
 							下一個號碼 <input class="form-control w-auto" type="number" id="nextNo" min="1" style="width:5rem">
 						</span>
-					</span>					
+					</span>
 					<span class="d-inline-flex align-items-center gap-1">
 						<input class="form-control w-auto" type="number" id="seatRows" min="1" max="30" style="width:5rem" aria-label="列數"> 列 ×
 						<input class="form-control w-auto" type="number" id="seatCols" min="1" max="30" style="width:5rem" aria-label="欄數"> 欄
@@ -674,7 +674,7 @@ function drawSeats() {
 	getElm('numberWrap').classList.toggle('d-none', !seats.length);
 	getElm('numberWrap').classList.toggle('d-inline-flex', !!seats.length);
 	if (!seats.length && document.querySelector('[name=seatTool]:checked').value === '編號') {
-		document.querySelector('[name=seatTool][value=座]').checked = true;
+		document.querySelector(`[name=seatTool][value=${SEAT}]`).checked = true;
 		getElm('nextNoWrap').classList.add('d-none');
 		getElm('nextNoWrap').classList.remove('d-inline-flex');
 	}
