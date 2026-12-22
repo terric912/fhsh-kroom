@@ -358,9 +358,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 					<td><?= e($user['last_login_at'] ?? '—') ?></td>
 					<td><?= e($user['last_login_ip'] ?? '—') ?></td>
 					<td class="text-end text-nowrap">
-						<button type="button" class="btn btn-sm btn-outline-primary" onclick='openAccountModal(<?= json_encode($user, JSON_UNESCAPED_UNICODE | JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>編輯</button>
+						<button type="button" class="btn btn-sm btn-outline-primary" onclick='openAccountModal(<?= js($user) ?>)'>編輯</button>
 						<?php if ($user['account'] !== $currentUser['account']): ?>
-						<button type="button" class="btn btn-sm btn-outline-danger" onclick="deleteAccount('<?= e($user['account']) ?>', '<?= e($user['name']) ?>')">刪除</button>
+						<button type="button" class="btn btn-sm btn-outline-danger" onclick='deleteAccount(<?= js($user['account']) ?>, <?= js($user['name']) ?>)'>刪除</button>
 						<?php endif; ?>
 					</td>
 				</tr>
@@ -484,7 +484,7 @@ function batchSubmit(action) {
 	document.getElementById('batchForm').submit();
 }
 function exportCsv() {
-	const rows = <?= json_encode($users ? array_map(fn($u) => [$u['account'], $u['cls_no'] ?? '', $u['name']], $users) : [], JSON_UNESCAPED_UNICODE) ?>;
+	const rows = <?= js($users ? array_map(fn($u) => [$u['account'], $u['cls_no'] ?? '', $u['name']], $users) : []) ?>;
 	const csv = '\ufeff學號,班級座號,姓名\n' + rows.map(r =>
 		'="' + r[0] + '",' + r[1] + ',"' + String(r[2]).replaceAll('"', '""') + '"').join('\n');
 	const a = document.createElement('a');
