@@ -211,21 +211,6 @@ foreach ($pdo->query('SELECT * FROM room_exceptions ORDER BY id ASC')->fetchAll(
 	$exceptionGroups[count($exceptionGroups) - 1]['ids'][] = $exc['id'];
 	$exceptionGroups[count($exceptionGroups) - 1]['slots'][$exc['slot']] = (bool) $exc['is_open'];
 }
-if ($_SERVER['REQUEST_METHOD'] !== 'POST' && isset($_GET['exception'])) {
-	foreach ($exceptionGroups as $group) {
-		if (in_array((int) $_GET['exception'], array_map('intval', $group['ids']), true)) {
-			$excIds = implode(',', $group['ids']);
-			$excRooms = str_split($group['room']);
-			$excStart = $group['start_date'];
-			$excEnd = $group['end_date'];
-			foreach ($group['slots'] as $slot => $isOpen) {
-				$excStates[$slot] = $isOpen ? 'open' : 'close';
-			}
-			$excReason = $group['reason'] ?? '';
-			break;
-		}
-	}
-}
 
 if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	if (isset($_GET['new'])) {
@@ -339,16 +324,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	</div>
 </div>
 
-<?php if ($excError !== ''): ?><div class="alert alert-danger"><?= e($excError) ?></div><?php endif; ?>
-
 <div class="card mb-4<?= $rooms ? '' : ' d-none' ?>" id="exceptions">
 	<div class="card-header fw-semibold d-flex align-items-center">特例設定
 		<button type="button" class="btn btn-link btn-sm text-secondary p-0 ms-2" data-bs-toggle="modal" data-bs-target="#exceptionHelp" aria-label="特例規則說明"><i class="bi bi-question-circle"></i></button>
-		<a class="btn btn-sm btn-success ms-auto" href="_rooms?newException=1#exceptionForm">新增特例</a>
+		<button type="button" class="btn btn-sm btn-success ms-auto" onclick='openException()'>新增特例</button>
 	</div>
 	<div class="card-body">
 		<?php if ($exceptionGroups): ?>
-		<div class="list-group mb-3">
+		<div class="list-group">
 			<?php foreach ($exceptionGroups as $group): ?>
 			<div class="list-group-item d-flex flex-wrap align-items-center gap-2<?= $group['end_date'] < $today ? ' text-muted' : '' ?>">
 				<span class="fw-semibold"><?= e($group['start_date']) ?>～<?= e($group['end_date']) ?></span>
@@ -356,7 +339,14 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 				<?php foreach ($slotNames as $slot => $slotName): ?><?php if (isset($group['slots'][$slot])): ?><span class="badge <?= $group['slots'][$slot] ? 'text-bg-success' : 'text-bg-danger' ?>"><?= $slotName ?>/<?= $group['slots'][$slot] ? '開' : '關' ?></span><?php endif; ?><?php endforeach; ?>
 				<?php if ($group['reason']): ?><span class="badge text-bg-light text-muted small">原因：<?= e($group['reason']) ?></span><?php endif; ?>
 				<span class="ms-auto d-inline-flex gap-1">
-					<a class="btn btn-sm btn-outline-primary" href="_rooms?exception=<?= e($group['ids'][0]) ?>#exceptionForm">編輯</a>
+					<button type="button" class="btn btn-sm btn-outline-primary" onclick='openException(<?= js([
+						"ids" => implode(",", $group["ids"]),
+						"rooms" => str_split($group["room"]),
+						"start" => $group["start_date"],
+						"end" => $group["end_date"],
+						"slots" => $group["slots"],
+						"reason" => $group["reason"] ?? ""
+					]) ?>)'>編輯</button>
 					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這組特例？')">
 						<input type="hidden" name="action" value="delete_exception">
 						<input type="hidden" name="ids" value="<?= e(implode(',', $group['ids'])) ?>">
@@ -366,47 +356,63 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 			</div>
 			<?php endforeach; ?>
 		</div>
+		<?php else: ?>
+		<p class="text-muted mb-0">尚無特例時段。</p>
 		<?php endif; ?>
-		<form method="post" id="exceptionForm">
-			<input type="hidden" name="action" value="save_exception">
-			<input type="hidden" name="ids" value="<?= e($excIds) ?>">
-			<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-				<span class="fw-semibold" style="width:3rem">場館</span>
-				<?php foreach ($rooms as $room): ?>
-				<input class="btn-check" type="checkbox" name="exc_rooms[]" value="<?= e($room['code']) ?>" id="excRoom_<?= e($room['code']) ?>" <?= in_array($room['code'], $excRooms, true) ? 'checked' : '' ?>>
-				<label class="btn btn-sm btn-outline-secondary" for="excRoom_<?= e($room['code']) ?>"><?= e($room['code']) ?></label>
-				<?php endforeach; ?>
+	</div>
+</div>
+
+<div class="modal fade" id="exceptionModal" tabindex="-1" aria-labelledby="exceptionModalTitle" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title fw-bold" id="exceptionModalTitle"><?= $excIds !== '' ? '編輯特例' : '新增特例' ?></h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
 			</div>
-			<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
-				<label class="form-label mb-0 fw-semibold" style="width:3rem">區間</label>
-				<input class="form-control w-auto" type="date" name="exc_start" required value="<?= e($excStart) ?>">
-				～
-				<input class="form-control w-auto" type="date" name="exc_end" required value="<?= e($excEnd) ?>">
+			<div class="modal-body">
+				<?php if ($excError !== ''): ?><div class="alert alert-danger"><?= e($excError) ?></div><?php endif; ?>
+				<form method="post" id="exceptionForm">
+					<input type="hidden" name="action" value="save_exception">
+					<input type="hidden" name="ids" id="excIds" value="<?= e($excIds) ?>">
+					<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+						<span class="fw-semibold" style="width:3rem">場館</span>
+						<?php foreach ($rooms as $room): ?>
+						<input class="btn-check" type="checkbox" name="exc_rooms[]" value="<?= e($room['code']) ?>" id="excRoom_<?= e($room['code']) ?>" <?= in_array($room['code'], $excRooms, true) ? 'checked' : '' ?>>
+						<label class="btn btn-sm btn-outline-secondary" for="excRoom_<?= e($room['code']) ?>"><?= e($room['code']) ?></label>
+						<?php endforeach; ?>
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+						<label class="form-label mb-0 fw-semibold" style="width:3rem">區間</label>
+						<input class="form-control w-auto" type="date" name="exc_start" id="excStart" required value="<?= e($excStart) ?>">
+						～
+						<input class="form-control w-auto" type="date" name="exc_end" id="excEnd" required value="<?= e($excEnd) ?>">
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
+						<span class="fw-semibold" style="width:3rem">時段</span>
+						<?php foreach ($slotNames as $slot => $slotName): ?>
+						<span><?= $slotName ?>
+							<span class="btn-group btn-group-sm ms-1" role="group">
+								<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="open" id="excState_<?= $slot ?>_open" <?= $excStates[$slot] === 'open' ? 'checked' : '' ?>>
+								<label class="btn btn-outline-success" for="excState_<?= $slot ?>_open">開</label>
+								<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="close" id="excState_<?= $slot ?>_close" <?= $excStates[$slot] === 'close' ? 'checked' : '' ?>>
+								<label class="btn btn-outline-danger" for="excState_<?= $slot ?>_close">關</label>
+								<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="none" id="excState_<?= $slot ?>_none" <?= $excStates[$slot] === 'none' ? 'checked' : '' ?>>
+								<label class="btn btn-outline-secondary" for="excState_<?= $slot ?>_none">無</label>
+							</span>
+						</span>
+						<?php endforeach; ?>
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<label class="form-label mb-0 fw-semibold" style="width:3rem" for="excReason">原因</label>
+						<input class="form-control flex-grow-1 w-auto" name="exc_reason" id="excReason" maxlength="200" placeholder="管理者備註（選填）" value="<?= e($excReason) ?>">
+					</div>
+				</form>
 			</div>
-			<div class="d-flex flex-wrap align-items-center gap-3 mb-3">
-				<span class="fw-semibold" style="width:3rem">時段</span>
-				<?php foreach ($slotNames as $slot => $slotName): ?>
-				<span><?= $slotName ?>
-					<span class="btn-group btn-group-sm ms-1" role="group">
-						<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="open" id="excState_<?= $slot ?>_open" <?= $excStates[$slot] === 'open' ? 'checked' : '' ?>>
-						<label class="btn btn-outline-success" for="excState_<?= $slot ?>_open">開</label>
-						<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="close" id="excState_<?= $slot ?>_close" <?= $excStates[$slot] === 'close' ? 'checked' : '' ?>>
-						<label class="btn btn-outline-danger" for="excState_<?= $slot ?>_close">關</label>
-						<input class="btn-check" type="radio" name="exc_state_<?= $slot ?>" value="none" id="excState_<?= $slot ?>_none" <?= $excStates[$slot] === 'none' ? 'checked' : '' ?>>
-						<label class="btn btn-outline-secondary" for="excState_<?= $slot ?>_none">無</label>
-					</span>
-				</span>
-				<?php endforeach; ?>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+				<button class="btn btn-primary" form="exceptionForm">儲存特例</button>
 			</div>
-			<div class="d-flex flex-wrap align-items-center gap-2">
-				<label class="form-label mb-0 fw-semibold" style="width:3rem" for="excReason">原因</label>
-				<input class="form-control w-auto" name="exc_reason" id="excReason" maxlength="200" placeholder="管理者備註（選填）" value="<?= e($excReason) ?>">
-				<span class="ms-auto d-inline-flex gap-1">
-					<?php if ($excIds !== ''): ?><a class="btn btn-outline-secondary" href="_rooms#exceptionForm">取消編輯</a><?php endif; ?>
-					<button class="btn btn-primary"><?= $excIds !== '' ? '儲存特例' : '新增特例' ?></button>
-				</span>
-			</div>
-		</form>
+		</div>
 	</div>
 </div>
 
@@ -459,6 +465,30 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	</div>
 </div>
 <script>
+function getElm(id) { return document.getElementById(id); }
+
+let exceptionModal = null;
+function openException(data = null) {
+	getElm('exceptionModalTitle').textContent = data ? '編輯特例' : '新增特例';
+	getElm('excIds').value = data ? data.ids : '';
+	getElm('excStart').value = data ? data.start : '';
+	getElm('excEnd').value = data ? data.end : '';
+	document.querySelectorAll('[name="exc_rooms[]"]').forEach(box => box.checked = data ? data.rooms.includes(box.value) : false);
+	for (const slot of ['AM', 'PM', 'NT']) {
+		const state = data && slot in data.slots ? (data.slots[slot] ? 'open' : 'close') : 'none';
+		getElm('excState_' + slot + '_' + state).checked = true;
+	}
+	getElm('excReason').value = data ? data.reason : '';
+	exceptionModal ??= new bootstrap.Modal(getElm('exceptionModal'));
+	exceptionModal.show();
+}
+<?php if ($excError !== ''): ?>
+document.addEventListener('DOMContentLoaded', () => {
+	exceptionModal = new bootstrap.Modal(getElm('exceptionModal'));
+	exceptionModal.show();
+});
+<?php endif; ?>
+
 async function addRoom() {
 	const name = prompt('新場館名稱（代號由系統自動給下一個英文字母）');
 	if (name === null || name.trim() === '') return;
