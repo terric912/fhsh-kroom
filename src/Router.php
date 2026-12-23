@@ -9,6 +9,7 @@ class Router {
 		'error' => 'public',
 		'_announce' => 'admin',
 		'_accounts' => 'admin',
+		'_violations' => 'admin',
 		'_rooms' => 'admin',
 	];
 
