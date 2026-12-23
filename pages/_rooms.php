@@ -2,6 +2,10 @@
 const SEAT = '座';
 const AISLE = '道';
 $cellTypes = [SEAT => 'success', AISLE => 'secondary', '門' => 'primary', '柱' => 'dark', '櫃' => 'warning', '廁' => 'info'];
+const SEAT_AVAILABLE = 'available';
+const SEAT_DISABLED = 'disabled';
+const SEAT_RESERVED = 'reserved';
+$seatStatus = [SEAT_AVAILABLE => ['可用', 'success'], SEAT_DISABLED => ['停用', 'secondary'], SEAT_RESERVED => ['保留', 'warning']];
 
 $today = date('Y-m-d');
 $weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
@@ -107,9 +111,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		if (!$stmt->fetchColumn() || $rows < 1 || $rows > 30 || $cols < 1 || $cols > 30 || !is_array($cells) || count($cells) !== $rows * $cols) {
 			$error = '座位配置資料不正確，未儲存。';
 		} else {
-			// 原座位格的編號、狀態、備註保留；改成非座位就消失
+			// 原座位格的編號、狀態保留；改成非座位就消失
 			$old = [];
-			$stmt = $pdo->prepare('SELECT row_no, col_no, seat_no, status, note FROM seats WHERE room = ?');
+			$stmt = $pdo->prepare('SELECT row_no, col_no, seat_no, status FROM seats WHERE room = ?');
 			$stmt->execute([$code]);
 			foreach ($stmt->fetchAll() as $cell) {
 				$old[$cell['row_no'] . '|' . $cell['col_no']] = $cell;
@@ -117,7 +121,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$pdo->beginTransaction();
 			$stmt = $pdo->prepare('DELETE FROM seats WHERE room = ?');
 			$stmt->execute([$code]);
-			$stmt = $pdo->prepare('INSERT INTO seats (room, row_no, col_no, cell_type, seat_no, status, note) VALUES (?, ?, ?, ?, ?, ?, ?)');
+			$stmt = $pdo->prepare('INSERT INTO seats (room, row_no, col_no, cell_type, seat_no, status) VALUES (?, ?, ?, ?, ?, ?)');
 			$seen = [];
 			foreach ($cells as $i => $cell) {
 				$row = intdiv($i, $cols) + 1;
@@ -127,8 +131,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$number = $type === SEAT && is_array($cell) ? (int) ($cell[1] ?? 0) : 0;
 				$seatNo = $number > 0 && !isset($seen[$number]) ? $code . $number : null;
 				if ($seatNo !== null) $seen[$number] = true;
-				$keep = $type === SEAT ? ($old[$row . '|' . $col] ?? null) : null;
-				$stmt->execute([$code, $row, $col, $type, $seatNo, $type === SEAT ? ($keep['status'] ?? 'available') : null, $keep['note'] ?? null]);
+				$status = $type === SEAT && is_array($cell) && isset($seatStatus[$cell[2] ?? '']) ? $cell[2] : SEAT_AVAILABLE;
+				$stmt->execute([$code, $row, $col, $type, $seatNo, $type === SEAT ? $status : null]);
 			}
 			$pdo->commit();
 			header('Location: _rooms');
@@ -239,7 +243,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
 $seatData = [];
 $seatCounts = [];
-foreach ($pdo->query('SELECT room, row_no, col_no, cell_type, seat_no, status, note FROM seats ORDER BY room, row_no, col_no')->fetchAll() as $cell) {
+foreach ($pdo->query('SELECT room, row_no, col_no, cell_type, seat_no, status FROM seats ORDER BY room, row_no, col_no')->fetchAll() as $cell) {
 	$seatData[$cell['room']]['rows'] = max($seatData[$cell['room']]['rows'] ?? 0, (int) $cell['row_no']);
 	$seatData[$cell['room']]['cols'] = max($seatData[$cell['room']]['cols'] ?? 0, (int) $cell['col_no']);
 	$seatData[$cell['room']]['cells'][] = $cell;
@@ -507,7 +511,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 				<label class="form-check-label" for="active_<?= e($room['code']) ?>">啟用</label>
 			</div>
 			<span class="badge text-bg-light text-muted">座位 <?= $seatCounts[$room['code']] ?? 0 ?> 個</span>
-			<button type="button" class="btn btn-sm btn-outline-secondary" onclick='openSeats(<?= js($room['code']) ?>, <?= js($room['name']) ?>)'>座位配置</button>
+			<button type="button" class="btn btn-sm btn-outline-secondary" onclick='openSeats(<?= js($room['code']) ?>, <?= js($room['name']) ?>)'>座位管理</button>
 			<button class="btn btn-sm btn-outline-primary">儲存</button>
 			<button type="submit" class="btn btn-sm btn-outline-danger" data-code="<?= e($room['code']) ?>" data-name="<?= e($room['name']) ?>" onclick="return deleteRoom(this)">刪除</button>
 		</form>
@@ -520,7 +524,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	<div class="modal-dialog modal-fullscreen">
 		<div class="modal-content">
 			<div class="modal-header">
-				<h5 class="modal-title fw-bold" id="seatsModalTitle">座位配置</h5>
+				<h5 class="modal-title fw-bold"><span id="seatsModalTitle">座位配置</span>
+					<button type="button" class="btn btn-sm btn-outline-secondary ms-2" onclick="toggleSeatMode()" title="切換配置與管理"><i class="bi bi-tools"></i></button>
+				</h5>
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
 			</div>
 			<div class="modal-body">
@@ -532,19 +538,25 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 							下一個號碼 <input class="form-control w-auto" type="number" id="nextNo" min="1" style="width:5rem">
 						</span>
 					</span>
-					<span class="d-inline-flex align-items-center gap-1">
+					<span class="d-inline-flex align-items-center gap-1" id="sizeWrap">
 						<input class="form-control w-auto" type="number" id="seatRows" min="1" max="30" style="width:5rem" aria-label="列數"> 列 ×
 						<input class="form-control w-auto" type="number" id="seatCols" min="1" max="30" style="width:5rem" aria-label="欄數"> 欄
 						<button type="button" class="btn btn-outline-primary" onclick="resizeSeats()">套用尺寸</button>
 					</span>
-					<button type="button" class="btn btn-outline-secondary" onclick="undoSeats()">復原</button>
+					<button type="button" class="btn btn-outline-secondary" id="undoSeats" onclick="undoSeats()">復原</button>
 					<span class="text-muted" id="seatCount"></span>
 				</div>
-				<div class="overflow-auto">
+				<div class="overflow-auto d-grid" style="place-items:safe center">
 					<div id="seatGrid" class="d-grid gap-1" style="user-select:none"></div>
 				</div>
 			</div>
 			<div class="modal-footer justify-content-between">
+				<span class="btn-group d-none" role="group" id="statusTools">
+					<?php foreach ($seatStatus as $status => [$label, $color]): ?>
+					<input class="btn-check" type="radio" name="seatTool" value="<?= $status ?>" id="tool_<?= $status ?>">
+					<label class="btn btn-outline-<?= $color ?>" for="tool_<?= $status ?>"><?= $label ?></label>
+					<?php endforeach; ?>
+				</span>
 				<span class="btn-group" role="group" id="seatTools">
 					<?php foreach ($cellTypes as $type => $color): ?>
 					<input class="btn-check" type="radio" name="seatTool" value="<?= $type ?>" id="tool_<?= $type ?>" <?= $type === SEAT ? 'checked' : '' ?>>
@@ -609,6 +621,10 @@ function deleteRoom(button) {
 
 const SEAT = <?= js(SEAT) ?>;
 const AISLE = <?= js(AISLE) ?>;
+const SEAT_AVAILABLE = <?= js(SEAT_AVAILABLE) ?>;
+const SEAT_DISABLED = <?= js(SEAT_DISABLED) ?>;
+const SEAT_RESERVED = <?= js(SEAT_RESERVED) ?>;
+const statusColors = { [SEAT_AVAILABLE]: 'btn-light', [SEAT_DISABLED]: 'btn-secondary', [SEAT_RESERVED]: 'btn-warning' };
 const seatData = <?= js($seatData) ?>;
 let seatsModal = null;
 let seatHistory = [];
@@ -616,20 +632,31 @@ let seatCells = [];
 let seatRowCount = 0;
 let seatColCount = 0;
 let painting = false;
+let seatMode = 'config';
+let seatRoomCode = '';
+let seatRoomName = '';
+function toggleSeatMode() {
+	seatMode = seatMode === 'config' ? 'daily' : 'config';
+	getElm('nextNoWrap').classList.add('d-none');
+	getElm('nextNoWrap').classList.remove('d-inline-flex');
+	drawSeats();
+}
 function openSeats(code, name) {
-	getElm('seatsModalTitle').textContent = `【${name}】座位配置`;
+	seatRoomCode = code;
+	seatRoomName = name;
 	getElm('seatsCode').value = code;
 	const data = seatData[code];
 	seatRowCount = data ? data.rows : 10;
 	seatColCount = data ? data.cols : 10;
-	seatCells = Array.from({length: seatRowCount * seatColCount}, () => ({type: AISLE, no: null}));
+	seatCells = Array.from({length: seatRowCount * seatColCount}, () => ({type: AISLE, no: null, status: SEAT_AVAILABLE}));
 	seatHistory = [];
 	if (data) {
 		for (const cell of data.cells) {
 			const no = cell.seat_no ? parseInt(cell.seat_no.slice(1)) : null;
-			seatCells[(cell.row_no - 1) * seatColCount + (cell.col_no - 1)] = {type: cell.cell_type, no: no || null};
+			seatCells[(cell.row_no - 1) * seatColCount + (cell.col_no - 1)] = {type: cell.cell_type, no: no || null, status: cell.status || SEAT_AVAILABLE};
 		}
 	}
+	seatMode = seatCells.some(cell => cell.type === SEAT && cell.no) ? 'daily' : 'config';
 	getElm('nextNo').value = Math.max(0, ...seatCells.map(cell => cell.no || 0)) + 1;
 	getElm('seatRows').value = seatRowCount;
 	getElm('seatCols').value = seatColCount;
@@ -647,8 +674,8 @@ function drawSeats() {
 			rowWide[Math.floor(i / seatColCount)] = true;
 		}
 	});
-	grid.style.gridTemplateColumns = colWide.map(wide => wide ? '2.4rem' : '1.2rem').join(' ');
-	grid.style.gridTemplateRows = rowWide.map(wide => wide ? '2.4rem' : '1.2rem').join(' ');
+	grid.style.gridTemplateColumns = colWide.map(wide => wide ? 'minmax(1rem, 3rem)' : 'minmax(0.5rem, 1.5rem)').join(' ');
+	grid.style.gridTemplateRows = rowWide.map(wide => wide ? 'minmax(1rem, 3rem)' : 'minmax(0.5rem, 1.5rem)').join(' ');
 	grid.innerHTML = '';
 	const colors = <?= js(array_map(fn($color) => 'btn-' . $color, $cellTypes)) ?>;
 	colors[AISLE] = 'btn-light text-muted';
@@ -657,23 +684,36 @@ function drawSeats() {
 		const cell = document.createElement('button');
 		cell.type = 'button';
 		cell.className = 'btn btn-sm p-0 ' + colors[seat.type];
-		if (seat.type === SEAT) {
+		if (seatMode === 'daily') {
+			cell.className = seat.type === SEAT ? `btn btn-sm p-0 border ${statusColors[seat.status]}` : 'btn btn-sm p-0 btn-light';
+			cell.disabled = seat.type !== SEAT;
+			cell.textContent = seat.type === SEAT ? `${seatRoomCode}${seat.no ? String(seat.no).padStart(2, '0') : '?'}` : (seat.type === AISLE ? '' : seat.type);
+		} else if (seat.type === SEAT) {
+			if (seat.status !== SEAT_AVAILABLE) cell.className = `btn btn-sm p-0 ${statusColors[seat.status]}`;
 			cell.textContent = seat.no ?? '?';
 			if (!seat.no || numbers.filter(no => no === seat.no).length > 1) cell.classList.add('border', 'border-danger', 'border-3');
 		} else {
 			cell.textContent = seat.type;
 		}
-		cell.style.fontSize = '0.7rem';
 		cell.onmousedown = () => { painting = true; paintSeat(i); };
 		cell.onmouseenter = () => { if (painting) paintSeat(i); };
 		grid.appendChild(cell);
 	});
 	const seats = seatCells.filter(cell => cell.type === SEAT);
 	const unnumbered = seats.filter(cell => !cell.no).length;
-	getElm('seatCount').textContent = '座位 ' + seats.length + ' 個' + (unnumbered ? '，未編號 ' + unnumbered + ' 個' : '');
-	getElm('numberWrap').classList.toggle('d-none', !seats.length);
-	getElm('numberWrap').classList.toggle('d-inline-flex', !!seats.length);
-	if (!seats.length && document.querySelector('[name=seatTool]:checked').value === '編號') {
+	getElm('seatCount').textContent = `座位 ${seats.length} 個${unnumbered ? `，未編號 ${unnumbered} 個` : ''}`;
+	const daily = seatMode === 'daily';
+	getElm('seatsModalTitle').textContent = `【${seatRoomName}】${daily ? '座位管理' : '座位配置'}`;
+	getElm('numberWrap').classList.toggle('d-none', daily || !seats.length);
+	getElm('numberWrap').classList.toggle('d-inline-flex', !daily && !!seats.length);
+	getElm('statusTools').classList.toggle('d-none', !daily);
+	getElm('sizeWrap').classList.toggle('d-inline-flex', !daily);
+	getElm('sizeWrap').classList.toggle('d-none', daily);
+	getElm('seatTools').classList.toggle('d-none', daily);
+	getElm('undoSeats').classList.toggle('d-none', daily);
+	if (daily && document.querySelector('[name=seatTool]:checked').value.length === 1) getElm('tool_' + SEAT_AVAILABLE).checked = true;
+	if (!daily && document.querySelector('[name=seatTool]:checked').value.length > 1 && document.querySelector('[name=seatTool]:checked').value !== '編號') document.querySelector(`[name=seatTool][value=${SEAT}]`).checked = true;
+	if (!seats.length && !document.querySelector(`[name=seatTool][value=${SEAT}]`).checked && document.querySelector('[name=seatTool]:checked').value.length > 1) {
 		document.querySelector(`[name=seatTool][value=${SEAT}]`).checked = true;
 		getElm('nextNoWrap').classList.add('d-none');
 		getElm('nextNoWrap').classList.remove('d-inline-flex');
@@ -701,9 +741,16 @@ function paintSeat(i) {
 		if (seatCells[i].type === SEAT) numberSeat(i);
 		return;
 	}
+	if (tool in statusColors) {
+		if (seatCells[i].type !== SEAT || seatCells[i].status === tool) return;
+		pushHistory();
+		seatCells[i].status = tool;
+		drawSeats();
+		return;
+	}
 	if (seatCells[i].type === tool) return;
 	pushHistory();
-	seatCells[i] = {type: tool, no: tool === SEAT ? seatCells[i].no : null};
+	seatCells[i] = {...seatCells[i], type: tool, no: tool === SEAT ? seatCells[i].no : null};
 	drawSeats();
 }
 function numberSeat(i) {
@@ -723,7 +770,7 @@ function resizeSeats() {
 	pushHistory();
 	const rows = Math.min(30, Math.max(1, parseInt(getElm('seatRows').value) || seatRowCount));
 	const cols = Math.min(30, Math.max(1, parseInt(getElm('seatCols').value) || seatColCount));
-	const cells = Array.from({length: rows * cols}, () => ({type: AISLE, no: null}));
+	const cells = Array.from({length: rows * cols}, () => ({type: AISLE, no: null, status: SEAT_AVAILABLE}));
 	for (let r = 0; r < Math.min(rows, seatRowCount); r++) {
 		for (let c = 0; c < Math.min(cols, seatColCount); c++) {
 			cells[r * cols + c] = seatCells[r * seatColCount + c];
@@ -741,7 +788,7 @@ function saveSeats() {
 	getElm('seatsCols').value = seatColCount;
 	const unnumbered = seatCells.filter(cell => cell.type === SEAT && !cell.no).length;
 	if (unnumbered && !confirm('還有 ' + unnumbered + ' 個座位未編號，確定儲存？')) return false;
-	getElm('seatsCells').value = JSON.stringify(seatCells.map(cell => [cell.type, cell.no]));
+	getElm('seatsCells').value = JSON.stringify(seatCells.map(cell => [cell.type, cell.no, cell.status]));
 	return true;
 }
 </script>

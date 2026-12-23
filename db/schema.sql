@@ -59,7 +59,6 @@ CREATE TABLE seats (
 	cell_type VARCHAR(10) NOT NULL COMMENT '類型 座/道/門/柱/櫃/廁',
 	seat_no VARCHAR(10) NULL COMMENT '座位號含館別，僅座位格有值',
 	status VARCHAR(10) NULL COMMENT '狀態 available/disabled/reserved',
-	note VARCHAR(200) NULL COMMENT '備註，如停用/故障原因',
 	PRIMARY KEY (id),
 	UNIQUE KEY uk_seats_seat_no (seat_no),
 	UNIQUE KEY uk_seats_room_row_col (room, row_no, col_no),
