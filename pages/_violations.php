@@ -3,6 +3,14 @@ $slotNames = ['AM' => '早', 'PM' => '午', 'NT' => '晚'];
 $error = '';
 $notice = '';
 $failedList = [];
+
+$vioError = '';
+$vioAccount = '';
+$vioRuleId = 0;
+$vioDate = date('Y-m-d');
+$vioSeat = '';
+$vioSlot = '';
+
 $ruleError = '';
 $ruleId = '';
 $ruleTitle = '';
@@ -37,6 +45,38 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			} catch (PDOException $e) {
 				$ruleError = '違規名稱可能重複，未儲存。';
 			}
+		}
+	} elseif ($action === 'add_violation') {
+		$vioAccount = trim((string) ($_POST['account'] ?? ''));
+		$vioRuleId = (int) ($_POST['rule_id'] ?? 0);
+		$vioDate = (string) ($_POST['vio_date'] ?? '');
+		$vioSeat = trim((string) ($_POST['seat_no'] ?? ''));
+		$vioSlot = (string) ($_POST['slot'] ?? '');
+		$account = $vioAccount;
+		$ruleId = $vioRuleId;
+		$seatNo = $vioSeat;
+		$slot = $vioSlot;
+		if (preg_match('/^\d{5}$/', $account)) {
+			$stmt = $pdo->prepare('SELECT account FROM users WHERE cls_no = ?');
+			$stmt->execute([$account]);
+			$account = (string) $stmt->fetchColumn();
+		}
+		$stmt = $pdo->prepare('SELECT * FROM violation_rules WHERE id = ? AND is_active = 1');
+		$stmt->execute([$ruleId]);
+		$rule = $stmt->fetch();
+		$stmt = $pdo->prepare('SELECT COUNT(*) FROM users WHERE account = ?');
+		$stmt->execute([$account]);
+		if (!$stmt->fetchColumn()) {
+			$vioError = '查無此學號或班級座號，未登記。';
+		} elseif (!$rule) {
+			$vioError = '請選擇違規規則。';
+		} elseif (!validDate($vioDate)) {
+			$vioError = '發生日期不正確。';
+		} else {
+			$stmt = $pdo->prepare('INSERT INTO violations (account, seat_no, vio_date, slot, vio_rule, points, suspend_days, cancel_days, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
+			$stmt->execute([$account, $seatNo === '' ? null : $seatNo, $vioDate, isset($slotNames[$slot]) ? $slot : null, $rule['title'], $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
+			header('Location: _violations');
+			exit;
 		}
 	} elseif ($action === 'delete_rule') {
 		$stmt = $pdo->prepare('DELETE FROM violation_rules WHERE id = ?');
@@ -121,9 +161,11 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 <?php if ($failedList): ?><details class="small mt-2"><summary>無法還原的列表</summary><ul class="mb-0 mt-1"><?php foreach ($failedList as $failedItem): ?><li><?= e($failedItem) ?></li><?php endforeach; ?></ul></details><?php endif; ?>
 </div><?php endif; ?>
 <div class="card mb-4">
-	<div class="card-header fw-semibold">違規紀錄</div>
+	<div class="card-header fw-semibold d-flex align-items-center">違規紀錄
+		<button type="button" class="btn btn-sm btn-success ms-auto" onclick='openViolation()'>新增違規</button>
+	</div>
 	<div class="card-body">
-		<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+		<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-4">
 			<input class="form-control w-auto" name="q" size="30" style="max-width:100%" placeholder="學號(6)/班級座號(5)/姓名" value="<?= e($q) ?>">
 			<input class="form-control w-auto" type="date" name="from" value="<?= e($from) ?>" aria-label="起始日期">
 			～
@@ -142,9 +184,9 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 		</form>
 		<?php if ($violations): ?>
 		<div class="table-responsive">
-		<table class="table table-sm align-middle">
+		<table class="table table-sm table-striped align-middle">
 			<?php $ths = ['日期', '學號', '班級座號', '姓名', '座位', '違規', '記點', '停權', '取消', '登記', '狀態', '功能']; ?>
-			<tr><th><?= join('</th><th>', $ths) ?></th></tr>
+			<tr class="table-light"><th><?= join('</th><th>', $ths) ?></th></tr>
 			<?php foreach ($violations as $v): ?>
 			<tr class="<?= $v['cleared_at'] ? 'text-muted' : '' ?>">
 				<td class="text-nowrap"><?= e($v['vio_date']) ?></td>
@@ -155,11 +197,11 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 				<td><?= e($v['vio_rule']) ?></td>
 				<td><?= (int) $v['points'] ?></td>
 				<td><?= (int) $v['suspend_days'] ?> 天</td>
-				<td><?= (int) $v['cancel_days'] === -1 ? '全部訂位' : "{$v['cancel_days']} 天訂位" ?></td>
+				<td><?= (int) $v['cancel_days'] === -1 ? '全部' : "{$v['cancel_days']} 天" ?></td>
 				<td class="text-nowrap small"><?= e($v['created_by']) ?><br><?= e($v['created_at']) ?></td>
 				<td class="text-nowrap small">
-					<?php if ($v['cleared_at']): ?>已清除<br><?= e($v['cleared_by']) ?> <?= e($v['cleared_at']) ?><?= $v['clear_reason'] ? '<br>' . e($v['clear_reason']) : '' ?>
-					<?php else: ?><span class="badge text-bg-danger">未清除</span><?php endif; ?>
+					<?php if ($v['cleared_at']): ?>已清除<?= ($v['clear_reason'] ? '：' . e($v['clear_reason']) : '') ?><br><?= e($v['cleared_by']) ?> (<?= e($v['cleared_at']) ?>)
+					<?php endif; ?>
 				</td>
 				<td>
 					<?php if (!$v['cleared_at']): ?>
@@ -218,6 +260,46 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 	</div>
 </div>
 
+<div class="modal fade" id="violationModal" tabindex="-1" aria-labelledby="violationModalTitle" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title fw-bold" id="violationModalTitle">新增違規</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+			</div>
+			<div class="modal-body">
+				<?php if ($vioError !== ''): ?><div class="alert alert-danger"><?= e($vioError) ?></div><?php endif; ?>
+				<form method="post" id="violationForm">
+					<input type="hidden" name="action" value="add_violation">
+					<div class="mb-3"><input class="form-control" name="account" required placeholder="學號(6)或班級座號(5)" value="<?= e($vioAccount) ?>"></div>
+					<div class="mb-3">
+						<select class="form-select" name="rule_id" required>
+							<option value="">選擇違規規則</option>
+							<?php foreach ($rules as $rule): ?><?php if ($rule['is_active']): ?><option value="<?= (int) $rule['id'] ?>" <?= $vioRuleId === (int) $rule['id'] ? 'selected' : '' ?>><?= e($rule['title']) ?></option><?php endif; ?><?php endforeach; ?>
+						</select>
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+						<label class="form-label mb-0 fw-semibold" style="width:3rem">日期</label>
+						<input class="form-control w-auto" type="date" name="vio_date" required value="<?= e($vioDate) ?>">
+					</div>
+					<div class="d-flex flex-wrap align-items-center gap-2">
+						<label class="form-label mb-0 fw-semibold" style="width:3rem">座位</label>
+						<input class="form-control w-auto" name="seat_no" maxlength="10" placeholder="選填，如 A01" style="width:8rem" value="<?= e($vioSeat) ?>">
+						<select class="form-select w-auto" name="slot">
+							<option value="">時段選填</option>
+							<?php foreach ($slotNames as $slot => $slotName): ?><option value="<?= $slot ?>" <?= $vioSlot === $slot ? 'selected' : '' ?>><?= $slotName ?></option><?php endforeach; ?>
+						</select>
+					</div>
+				</form>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+				<button class="btn btn-primary" form="violationForm">登記違規</button>
+			</div>
+		</div>
+	</div>
+</div>
+
 <div class="modal fade" id="ruleModal" tabindex="-1" aria-labelledby="ruleModalTitle" aria-hidden="true">
 	<div class="modal-dialog">
 		<div class="modal-content">
@@ -259,7 +341,20 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 <script>
 function getElm(id) { return document.getElementById(id); }
 
+let violationModal = null;
+function openViolation() {
+	violationModal ??= new bootstrap.Modal(getElm('violationModal'));
+	violationModal.show();
+}
+<?php if ($vioError !== ''): ?> document.addEventListener('DOMContentLoaded', openViolation); <?php endif; ?>
+
 let ruleModal = null;
+function openRuleModal() {
+	ruleModal ??= new bootstrap.Modal(getElm('ruleModal'));
+	ruleModal.show();
+}
+<?php if ($ruleError !== ''): ?> document.addEventListener('DOMContentLoaded', openRuleModal); <?php endif; ?>
+
 function openRule(data = null) {
 	getElm('ruleModalTitle').textContent = data ? '編輯規則' : '新增規則';
 	getElm('ruleId').value = data ? data.id : '';
@@ -268,16 +363,8 @@ function openRule(data = null) {
 	getElm('ruleSuspend').value = data ? data.suspend_days : 0;
 	getElm('ruleCancel').value = data ? data.cancel_days : 0;
 	getElm('ruleActive').checked = data ? data.is_active == 1 : true;
-	ruleModal ??= new bootstrap.Modal(getElm('ruleModal'));
-	ruleModal.show();
+	openRuleModal();
 }
-<?php if ($ruleError !== ''): ?>
-document.addEventListener('DOMContentLoaded', () => {
-	ruleModal = new bootstrap.Modal(getElm('ruleModal'));
-	ruleModal.show();
-});
-<?php endif; ?>
-
 function clearViolation(form) {
 	const reason = prompt('清除這筆違規？原因選填，取消則不清除。');
 	if (reason === null) return false;
