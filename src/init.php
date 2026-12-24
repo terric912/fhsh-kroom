@@ -14,9 +14,32 @@ $configFile = __DIR__ . '/../config/config.php';
 $configSample = __DIR__ . '/../config/config.example.php';
 $config = file_exists($configFile) ? require $configFile : require $configSample;
 
+// 執行處分：登記隔天 13:00 生效，取消生效日起的訂位（cancel_days -1 全部、0 不取消）。
+// 任何人開頁時在 init.php 呼叫；執行過的標 executed_at，不會重複執行。
+function executeDueViolations($pdo) {
+	$due = $pdo->query("SELECT id, account, cancel_days, DATE(created_at) + INTERVAL 1 DAY AS effective_date FROM violations
+			WHERE cleared_at IS NULL AND executed_at IS NULL AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, '13:00:00') <= NOW()"
+		)->fetchAll();
+	foreach ($due as $v) {
+		$cancelDays = (int) $v['cancel_days'];
+		if ($cancelDays !== 0) {
+			$sql = "UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE account = ? AND cancelled_at IS NULL AND book_date >= ?";
+			$params = ["#{$v['id']}", $v['account'], $v['effective_date']];
+			if ($cancelDays > 0) {
+				$lastDay = $cancelDays - 1;
+				$sql .= ' AND book_date <= ?';
+				$params[] = date('Y-m-d', strtotime("{$v['effective_date']} +{$lastDay} days"));
+			}
+			$pdo->prepare($sql)->execute($params);
+		}
+		$pdo->prepare('UPDATE violations SET executed_at = NOW() WHERE id = ?')->execute([$v['id']]);
+	}
+}
+
 try {
 	$db = new Db($config);
 	$pdo = $db->pdo();
+	executeDueViolations($pdo);
 	$siteTitle = $db->setting('site_title');
 	$googleClientId = $db->setting('google_client_id');
 	$auth = new Auth($db);

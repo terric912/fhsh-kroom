@@ -90,6 +90,7 @@ CREATE TABLE violations (
 	cancel_days SMALLINT NOT NULL DEFAULT 0 COMMENT '清除未來訂位天數快照，-1 全部清除',
 	created_by VARCHAR(50) NOT NULL COMMENT '登記人帳號',
 	created_at DATETIME NOT NULL COMMENT '登記時間',
+	executed_at DATETIME NULL COMMENT '處分執行時間，NULL 為未執行',
 	cleared_by VARCHAR(50) NULL COMMENT '清除人帳號',
 	cleared_at DATETIME NULL COMMENT '清除時間，NULL 為未清除',
 	clear_reason VARCHAR(200) NULL COMMENT '清除原因',
