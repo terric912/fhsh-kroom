@@ -10,7 +10,7 @@ CREATE TABLE users (
 	cls_no CHAR(5) NULL COMMENT '班級座號5碼',
 	is_staff TINYINT(1) NOT NULL DEFAULT 0 COMMENT '工讀生旗標',
 	is_admin TINYINT(1) NOT NULL DEFAULT 0 COMMENT '管理者旗標',
-	disabled_until DATE NULL COMMENT '停權到期日',
+	is_active TINYINT(1) NOT NULL DEFAULT 0 COMMENT '啟用中旗標，新帳號待啟用為 0',
 	last_login_at DATETIME NULL COMMENT '最後登入時間',
 	last_login_ip VARCHAR(50) NULL COMMENT '最後登入 IP',
 	PRIMARY KEY (account),

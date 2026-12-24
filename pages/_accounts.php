@@ -1,5 +1,4 @@
 <?php
-$today = date('Y-m-d');
 $error = '';
 $importErrors = [];
 $importResult = '';
@@ -73,18 +72,18 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$added = 0;
 				$updated = 0;
 				$pdo->beginTransaction();
-				$stmt = $pdo->prepare('SELECT disabled_until FROM users WHERE account = ?');
-				$insert = $pdo->prepare('INSERT INTO users (account, name, cls_no) VALUES (?, ?, ?)');
-				$update = $pdo->prepare('UPDATE users SET name = ?, cls_no = ?, disabled_until = ? WHERE account = ?');
+				$stmt = $pdo->prepare('SELECT is_active, cls_no FROM users WHERE account = ?');
+				$insert = $pdo->prepare('INSERT INTO users (account, name, cls_no, is_active) VALUES (?, ?, ?, 1)');
+				$update = $pdo->prepare('UPDATE users SET name = ?, cls_no = ?, is_active = ? WHERE account = ?');
 				foreach ($rows as [$account, $clsNo, $name]) {
 					$stmt->execute([$account]);
-					$disabled = $stmt->fetchColumn();
-					if ($disabled === false) {
+					$existing = $stmt->fetch();
+					if ($existing === false) {
 						$insert->execute([$account, $name, $clsNo]);
 						$added++;
 					} else {
-						// 未知登入被停用到 2999 的，匯入後啟用；其他停權不動
-						$update->execute([$name, $clsNo, $disabled === '2999-12-31' ? null : $disabled, $account]);
+						// 未知登入待啟用的（還沒有班級座號），匯入後啟用；已啟用過的停用狀態不動
+						$update->execute([$name, $clsNo, $existing['cls_no'] === null ? 1 : $existing['is_active'], $account]);
 						$updated++;
 					}
 				}
@@ -101,7 +100,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$clsNo = trim((string) ($_POST['cls_no'] ?? ''));
 		$isStaff = isset($_POST['is_staff']) ? 1 : 0;
 		$isAdmin = isset($_POST['is_admin']) ? 1 : 0;
-		$disabled = (string) ($_POST['disabled_until'] ?? '');
+		$isActive = isset($_POST['is_active']) ? 1 : 0;
 		$isNew = ($_POST['is_new'] ?? '') === '1';
 		$stmt = $pdo->prepare('SELECT * FROM users WHERE account = ?');
 		$stmt->execute([$account]);
@@ -116,11 +115,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$error = '姓名空白或太長。';
 		} elseif ($clsNo !== '' && !preg_match('/^\d{5}$/', $clsNo)) {
 			$error = '班級座號要是 5 碼，或留空（非學生）。';
-		} elseif ($disabled !== '' && !validDate($disabled)) {
-			$error = '停用日期不正確。';
 		} elseif ($account === $currentUser['account'] && !$isAdmin) {
 			$error = '不能拿掉自己的管理者身分。';
-		} elseif ($account === $currentUser['account'] && $disabled !== '' && $disabled >= $today) {
+		} elseif ($account === $currentUser['account'] && !$isActive) {
 			$error = '不能停用自己。';
 		} elseif ($existing && $existing['is_admin'] && !$isAdmin && adminCount($pdo) <= 1) {
 			$error = '至少要留一位管理者。';
@@ -135,11 +132,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			}
 			if ($error === '') {
 				if ($isNew) {
-					$stmt = $pdo->prepare('INSERT INTO users (account, name, cls_no, is_staff, is_admin, disabled_until) VALUES (?, ?, ?, ?, ?, ?)');
-					$stmt->execute([$account, $name, $clsNo === '' ? null : $clsNo, $isStaff, $isAdmin, $disabled === '' ? null : $disabled]);
+					$stmt = $pdo->prepare('INSERT INTO users (account, name, cls_no, is_staff, is_admin, is_active) VALUES (?, ?, ?, ?, ?, ?)');
+					$stmt->execute([$account, $name, $clsNo === '' ? null : $clsNo, $isStaff, $isAdmin, $isActive]);
 				} else {
-					$stmt = $pdo->prepare('UPDATE users SET name = ?, cls_no = ?, is_staff = ?, is_admin = ?, disabled_until = ? WHERE account = ?');
-					$stmt->execute([$name, $clsNo === '' ? null : $clsNo, $isStaff, $isAdmin, $disabled === '' ? null : $disabled, $account]);
+					$stmt = $pdo->prepare('UPDATE users SET name = ?, cls_no = ?, is_staff = ?, is_admin = ?, is_active = ? WHERE account = ?');
+					$stmt->execute([$name, $clsNo === '' ? null : $clsNo, $isStaff, $isAdmin, $isActive, $account]);
 				}
 				header('Location: _accounts?q=' . urlencode($account));
 				exit;
@@ -169,8 +166,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$error = '請先勾選帳號（自己不能被批次處理）。';
 		} elseif ($action === 'batch_delete' && strtoupper(trim((string) ($_POST['confirm'] ?? ''))) !== strtoupper(trim((string) ($_POST['code'] ?? '')))) {
 			$error = '確認碼不正確，未刪除。';
-		} elseif ($action === 'batch_disable' && !validDate((string) ($_POST['disabled_until'] ?? ''))) {
-			$error = '停用日期不正確。';
 		} else {
 			$marks = implode(',', array_fill(0, count($accounts), '?'));
 			$stmt = $pdo->prepare("SELECT COUNT(*) FROM users WHERE is_admin = 1 AND account IN ({$marks})");
@@ -182,9 +177,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				header('Location: _accounts?deleted=' . count($accounts));
 				exit;
 			} else {
-				$disabled = $action === 'batch_disable' ? $_POST['disabled_until'] : null;
-				$stmt = $pdo->prepare("UPDATE users SET disabled_until = ? WHERE account IN ({$marks})");
-				$stmt->execute(array_merge([$disabled], $accounts));
+				$active = $action === 'batch_disable' ? 0 : 1;
+				$stmt = $pdo->prepare("UPDATE users SET is_active = ? WHERE account IN ({$marks})");
+				$stmt->execute([$active, ...$accounts]);
 				header('Location: _accounts?batched=' . count($accounts));
 				exit;
 			}
@@ -269,11 +264,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 		$roles = [
 			'staff' => ['工讀生', 'is_staff = 1'],
 			'admin' => ['管理者', 'is_admin = 1'],
-			'disabled' => ['停用中', 'disabled_until >= ?'],
+			'disabled' => ['停用中', 'is_active = 0'],
 		];
 		if (isset($roles[$_GET['q_role']])) {
 			[$queryLabel, $where] = $roles[$_GET['q_role']];
-			if ($_GET['q_role'] === 'disabled') $params = [$today];
 		}
 	}
 	if ($where !== '') {
@@ -353,7 +347,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 					<td>
 						<?php if ($user['is_admin']): ?><span class="badge text-bg-danger">管理者</span><?php endif; ?>
 						<?php if ($user['is_staff']): ?><span class="badge text-bg-info">工讀生</span><?php endif; ?>
-						<?php if ($user['disabled_until'] && $user['disabled_until'] >= $today): ?><span class="badge text-bg-secondary">停用至 <?= e($user['disabled_until']) ?></span><?php endif; ?>
+						<?php if (!$user['is_active']): ?><span class="badge text-bg-secondary">停用中</span><?php endif; ?>
 					</td>
 					<td><?= e($user['last_login_at'] ?? '—') ?></td>
 					<td><?= e($user['last_login_ip'] ?? '—') ?></td>
@@ -368,13 +362,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 			</table>
 			</div>
 			<div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2 bg-light">
-				<span class="text-muted small" id="checkedCount">已勾選 0 筆</span>
-				<span class="d-flex align-items-center gap-1 ms-auto">
-					<label class="form-label mb-0 small">停用至</label>
-					<input class="form-control form-control-sm w-auto" type="date" name="disabled_until" id="batchDisabledUntil">
-					<button type="button" class="btn btn-sm btn-outline-secondary" onclick="batchSubmit('batch_disable')">批次停用</button>
-				</span>
+				<span class="text-muted small me-auto" id="checkedCount">已勾選 0 筆</span>
 				<button type="button" class="btn btn-sm btn-outline-success" onclick="batchSubmit('batch_enable')">批次啟用</button>
+				<button type="button" class="btn btn-sm btn-outline-secondary" onclick="batchSubmit('batch_disable')">批次停用</button>
 				<button type="button" class="btn btn-sm btn-outline-danger" onclick="batchSubmit('batch_delete')">批次刪除</button>
 			</div>
 		</form>
@@ -409,8 +399,10 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 						<input class="form-check-input" type="checkbox" name="is_admin" id="modalAdmin">
 						<label class="form-check-label" for="modalAdmin">管理者</label>
 					</div>
-					<div class="input-group"><span class="input-group-text">停用至</span><input class="form-control" type="date" name="disabled_until" id="modalDisabled"></div>
-					<div class="text-muted small">※ 留空表示不停用。</div>
+					<div class="form-check form-switch mb-2">
+						<input class="form-check-input" type="checkbox" name="is_active" id="modalActive">
+						<label class="form-check-label" for="modalActive">啟用帳號</label>
+					</div>
 				</div>
 				<div class="modal-footer">
 					<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
@@ -432,7 +424,7 @@ function openAccountModal(user) {
 	document.getElementById('modalClsNo').value = user && user.cls_no ? user.cls_no : '';
 	document.getElementById('modalStaff').checked = !!(user && +user.is_staff);
 	document.getElementById('modalAdmin').checked = !!(user && +user.is_admin);
-	document.getElementById('modalDisabled').value = user && user.disabled_until ? user.disabled_until : '';
+	document.getElementById('modalActive').checked = user ? !!+user.is_active : true;
 	if (!accountModal) accountModal = new bootstrap.Modal(document.getElementById('accountModal'));
 	accountModal.show();
 }
@@ -463,10 +455,6 @@ function batchSubmit(action) {
 	const count = checks().filter(c => c.checked).length;
 	if (count === 0) {
 		alert('請先勾選帳號。');
-		return;
-	}
-	if (action === 'batch_disable' && !document.getElementById('batchDisabledUntil').value) {
-		alert('請先選停用日期。');
 		return;
 	}
 	if (action === 'batch_delete') {

@@ -73,12 +73,9 @@ class Auth {
 		if ($user === false) {
 			$count = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
 			$isAdmin = $count === 0 ? 1 : 0;
-			$disabledUntil = $isAdmin ? null : '2999-12-31';
-			$stmt = $pdo->prepare(
-				'INSERT INTO users (account, name, is_admin, disabled_until, last_login_at, last_login_ip)'
-				. ' VALUES (?, ?, ?, ?, NOW(), ?)'
-			);
-			$stmt->execute([$googleUser['account'], $googleUser['name'], $isAdmin, $disabledUntil, $ip]);
+			$isActive = $isAdmin ? 1 : 0;
+			$stmt = $pdo->prepare("INSERT INTO users (account, name, is_admin, is_active, last_login_at, last_login_ip) VALUES (?, ?, ?, ?, NOW(), ?)");
+			$stmt->execute([$googleUser['account'], $googleUser['name'], $isAdmin, $isActive, $ip]);
 		} else {
 			$stmt = $pdo->prepare('UPDATE users SET name = ?, last_login_at = NOW(), last_login_ip = ? WHERE account = ?');
 			$stmt->execute([$googleUser['name'], $ip, $googleUser['account']]);
