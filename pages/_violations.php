@@ -1,4 +1,5 @@
 <?php
+$today = date('Y-m-d');
 $slotNames = ['AM' => '早', 'PM' => '午', 'NT' => '晚'];
 $error = '';
 $notice = '';
@@ -148,7 +149,8 @@ $pages = $per > 0 ? max(1, (int) ceil($total / $per)) : 1;
 if ($page > $pages) $page = $pages;
 $offset = ($page - 1) * $per;
 $limitSql = $per > 0 ? "LIMIT {$per} OFFSET {$offset}" : '';
-$stmt = $pdo->prepare("SELECT v.*, u.name, u.cls_no FROM violations v LEFT JOIN users u ON u.account = v.account {$whereSql} ORDER BY v.vio_date DESC, v.id DESC {$limitSql}");
+$last_cancelled_date = "(SELECT MAX(book_date) FROM bookings WHERE cancel_by = CONCAT('#', v.id)) AS last_cancelled_date";
+$stmt = $pdo->prepare("SELECT v.*, u.name, u.cls_no, {$last_cancelled_date} FROM violations v LEFT JOIN users u ON u.account = v.account {$whereSql} ORDER BY v.vio_date DESC, v.id DESC {$limitSql}");
 $stmt->execute($params);
 $violations = $stmt->fetchAll();
 $rules = $pdo->query('SELECT * FROM violation_rules ORDER BY id')->fetchAll();
@@ -184,10 +186,20 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 		</form>
 		<?php if ($violations): ?>
 		<div class="table-responsive">
-		<table class="table table-sm table-striped align-middle">
-			<?php $ths = ['日期', '學號', '班級座號', '姓名', '座位', '違規', '記點', '停權', '取消', '登記', '狀態', '功能']; ?>
+		<table class="table table-sm table-striped align-middle" id="tb_result">
+			<?php $ths = ['日期', '學號', '班級座號', '姓名', '座位', '違規', '登記', '狀態', '功能']; ?>
 			<tr class="table-light"><th><?= join('</th><th>', $ths) ?></th></tr>
 			<?php foreach ($violations as $v): ?>
+			<?php
+			$createdDate = date('Y-m-d', strtotime($v['created_at']));
+			// 處分隔天 13:00 生效，生效日為停權第 1 天，停權到登記日加停權天數那天為止
+			$isSuspending = !$v['cleared_at'] && (int) $v['suspend_days'] > 0
+				&& date('Y-m-d H:i') >= date('Y-m-d 13:00', strtotime("{$createdDate} +1 day"))
+				&& $today <= date('Y-m-d', strtotime("{$createdDate} +{$v['suspend_days']} days"));
+			$canRestore = !$v['cleared_at'] && $v['last_cancelled_date'] && $v['last_cancelled_date'] >= $today;
+			$cancelText = (int) $v['cancel_days'] === -1 ? '全部訂位' : "{$v['cancel_days']} 天訂位";
+			$detail = "記點：{$v['points']}<br>停權：{$v['suspend_days']} 天<br>取消：{$cancelText}";
+			?>
 			<tr class="<?= $v['cleared_at'] ? 'text-muted' : '' ?>">
 				<td class="text-nowrap"><?= e($v['vio_date']) ?></td>
 				<td><?= e($v['account']) ?></td>
@@ -195,12 +207,14 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 				<td><?= e($v['name'] ?? '') ?></td>
 				<td class="text-nowrap"><?= e($v['seat_no'] ?? '') ?><?= $v['slot'] ? ' ' . e($slotNames[$v['slot']] ?? $v['slot']) : '' ?></td>
 				<td><?= e($v['vio_rule']) ?></td>
-				<td><?= (int) $v['points'] ?></td>
-				<td><?= (int) $v['suspend_days'] ?> 天</td>
-				<td><?= (int) $v['cancel_days'] === -1 ? '全部' : "{$v['cancel_days']} 天" ?></td>
-				<td class="text-nowrap small"><?= e($v['created_by']) ?><br><?= e($v['created_at']) ?></td>
+				<td class="d-flex gap-1">
+					<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="left" data-bs-container="body" data-bs-html="true" data-bs-content="<?= e($detail) ?>" aria-label="處分明細"><i class="bi bi-eye"></i></button>
+					<span class="text-nowrap small"><?= e($v['created_by']) ?><br><?= e($v['created_at']) ?></span></td>
 				<td class="text-nowrap small">
 					<?php if ($v['cleared_at']): ?>已清除<?= ($v['clear_reason'] ? '：' . e($v['clear_reason']) : '') ?><br><?= e($v['cleared_by']) ?> (<?= e($v['cleared_at']) ?>)
+					<?php else: ?>
+					<?php if ($isSuspending): ?><span class="badge text-bg-danger">停權中</span><?php endif; ?>
+					<?php if ($canRestore): ?><span class="badge text-bg-warning">尚可回復訂位</span><?php endif; ?>
 					<?php endif; ?>
 				</td>
 				<td>
@@ -340,6 +354,10 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 </div>
 <script>
 function getElm(id) { return document.getElementById(id); }
+document.addEventListener('DOMContentLoaded', () => {
+	document.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => new bootstrap.Popover(el));
+	document.querySelectorAll('#tb_result tr > :is(th, td):nth-child(-n+5)').forEach(cell => cell.classList.add('text-center'));
+});
 
 let violationModal = null;
 function openViolation() {
