@@ -14,12 +14,13 @@ $configFile = __DIR__ . '/../config/config.php';
 $configSample = __DIR__ . '/../config/config.example.php';
 $config = file_exists($configFile) ? require $configFile : require $configSample;
 
-// 執行處分：登記隔天 13:00 生效，取消生效日起的訂位（cancel_days -1 全部、0 不取消）。
+// 執行處分：登記隔天生效，取消生效日起的訂位（cancel_days -1 全部、0 不取消）。
 // 任何人開頁時在 init.php 呼叫；執行過的標 executed_at，不會重複執行。
 function executeDueViolations($pdo) {
-	$due = $pdo->query("SELECT id, account, cancel_days, DATE(created_at) + INTERVAL 1 DAY AS effective_date FROM violations
-			WHERE cleared_at IS NULL AND executed_at IS NULL AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, '13:00:00') <= NOW()"
-		)->fetchAll();
+	$stmt = $pdo->prepare("SELECT id, account, cancel_days, DATE(created_at) + INTERVAL 1 DAY AS effective_date FROM violations
+			 WHERE cleared_at IS NULL AND executed_at IS NULL AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, CONCAT(?, ':00')) <= NOW()");
+	$stmt->execute([PENALTY_EFFECTIVE_TIME]);
+	$due = $stmt->fetchAll();
 	foreach ($due as $v) {
 		$cancelDays = (int) $v['cancel_days'];
 		if ($cancelDays !== 0) {

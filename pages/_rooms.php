@@ -1,15 +1,10 @@
 <?php
-const SEAT = '座';
-const AISLE = '道';
-$cellTypes = [SEAT => 'success', AISLE => 'secondary', '門' => 'primary', '柱' => 'dark', '櫃' => 'warning', '廁' => 'info'];
-const SEAT_AVAILABLE = 'available';
-const SEAT_DISABLED = 'disabled';
-const SEAT_RESERVED = 'reserved';
-$seatStatus = [SEAT_AVAILABLE => ['可用', 'success'], SEAT_DISABLED => ['停用', 'secondary'], SEAT_RESERVED => ['保留', 'warning']];
+$cellTypes = CELL_TYPES;
+$seatStatus = SEAT_STATUS;
 
 $today = date('Y-m-d');
 $weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
-$slotNames = ['AM' => '早', 'PM' => '午', 'NT' => '晚'];
+$slotNames = array_map(fn($slot) => $slot['short'], SLOTS);
 $error = '';
 
 // 表單狀態：編輯哪一組區間、哪些開關是開的。存檔失敗時用送出的值重畫。
@@ -25,7 +20,7 @@ $excIds = '';
 $excRooms = [];
 $excStart = '';
 $excEnd = '';
-$excStates = ['AM' => 'none', 'PM' => 'none', 'NT' => 'none'];
+$excStates = array_fill_keys(array_keys(SLOTS), 'none');
 $excReason = '';
 $excError = '';
 
@@ -586,7 +581,7 @@ function openException(data = null) {
 	getElm('excStart').value = data ? data.start : '';
 	getElm('excEnd').value = data ? data.end : '';
 	document.querySelectorAll('[name="exc_rooms[]"]').forEach(box => box.checked = data ? data.rooms.includes(box.value) : false);
-	for (const slot of ['AM', 'PM', 'NT']) {
+	for (const slot of <?= js(array_keys(SLOTS)) ?>) {
 		const state = data && slot in data.slots ? (data.slots[slot] ? 'open' : 'close') : 'none';
 		getElm('excState_' + slot + '_' + state).checked = true;
 	}
@@ -624,7 +619,7 @@ const AISLE = <?= js(AISLE) ?>;
 const SEAT_AVAILABLE = <?= js(SEAT_AVAILABLE) ?>;
 const SEAT_DISABLED = <?= js(SEAT_DISABLED) ?>;
 const SEAT_RESERVED = <?= js(SEAT_RESERVED) ?>;
-const statusColors = { [SEAT_AVAILABLE]: 'btn-light', [SEAT_DISABLED]: 'btn-secondary', [SEAT_RESERVED]: 'btn-warning' };
+const statusColors = <?= js(array_map(fn($info) => 'btn-' . $info[1], [SEAT_AVAILABLE => SEAT_COLORS[SEAT_AVAILABLE], SEAT_DISABLED => SEAT_COLORS[SEAT_DISABLED], SEAT_RESERVED => SEAT_COLORS[SEAT_RESERVED]])) ?>;
 const seatData = <?= js($seatData) ?>;
 let seatsModal = null;
 let seatHistory = [];
