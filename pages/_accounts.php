@@ -352,6 +352,9 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 					<td><?= e($user['last_login_at'] ?? '—') ?></td>
 					<td><?= e($user['last_login_ip'] ?? '—') ?></td>
 					<td class="text-end text-nowrap">
+						<?php if ($user['account'] !== $currentUser['account']): ?>
+						<form method="post" action="./" class="d-inline"><input type="hidden" name="action" value="impersonate"><input type="hidden" name="account" value="<?= e($user['account']) ?>"><button type="submit" class="btn btn-sm btn-outline-secondary">檢視</button></form>
+						<?php endif; ?>
 						<button type="button" class="btn btn-sm btn-outline-primary" onclick='openAccountModal(<?= js($user) ?>)'>編輯</button>
 						<?php if ($user['account'] !== $currentUser['account']): ?>
 						<button type="button" class="btn btn-sm btn-outline-danger" onclick='deleteAccount(<?= js($user['account']) ?>, <?= js($user['name']) ?>)'>刪除</button>

@@ -91,6 +91,12 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 	</div>
 </nav>
 <main class="container py-4">
+<?php if (!empty($impersonator)): ?>
+<div class="alert alert-info d-flex align-items-center gap-2">
+	<span>正在以 <?= e($currentUser['name']) ?>（<?= e($currentUser['account']) ?>）身分檢視</span>
+	<form method="post" action="./" class="ms-auto"><input type="hidden" name="action" value="switch_back"><button type="submit" class="btn btn-sm btn-outline-danger">切換回管理員</button></form>
+</div>
+<?php endif; ?>
 <?php require __DIR__ . '/../pages/' . $page . '.php'; ?>
 </main>
 <footer class="site-footer fixed-bottom text-light d-flex"><div class="align-content-end ms-auto pe-2 d-none d-sm-block">Copyright &copy; reserved.</div></footer>

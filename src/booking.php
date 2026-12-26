@@ -103,8 +103,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			try {
 				$stmt = $pdo->prepare("INSERT INTO bookings (account, seat_no, book_date, slot, create_by, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
-				$stmt->execute([$account, $seatNo, $bookDate, $bookSlot, $account]);
-				writeLog($pdo, $account, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo}");
+				$stmt->execute([$account, $seatNo, $bookDate, $bookSlot, $impersonator['account'] ?? $account]);
+				writeLog($pdo, $account, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo}" . ($impersonator ? '（管理員代操作）' : ''));
+				if ($impersonator) writeLog($pdo, $impersonator['account'], 'book', "代 {$account} 訂位 {$bookDate} {$slotNames[$bookSlot]} {$seatNo}");
 				$notice = "訂位成功：{$bookDate} {$slotNames[$bookSlot]} {$seatNo}。";
 			} catch (PDOException $e) {
 				$notice = '訂位失敗，座位已被訂走，或你這個時段已經訂了座位。';
@@ -126,8 +127,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$notice = '過去的訂位不能取消。';
 		} else {
 			$stmt = $pdo->prepare('UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE id = ? AND cancelled_at IS NULL');
-			$stmt->execute([$account, $id]);
-			writeLog($pdo, $account, 'cancel', "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}");
+			$stmt->execute([$impersonator['account'] ?? $account, $id]);
+			writeLog($pdo, $account, 'cancel', "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}" . ($impersonator ? '（管理員代操作）' : ''));
+			if ($impersonator) writeLog($pdo, $impersonator['account'], 'cancel', "代 {$account} 取消 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}");
 			$notice = "已取消 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}。";
 		}
 		$_SESSION['notice'] = $notice;

@@ -45,6 +45,25 @@ try {
 	$googleClientId = $db->setting('google_client_id');
 	$auth = new Auth($db);
 	$currentUser = $auth->currentUser();
+	$realUser = $auth->realUser();
+	$impersonator = !empty($_SESSION['impersonate']) && $realUser !== null && (int) $realUser['is_admin'] === 1 ? $realUser : null;
+	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'impersonate' && $realUser !== null && (int) $realUser['is_admin'] === 1) {
+		$target = (string) ($_POST['account'] ?? '');
+		$stmt = $pdo->prepare('SELECT account FROM users WHERE account = ?');
+		$stmt->execute([$target]);
+		if ($stmt->fetch() !== false && $target !== $realUser['account']) {
+			$_SESSION['impersonate'] = $target;
+			writeLog($pdo, $realUser['account'], 'impersonate', "切換檢視 {$target}");
+		}
+		header('Location: ./');
+		exit;
+	}
+	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'switch_back' && $impersonator !== null) {
+		writeLog($pdo, $realUser['account'], 'switch_back', "切回管理員（原檢視 {$_SESSION['impersonate']}）");
+		unset($_SESSION['impersonate']);
+		header('Location: ./');
+		exit;
+	}
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['credential'])) {
 		$googleUser = $auth->verifyGoogle((string) $_POST['credential']);
 		if ($googleUser === null) { exit('登入失敗！'); }

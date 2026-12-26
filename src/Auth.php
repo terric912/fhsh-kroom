@@ -86,7 +86,7 @@ class Auth {
 		return $this->currentUser();
 	}
 
-	public function currentUser(): ?array {
+	public function realUser(): ?array {
 		if (empty($_SESSION['google_acct'])) {
 			return null;
 		}
@@ -96,7 +96,19 @@ class Auth {
 		return $user === false ? null : $user;
 	}
 
+	// 管理員切換檢視其他帳號時，回傳被檢視的帳號；頭像仍是管理員自己的。
+	public function currentUser(): ?array {
+		$real = $this->realUser();
+		if ($real === null || empty($_SESSION['impersonate']) || (int) $real['is_admin'] !== 1) {
+			return $real;
+		}
+		$stmt = $this->db->pdo()->prepare('SELECT * FROM users WHERE account = ?');
+		$stmt->execute([$_SESSION['impersonate']]);
+		$user = $stmt->fetch();
+		return $user === false ? $real : $user;
+	}
+
 	public function logout(): void {
-		unset($_SESSION['google_acct'], $_SESSION['google_pic']);
+		unset($_SESSION['google_acct'], $_SESSION['google_pic'], $_SESSION['impersonate']);
 	}
 }

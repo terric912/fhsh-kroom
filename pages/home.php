@@ -3,12 +3,14 @@ require __DIR__ . '/../src/home-data.php';
 require __DIR__ . '/../src/booking.php';
 ?>
 <?php if ($notice !== ''): ?><div class="alert alert-info"><?= e($notice) ?></div><?php endif; ?>
-<?php if (!$isActive): ?>
+<?php if ($currentUser !== null): ?>
+	<?php if (!$isActive): ?>
 <div class="alert alert-secondary mb-2">帳號停用中，不能訂位。</div>
-<?php elseif ($suspendedUntil !== null): ?>
+	<?php elseif ($suspendedUntil !== null): ?>
 <div class="alert alert-danger mb-2">違規暫停訂位至 <?= e($suspendedUntil) ?>。</div>
-<?php elseif ($gradeError !== ''): ?>
+	<?php elseif ($gradeError !== ''): ?>
 <div class="alert alert-warning mb-2"><?= e($gradeError) ?></div>
+	<?php endif; ?>
 <?php endif; ?>
 
 <?php if ($currentUser !== null && ($myToday !== [] || !$isActive || $suspendedUntil !== null)): ?>
