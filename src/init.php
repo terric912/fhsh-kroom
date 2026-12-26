@@ -48,7 +48,9 @@ try {
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['credential'])) {
 		$googleUser = $auth->verifyGoogle((string) $_POST['credential']);
 		if ($googleUser === null) { exit('登入失敗！'); }
-		$currentUser = $auth->login($googleUser);
+		$auth->login($googleUser);
+		header('Location: ./');
+		exit;
 	}
 } catch (Throwable $e) {
 	http_response_code(500);

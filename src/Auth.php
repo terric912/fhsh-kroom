@@ -54,7 +54,7 @@ class Auth {
 		if (!in_array($payload['iss'] ?? '', ['accounts.google.com', 'https://accounts.google.com'], true)) { return null; }
 		if (($payload['aud'] ?? '') !== $this->db->setting('google_client_id')) { return null; }
 		if (($payload['exp'] ?? 0) < time() || ($payload['email_verified'] ?? false) !== true) { return null; }
-		
+
 		$hd = $this->db->setting('google_hd');
 		if ($hd !== '' && $hd !== '*' && ($payload['hd'] ?? '') !== $hd) { return null; }
 		$email = (string) ($payload['email'] ?? '');
@@ -80,6 +80,7 @@ class Auth {
 			$stmt = $pdo->prepare('UPDATE users SET name = ?, last_login_at = NOW(), last_login_ip = ? WHERE account = ?');
 			$stmt->execute([$googleUser['name'], $ip, $googleUser['account']]);
 		}
+		session_regenerate_id(true);
 		$_SESSION['google_acct'] = $googleUser['account'];
 		$_SESSION['google_pic'] = $googleUser['picture'];
 		return $this->currentUser();
