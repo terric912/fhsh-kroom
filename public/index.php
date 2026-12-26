@@ -35,9 +35,13 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		.badge-new span { display: inline-block; animation: badge-wave 1.2s ease-in-out infinite; }
 		.badge-new span:nth-child(2) { animation-delay: 0.3s; }
 		.badge-new span:nth-child(3) { animation-delay: 0.6s; }
+		@keyframes badge-wave { 50% { transform: translateY(-3px); } }
 		.accordion-button::after { display: none;}
 		.accordion-button:not(.collapsed) { font-size:large; font-weight:bold; }
-		@keyframes badge-wave { 50% { transform: translateY(-3px); } }
+		.announce-img { max-height: 300px; }
+		.seat-grid-wrap { place-items: safe center; }
+		.seat-btn { white-space: nowrap; }
+		.vio-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 		.site-footer { background: url('img/footer_bg.png') no-repeat #808080; min-height: 70px; }
 		@media (max-width: 576px) { .site-footer { background-position-x: -56px;} }
 	</style>
@@ -46,7 +50,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 <nav class="navbar navbar-expand-lg navbar-dark site-nav">
 	<div class="container-fluid">
 		<a class="navbar-brand fw-bold" href="./"><?= e($siteTitle) ?></a>
-		<div class="ms-auto">
+		<div class="d-flex align-items-center ms-auto">
 <?php if ($currentUser === null && $googleClientId !== ''): ?>
 			<div id="g_id_onload" data-ux_mode="popup" data-auto_prompt="false" data-callback="signIn" data-hd="<?= e($db->setting("google_hd")) ?>" data-client_id="<?= e($googleClientId) ?>"></div>
 			<div class="g_id_signin google-circle" data-type="icon" data-shape="circle"></div>
