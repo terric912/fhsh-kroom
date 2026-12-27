@@ -197,3 +197,6 @@ INSERT INTO settings (name, value) VALUES
 	('cancel_deadline_pm', '12:30'),
 	('cancel_deadline_nt', '15:30'),
 	('log_retention_days', '365');
+
+INSERT INTO violation_rules (title, points, suspend_days, cancel_days, is_active)
+	VALUES ('點名時未在座位', 1, 0, 0, 1);

@@ -1,6 +1,6 @@
 <?php
 class Router {
-	// 每頁需要的權限：public 不用登入、login 要登入、admin 要管理者。
+	// 每頁需要的權限：public 不用登入、login 要登入、staff 工讀生或管理者、admin 要管理者。
 	// 沒登記的頁面預設要登入。
 	private static array $permissions = [
 		'home' => 'public',
@@ -11,6 +11,7 @@ class Router {
 		'_accounts' => 'admin',
 		'_violations' => 'admin',
 		'_rooms' => 'admin',
+		'rollcall' => 'staff',
 	];
 
 	public static function permission(string $page): string {

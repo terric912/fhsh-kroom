@@ -11,6 +11,10 @@ if ($permission !== 'public' && $currentUser === null) {
 	header('Location: ./');
 	exit;
 }
+if ($permission === 'staff' && empty($currentUser['is_admin']) && empty($currentUser['is_staff'])) {
+	http_response_code(403);
+	$page = 'error';
+}
 if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 	http_response_code(403);
 	$page = 'error';
@@ -82,6 +86,9 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 					<li><a class="dropdown-item" href="_accounts">帳號管理</a></li>
 					<li><a class="dropdown-item" href="_violations">違規管理</a></li>
 					<li><a class="dropdown-item" href="_rooms">場館管理</a></li>
+					<li><a class="dropdown-item" href="rollcall">現場點名</a></li>
+	<?php elseif (!empty($currentUser['is_staff'])): ?>
+					<li><a class="dropdown-item" href="rollcall">現場點名</a></li>
 	<?php endif; ?>
 					<li><a class="dropdown-item" href="logout">登出</a></li>
 				</ul>
