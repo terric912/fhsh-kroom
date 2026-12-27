@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$type = is_array($cell) ? (string) ($cell[0] ?? AISLE) : AISLE;
 				if (!isset($cellTypes[$type])) $type = AISLE;
 				$number = $type === SEAT && is_array($cell) ? (int) ($cell[1] ?? 0) : 0;
-				$seatNo = $number > 0 && !isset($seen[$number]) ? $code . $number : null;
+				$seatNo = $number > 0 && !isset($seen[$number]) ? $code . str_pad($number, 2, '0', STR_PAD_LEFT) : null;
 				if ($seatNo !== null) $seen[$number] = true;
 				$status = $type === SEAT && is_array($cell) && isset($seatStatus[$cell[2] ?? '']) ? $cell[2] : SEAT_AVAILABLE;
 				$stmt->execute([$code, $row, $col, $type, $seatNo, $type === SEAT ? $status : null]);
