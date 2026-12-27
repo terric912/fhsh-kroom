@@ -107,6 +107,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		if ($failed) $notice .= '；無法還原 ' . count($failed) . ' 筆（座位或時段已被占用）';
 		$notice .= '。';
 		$failedList = $failed;
+	} elseif ($action === 'delete_violation') {
+		$id = (int) ($_POST['id'] ?? 0);
+		$stmt = $pdo->prepare('DELETE FROM violations WHERE id = ? AND cleared_at IS NOT NULL');
+		$stmt->execute([$id]);
+		if ($stmt->rowCount() > 0) writeLog($pdo, $currentUser['account'], 'violation', "刪除已清除違規 #{$id}");
+		header('Location: _violations');
+		exit;
 	}
 }
 // 紀錄查詢：文字查姓名，5 碼班級座號，6 碼學號
@@ -166,8 +173,8 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 	<div class="card-header fw-semibold d-flex align-items-center">違規紀錄
 		<button type="button" class="btn btn-sm btn-success ms-auto" onclick='openViolation()'>新增違規</button>
 	</div>
-	<div class="card-body">
-		<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-4">
+	<div class="card-body p-0">
+		<form method="get" class="d-flex flex-wrap align-items-center gap-2 m-3">
 			<input class="form-control w-auto" name="q" size="30" style="max-width:100%" placeholder="學號(6)/班級座號(5)/姓名" value="<?= e($q) ?>">
 			<input class="form-control w-auto" type="date" name="from" value="<?= e($from) ?>" aria-label="起始日期">
 			～
@@ -186,9 +193,9 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 		</form>
 		<?php if ($violations): ?>
 		<div class="table-responsive">
-		<table class="table table-sm table-striped align-middle" id="tb_result">
+		<table class="table table-sm table-striped align-middle text-nowrap" id="tb_result">
 			<?php $ths = ['日期', '學號', '班級座號', '姓名', '座位', '違規', '登記', '狀態', '功能']; ?>
-			<tr class="table-light"><th><?= join('</th><th>', $ths) ?></th></tr>
+			<tr class="table-light"><th class="ps-3"><?= join('</th><th>', $ths) ?></th></tr>
 			<?php foreach ($violations as $v): ?>
 			<?php
 			$createdDate = date('Y-m-d', strtotime($v['created_at']));
@@ -201,16 +208,16 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 			$detail = "記點：{$v['points']}<br>停權：{$v['suspend_days']} 天<br>取消：{$cancelText}";
 			?>
 			<tr class="<?= $v['cleared_at'] ? 'text-muted' : '' ?>">
-				<td class="text-nowrap"><?= e($v['vio_date']) ?></td>
+				<td class="ps-3"><?= e($v['vio_date']) ?></td>
 				<td><?= e($v['account']) ?></td>
 				<td><?= e($v['cls_no'] ?? '') ?></td>
 				<td><?= e($v['name'] ?? '') ?></td>
-				<td class="text-nowrap"><?= e($v['seat_no'] ?? '') ?><?= $v['slot'] ? ' ' . e($slotNames[$v['slot']] ?? $v['slot']) : '' ?></td>
+				<td><?= $v['slot'] ? e($slotNames[$v['slot']] ?? $v['slot']) : '' ?> <span class="badge text-bg-primary"><?= e($v['seat_no'] ?? '') ?></span></td>
 				<td><?= e($v['vio_rule']) ?></td>
 				<td class="d-flex gap-1">
-					<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="popover" data-bs-trigger="hover focus" data-bs-placement="left" data-bs-container="body" data-bs-html="true" data-bs-content="<?= e($detail) ?>" aria-label="處分明細"><i class="bi bi-eye"></i></button>
+					<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="left" data-bs-container="body" data-bs-html="true" data-bs-content="<?= e($detail) ?>" aria-label="處分明細"><i class="bi bi-eye"></i></button>
 					<span class="text-nowrap small"><?= e($v['created_by']) ?><br><?= e($v['created_at']) ?></span></td>
-				<td class="text-nowrap small">
+				<td class="small">
 					<?php if ($v['cleared_at']): ?>已清除<?= ($v['clear_reason'] ? '：' . e($v['clear_reason']) : '') ?><br><?= e($v['cleared_by']) ?> (<?= e($v['cleared_at']) ?>)
 					<?php else: ?>
 					<?php if ($isSuspending): ?><span class="badge text-bg-danger">停權中</span><?php endif; ?>
@@ -218,7 +225,13 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 					<?php endif; ?>
 				</td>
 				<td>
-					<?php if (!$v['cleared_at']): ?>
+					<?php if ($v['cleared_at']): ?>
+					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這筆已清除的違規紀錄？刪除後無法復原。')">
+						<input type="hidden" name="action" value="delete_violation">
+						<input type="hidden" name="id" value="<?= (int) $v['id'] ?>">
+						<button class="btn btn-sm btn-outline-danger">刪除</button>
+					</form>
+					<?php else: ?>
 					<form method="post" class="d-inline" onsubmit="return clearViolation(this)">
 						<input type="hidden" name="action" value="clear_violation">
 						<input type="hidden" name="id" value="<?= (int) $v['id'] ?>">
@@ -247,17 +260,21 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 	<div class="card-header fw-semibold d-flex align-items-center">違規規則
 		<button type="button" class="btn btn-sm btn-success ms-auto" onclick='openRule()'>新增規則</button>
 	</div>
-	<div class="card-body">
+	<div class="card-body p-0">
 		<?php if ($rules): ?>
 		<div class="list-group">
 			<?php foreach ($rules as $rule): ?>
 			<div class="list-group-item d-flex flex-wrap align-items-center gap-2<?= $rule['is_active'] ? '' : ' text-muted' ?>">
-				<span class="fw-semibold" style="width:10rem;"><?= e($rule['title']) ?></span>
-				<span class="badge text-bg-secondary">記點 <?= (int) $rule['points'] ?></span>
-				<span class="badge text-bg-danger">停權 <?= (int) $rule['suspend_days'] ?> 天</span>
-				<span class="badge text-bg-warning">取消 <?= (int) $rule['cancel_days'] === -1 ? '全部訂位' : "{$rule['cancel_days']} 天訂位" ?></span>
-				<?php if (!$rule['is_active']): ?><span class="badge text-bg-secondary">停用中</span><?php endif; ?>
-				<span class="ms-auto d-inline-flex gap-1">
+				<span class="fw-semibold"><?= e($rule['title']) ?></span>
+				<?php if (!$rule['is_active']): ?>
+				<span class="badge text-bg-secondary">停用中</span>
+				<?php endif; ?>
+				<span class="d-flex align-items-center gap-1 ms-auto">
+				<?php if ($rule['is_active']): ?>
+					<span class="badge text-bg-secondary">記點 <?= (int) $rule['points'] ?></span>
+					<span class="badge text-bg-danger">停權 <?= (int) $rule['suspend_days'] ?> 天</span>
+					<span class="badge text-bg-warning">取消 <?= (int) $rule['cancel_days'] === -1 ? '全部訂位' : "{$rule['cancel_days']} 天訂位" ?></span>
+				<?php endif; ?>
 					<button type="button" class="btn btn-sm btn-outline-primary" onclick='openRule(<?= js($rule) ?>)'>編輯</button>
 					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這條規則？已登記的紀錄不受影響。')">
 						<input type="hidden" name="action" value="delete_rule">
