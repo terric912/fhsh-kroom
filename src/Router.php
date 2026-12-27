@@ -12,6 +12,7 @@ class Router {
 		'_violations' => 'admin',
 		'_rooms' => 'admin',
 		'rollcall' => 'staff',
+		'records' => 'login',
 	];
 
 	public static function permission(string $page): string {

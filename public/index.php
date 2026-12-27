@@ -90,6 +90,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 	<?php elseif (!empty($currentUser['is_staff'])): ?>
 					<li><a class="dropdown-item" href="rollcall">現場點名</a></li>
 	<?php endif; ?>
+					<li><a class="dropdown-item" href="records">我的紀錄</a></li>
 					<li><a class="dropdown-item" href="logout">登出</a></li>
 				</ul>
 			</div>
