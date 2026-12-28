@@ -15,7 +15,7 @@ require __DIR__ . '/../src/booking.php';
 
 <?php if ($currentUser !== null && $myToday !== []): ?>
 <div class="card mb-3">
-	<div class="card-header fw-bold" role="button" data-bs-toggle="collapse" data-bs-target="#myTodayBody">今日訂位（<?= e($today) ?> 週<?= $weekdayNames[date('w')] ?>）</div>
+	<div class="card-header fw-bold" role="button" data-bs-toggle="collapse" data-bs-target="#myTodayBody">今日訂位（<?= e($today) ?> 週<?= WEEKDAY_NAMES[date('w')] ?>）</div>
 	<div class="collapse<?= $myToday !== []? " show":"" ?>" id="myTodayBody">
 	<div class="card-body">
 		<div class="d-flex flex-wrap gap-2">
@@ -222,7 +222,7 @@ require __DIR__ . '/../src/booking.php';
 				<ul class="list-group list-group-flush">
 					<?php foreach ($recentBookings as $booking): ?>
 					<li class="list-group-item d-flex align-items-center gap-2 <?= $booking['cancelled_at'] ? 'text-muted' : '' ?>">
-						<span><?= e($booking['book_date']) ?> 週<?= $weekdayNames[date('w', strtotime($booking['book_date']))] ?></span>
+						<span><?= e($booking['book_date']) ?> 週<?= WEEKDAY_NAMES[date('w', strtotime($booking['book_date']))] ?></span>
 						<span><?= $slotNames[$booking['slot']] ?></span>
 						<span class="badge text-bg-primary"><?= e($booking['seat_no']) ?></span>
 						<?php if ($booking['cancelled_at']): ?>
@@ -262,9 +262,6 @@ require __DIR__ . '/../src/booking.php';
 	<input type="hidden" name="proxy" value="<?= e($proxyCode) ?>">
 </form>
 <script>
-function getElm(id) { return document.getElementById(id); }
-function queryOne(qstr) { return document.querySelector(qstr); }
-
 function confirmBook(seatNo) {
 	if (!confirm(`訂位確認：<?= e($date) . $slotNames[$slot] ?> ${seatNo}\n你確定知道不可以帶食物和飲料進Ｋ館嗎？`)) return;
 	submitBook(seatNo);

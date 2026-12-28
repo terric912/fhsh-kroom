@@ -18,13 +18,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		}
 		if ($error === '') {
 			writeLog($pdo, $realUser['account'], 'save_grades', '儲存年級設定');
-			header('Location: _settings?saved=grades');
-			exit;
+			redirect('_settings?saved=grades');
 		}
 	} elseif ($action === 'save_site') {
-		$siteTitleInput = trim((string) ($_POST['site_title'] ?? ''));
-		$googleHd = trim((string) ($_POST['google_hd'] ?? ''));
-		$googleClientIdInput = trim((string) ($_POST['google_client_id'] ?? ''));
+		$siteTitleInput = trimStr($_POST, 'site_title');
+		$googleHd = trimStr($_POST, 'google_hd');
+		$googleClientIdInput = trimStr($_POST, 'google_client_id');
 		$logDays = (int) ($_POST['log_retention_days'] ?? 0);
 		$times = [];
 		foreach (['am', 'pm', 'nt'] as $key) {
@@ -41,8 +40,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$db->setSetting('log_retention_days', (string) $logDays);
 			foreach ($times as $name => $value) $db->setSetting($name, $value);
 			writeLog($pdo, $realUser['account'], 'save_site', '儲存系統設定');
-			header('Location: _settings?saved=site');
-			exit;
+			redirect('_settings?saved=site');
 		}
 	}
 }

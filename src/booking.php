@@ -1,6 +1,5 @@
 <?php
 $slotNames = array_map(fn($slot) => $slot['name'], SLOTS);
-$weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
 $today = date('Y-m-d');
 $nowTime = date('H:i');
 $account = $currentUser['account'] ?? '';
@@ -138,8 +137,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			}
 		}
 		$_SESSION['notice'] = $notice;
-		header('Location: ./?' . http_build_query(['date' => $bookDate, 'slot' => $bookSlot, 'room' => $roomCode, 'proxy' => $proxyCode]));
-		exit;
+		redirect('./?' . http_build_query(['date' => $bookDate, 'slot' => $bookSlot, 'room' => $roomCode, 'proxy' => $proxyCode]));
 	} elseif ($action === 'cancel') {
 		$id = (int) ($_POST['id'] ?? 0);
 		$stmt = $pdo->prepare('SELECT seat_no, book_date, slot FROM bookings WHERE id = ? AND account = ? AND cancelled_at IS NULL');
@@ -159,8 +157,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$notice = "已取消 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}。";
 		}
 		$_SESSION['notice'] = $notice;
-		header('Location: ./');
-		exit;
+		redirect('./');
 	} elseif ($action === 'proxy_cancel') {
 		$id = (int) ($_POST['id'] ?? 0);
 		$stmt = $pdo->prepare('SELECT account, seat_no, book_date, slot FROM bookings WHERE id = ? AND create_by = ? AND cancelled_at IS NULL');
@@ -175,8 +172,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$notice = "已取消代訂 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}。";
 		}
 		$_SESSION['notice'] = $notice;
-		header('Location: ./?' . http_build_query(['date' => $_POST['date'] ?? '', 'slot' => $_POST['slot'] ?? '', 'room' => $_POST['room'] ?? '', 'proxy' => $proxyCode]));
-		exit;
+		redirect('./?' . http_build_query(['date' => $_POST['date'] ?? '', 'slot' => $_POST['slot'] ?? '', 'room' => $_POST['room'] ?? '', 'proxy' => $proxyCode]));
 	}
 }
 $notice = (string) ($_SESSION['notice'] ?? '');

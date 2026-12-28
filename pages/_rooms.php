@@ -3,7 +3,6 @@ $cellTypes = CELL_TYPES;
 $seatStatus = SEAT_STATUS;
 
 $today = date('Y-m-d');
-$weekdayNames = ['日', '一', '二', '三', '四', '五', '六'];
 $slotNames = array_map(fn($slot) => $slot['short'], SLOTS);
 $error = '';
 
@@ -27,7 +26,7 @@ $excError = '';
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$action = $_POST['action'] ?? '';
 	if ($action === 'add_room') {
-		$name = trim((string) ($_POST['name'] ?? ''));
+		$name = trimStr($_POST, 'name');
 		$codes = $pdo->query('SELECT code FROM rooms')->fetchAll(PDO::FETCH_COLUMN);
 		$code = '';
 		foreach (range('A', 'Z') as $letter) {
@@ -55,23 +54,21 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 			}
 			$pdo->commit();
-			header('Location: _rooms');
-			exit;
+			redirect('_rooms');
 		}
 	} elseif ($action === 'save_room') {
 		$code = (string) ($_POST['code'] ?? '');
-		$name = trim((string) ($_POST['name'] ?? ''));
+		$name = trimStr($_POST, 'name');
 		if ($name === '') {
 			$error = '場館名稱不能空白。';
 		} else {
 			$stmt = $pdo->prepare('UPDATE rooms SET name = ?, is_active = ? WHERE code = ?');
 			$stmt->execute([$name, isset($_POST['is_active']) ? 1 : 0, $code]);
-			header('Location: _rooms');
-			exit;
+			redirect('_rooms');
 		}
 	} elseif ($action === 'delete_room') {
 		$code = (string) ($_POST['code'] ?? '');
-		$name = trim((string) ($_POST['name'] ?? ''));
+		$name = trimStr($_POST, 'name');
 		$stmt = $pdo->prepare('SELECT name FROM rooms WHERE code = ?');
 		$stmt->execute([$code]);
 		$roomName = $stmt->fetchColumn();
@@ -93,8 +90,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$stmt = $pdo->prepare('DELETE FROM violations WHERE seat_no LIKE ?');
 			$stmt->execute([$code . '%']);
 			$pdo->commit();
-			header('Location: _rooms');
-			exit;
+			redirect('_rooms');
 		}
 	} elseif ($action === 'save_seats') {
 		$code = (string) ($_POST['code'] ?? '');
@@ -130,8 +126,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$stmt->execute([$code, $row, $col, $type, $seatNo, $type === SEAT ? $status : null]);
 			}
 			$pdo->commit();
-			header('Location: _rooms');
-			exit;
+			redirect('_rooms');
 		}
 	} elseif ($action === 'delete_interval') {
 		$start = (string) ($_POST['start'] ?? '');
@@ -141,8 +136,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			$stmt = $pdo->prepare('DELETE FROM room_rules WHERE start_date = ? AND end_date = ?');
 			$stmt->execute([$start, $end]);
-			header('Location: _rooms');
-			exit;
+			redirect('_rooms');
 		}
 	} elseif ($action === 'save_rules') {
 		$origStart = (string) ($_POST['orig_start'] ?? '');
@@ -188,8 +182,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 			}
 			$pdo->commit();
-			header('Location: _rooms?start=' . $editStart . '&end=' . $editEnd);
-			exit;
+			redirect('_rooms?start=' . $editStart . '&end=' . $editEnd);
 		}
 	} elseif ($action === 'save_exception') {
 		$excIds = (string) ($_POST['ids'] ?? '');
@@ -200,7 +193,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$state = (string) ($_POST['exc_state_' . $slot] ?? 'none');
 			$excStates[$slot] = in_array($state, ['open', 'close'], true) ? $state : 'none';
 		}
-		$excReason = trim((string) ($_POST['exc_reason'] ?? ''));
+		$excReason = trimStr($_POST, 'exc_reason');
 		$codes = $pdo->query('SELECT code FROM rooms ORDER BY code')->fetchAll(PDO::FETCH_COLUMN);
 		$excRooms = array_values(array_intersect($codes, $excRooms));
 		if (!$excRooms) {
@@ -222,8 +215,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$stmt->execute([$excStart, $excEnd, implode('', $excRooms), $slot, $state === 'open' ? 1 : 0, $excReason === '' ? null : $excReason]);
 			}
 			$pdo->commit();
-			header('Location: _rooms#exceptions');
-			exit;
+			redirect('_rooms#exceptions');
 		}
 	} elseif ($action === 'delete_exception') {
 		$ids = array_filter(array_map('intval', explode(',', (string) ($_POST['ids'] ?? ''))));
@@ -231,8 +223,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$stmt = $pdo->prepare('DELETE FROM room_exceptions WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
 			$stmt->execute($ids);
 		}
-		header('Location: _rooms#exceptions');
-		exit;
+		redirect('_rooms#exceptions');
 	}
 }
 
@@ -350,7 +341,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 				<div class="card-header fw-semibold"><span class="badge text-bg-secondary"><?= e($room['code']) ?></span> <?= e($room['name']) ?><?php if (!$room['is_active']): ?> <span class="badge text-bg-warning">停用中</span><?php endif; ?></div>
 				<div class="card-body p-2">
 					<table class="table table-sm align-middle w-auto mb-0 text-center">
-						<tr><th></th><th><?= join("</th><th>",$weekdayNames); ?></th></tr>
+						<tr><th></th><th><?= join("</th><th>",WEEKDAY_NAMES); ?></th></tr>
 					<?php foreach ($slotNames as $slot => $slotName): ?>
 						<tr><td class="text-nowrap"><?= $slotName ?></td>
 							<?php for ($weekday = 0; $weekday <= 6; $weekday++): ?>
@@ -572,27 +563,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	</div>
 </div>
 <script>
-function getElm(id) { return document.getElementById(id); }
-
-let exceptionModal = null;
 function openException(data = null) {
 	getElm('exceptionModalTitle').textContent = data ? '編輯特例' : '新增特例';
 	getElm('excIds').value = data ? data.ids : '';
 	getElm('excStart').value = data ? data.start : '';
 	getElm('excEnd').value = data ? data.end : '';
-	document.querySelectorAll('[name="exc_rooms[]"]').forEach(box => box.checked = data ? data.rooms.includes(box.value) : false);
+	queryAll('[name="exc_rooms[]"]').forEach(box => box.checked = data ? data.rooms.includes(box.value) : false);
 	for (const slot of <?= js(array_keys(SLOTS)) ?>) {
 		const state = data && slot in data.slots ? (data.slots[slot] ? 'open' : 'close') : 'none';
 		getElm('excState_' + slot + '_' + state).checked = true;
 	}
 	getElm('excReason').value = data ? data.reason : '';
-	exceptionModal ??= new bootstrap.Modal(getElm('exceptionModal'));
-	exceptionModal.show();
+	showModal('exceptionModal');
 }
 <?php if ($excError !== ''): ?>
 document.addEventListener('DOMContentLoaded', () => {
-	exceptionModal = new bootstrap.Modal(getElm('exceptionModal'));
-	exceptionModal.show();
+	showModal('exceptionModal');
 });
 <?php endif; ?>
 
@@ -621,7 +607,6 @@ const SEAT_DISABLED = <?= js(SEAT_DISABLED) ?>;
 const SEAT_RESERVED = <?= js(SEAT_RESERVED) ?>;
 const statusColors = <?= js(array_map(fn($info) => 'btn-' . $info[1], [SEAT_AVAILABLE => SEAT_COLORS[SEAT_AVAILABLE], SEAT_DISABLED => SEAT_COLORS[SEAT_DISABLED], SEAT_RESERVED => SEAT_COLORS[SEAT_RESERVED]])) ?>;
 const seatData = <?= js($seatData) ?>;
-let seatsModal = null;
 let seatHistory = [];
 let seatCells = [];
 let seatRowCount = 0;
@@ -656,8 +641,7 @@ function openSeats(code, name) {
 	getElm('seatRows').value = seatRowCount;
 	getElm('seatCols').value = seatColCount;
 	drawSeats();
-	seatsModal ??= new bootstrap.Modal(getElm('seatsModal'));
-	seatsModal.show();
+	showModal('seatsModal');
 }
 function drawSeats() {
 	const grid = getElm('seatGrid');
@@ -706,10 +690,10 @@ function drawSeats() {
 	getElm('sizeWrap').classList.toggle('d-none', daily);
 	getElm('seatTools').classList.toggle('d-none', daily);
 	getElm('undoSeats').classList.toggle('d-none', daily);
-	if (daily && document.querySelector('[name=seatTool]:checked').value.length === 1) getElm('tool_' + SEAT_AVAILABLE).checked = true;
-	if (!daily && document.querySelector('[name=seatTool]:checked').value.length > 1 && document.querySelector('[name=seatTool]:checked').value !== '編號') document.querySelector(`[name=seatTool][value=${SEAT}]`).checked = true;
-	if (!seats.length && !document.querySelector(`[name=seatTool][value=${SEAT}]`).checked && document.querySelector('[name=seatTool]:checked').value.length > 1) {
-		document.querySelector(`[name=seatTool][value=${SEAT}]`).checked = true;
+	if (daily && queryOne('[name=seatTool]:checked').value.length === 1) getElm('tool_' + SEAT_AVAILABLE).checked = true;
+	if (!daily && queryOne('[name=seatTool]:checked').value.length > 1 && queryOne('[name=seatTool]:checked').value !== '編號') queryOne(`[name=seatTool][value=${SEAT}]`).checked = true;
+	if (!seats.length && !queryOne(`[name=seatTool][value=${SEAT}]`).checked && queryOne('[name=seatTool]:checked').value.length > 1) {
+		queryOne(`[name=seatTool][value=${SEAT}]`).checked = true;
 		getElm('nextNoWrap').classList.add('d-none');
 		getElm('nextNoWrap').classList.remove('d-inline-flex');
 	}
@@ -724,13 +708,13 @@ function undoSeats() {
 	seatCells = JSON.parse(seatHistory.pop());
 	drawSeats();
 }
-document.querySelectorAll('[name=seatTool]').forEach(tool => tool.onchange = () => {
-	const numbering = document.querySelector('[name=seatTool]:checked').value === '編號';
+queryAll('[name=seatTool]').forEach(tool => tool.onchange = () => {
+	const numbering = queryOne('[name=seatTool]:checked').value === '編號';
 	getElm('nextNoWrap').classList.toggle('d-none', !numbering);
 	getElm('nextNoWrap').classList.toggle('d-inline-flex', numbering);
 });
 function paintSeat(i) {
-	const tool = document.querySelector('[name=seatTool]:checked').value;
+	const tool = queryOne('[name=seatTool]:checked').value;
 	if (tool === '編號') {
 		painting = false;
 		if (seatCells[i].type === SEAT) numberSeat(i);

@@ -23,7 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$action = $_POST['action'] ?? '';
 	if ($action === 'save_rule') {
 		$ruleId = (string) ($_POST['id'] ?? '');
-		$ruleTitle = trim((string) ($_POST['title'] ?? ''));
+		$ruleTitle = trimStr($_POST, 'title');
 		$rulePoints = (int) ($_POST['points'] ?? 0);
 		$ruleSuspend = (int) ($_POST['suspend_days'] ?? 0);
 		$ruleCancel = (int) ($_POST['cancel_days'] ?? 0);
@@ -41,17 +41,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					$stmt = $pdo->prepare('INSERT INTO violation_rules (title, points, suspend_days, cancel_days, is_active) VALUES (?, ?, ?, ?, ?)');
 					$stmt->execute([$ruleTitle, $rulePoints, $ruleSuspend, $ruleCancel, $ruleActive]);
 				}
-				header('Location: _violations#rules');
-				exit;
+				redirect('_violations#rules');
 			} catch (PDOException $e) {
 				$ruleError = '違規名稱可能重複，未儲存。';
 			}
 		}
 	} elseif ($action === 'add_violation') {
-		$vioAccount = trim((string) ($_POST['account'] ?? ''));
+		$vioAccount = trimStr($_POST, 'account');
 		$vioRuleId = (int) ($_POST['rule_id'] ?? 0);
 		$vioDate = (string) ($_POST['vio_date'] ?? '');
-		$vioSeat = trim((string) ($_POST['seat_no'] ?? ''));
+		$vioSeat = trimStr($_POST, 'seat_no');
 		$vioSlot = (string) ($_POST['slot'] ?? '');
 		$account = $vioAccount;
 		$ruleId = $vioRuleId;
@@ -76,17 +75,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			$stmt = $pdo->prepare('INSERT INTO violations (account, seat_no, vio_date, slot, vio_rule, points, suspend_days, cancel_days, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
 			$stmt->execute([$account, $seatNo === '' ? null : $seatNo, $vioDate, isset($slotNames[$slot]) ? $slot : null, $rule['title'], $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
-			header('Location: _violations');
-			exit;
+			redirect('_violations');
 		}
 	} elseif ($action === 'delete_rule') {
 		$stmt = $pdo->prepare('DELETE FROM violation_rules WHERE id = ?');
 		$stmt->execute([(int) ($_POST['id'] ?? 0)]);
-		header('Location: _violations#rules');
-		exit;
+		redirect('_violations#rules');
 	} elseif ($action === 'clear_violation') {
 		$id = (int) ($_POST['id'] ?? 0);
-		$reason = trim((string) ($_POST['clear_reason'] ?? ''));
+		$reason = trimStr($_POST, 'clear_reason');
 		$stmt = $pdo->prepare('UPDATE violations SET cleared_by = ?, cleared_at = NOW(), clear_reason = ? WHERE id = ? AND cleared_at IS NULL');
 		$stmt->execute([$currentUser['account'], $reason === '' ? null : $reason, $id]);
 		// 還原被這筆違規取消的訂位，座位已被別人訂走的還原不了就留著
@@ -112,12 +109,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$stmt = $pdo->prepare('DELETE FROM violations WHERE id = ? AND cleared_at IS NOT NULL');
 		$stmt->execute([$id]);
 		if ($stmt->rowCount() > 0) writeLog($pdo, $currentUser['account'], 'violation', "刪除已清除違規 #{$id}");
-		header('Location: _violations');
-		exit;
+		redirect('_violations');
 	}
 }
 // 紀錄查詢：文字查姓名，5 碼班級座號，6 碼學號
-$q = trim((string) ($_GET['q'] ?? ''));
+$q = trimStr($_GET, 'q');
 $from = (string) ($_GET['from'] ?? '');
 $to = (string) ($_GET['to'] ?? '');
 $status = (string) ($_GET['status'] ?? 'all');
@@ -370,23 +366,18 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 	</div>
 </div>
 <script>
-function getElm(id) { return document.getElementById(id); }
 document.addEventListener('DOMContentLoaded', () => {
-	document.querySelectorAll('[data-bs-toggle="popover"]').forEach(el => new bootstrap.Popover(el));
-	document.querySelectorAll('#tb_result tr > :is(th, td):nth-child(-n+5)').forEach(cell => cell.classList.add('text-center'));
+	queryAll('[data-bs-toggle="popover"]').forEach(el => new bootstrap.Popover(el));
+	queryAll('#tb_result tr > :is(th, td):nth-child(-n+5)').forEach(cell => cell.classList.add('text-center'));
 });
 
-let violationModal = null;
 function openViolation() {
-	violationModal ??= new bootstrap.Modal(getElm('violationModal'));
-	violationModal.show();
+	showModal('violationModal');
 }
 <?php if ($vioError !== ''): ?> document.addEventListener('DOMContentLoaded', openViolation); <?php endif; ?>
 
-let ruleModal = null;
 function openRuleModal() {
-	ruleModal ??= new bootstrap.Modal(getElm('ruleModal'));
-	ruleModal.show();
+	showModal('ruleModal');
 }
 <?php if ($ruleError !== ''): ?> document.addEventListener('DOMContentLoaded', openRuleModal); <?php endif; ?>
 

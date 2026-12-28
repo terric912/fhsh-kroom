@@ -90,14 +90,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$pdo->commit();
 				// 匯入後檢查班級座號重複，有重複在結果裡報告
 				$dupCount = (int) $pdo->query('SELECT COUNT(*) FROM (SELECT cls_no FROM users WHERE cls_no IS NOT NULL GROUP BY cls_no HAVING COUNT(*) > 1) AS d')->fetchColumn();
-				header('Location: _accounts?imported=' . $added . '&updated=' . $updated . '&dup=' . $dupCount);
-				exit;
+				redirect('_accounts?imported=' . $added . '&updated=' . $updated . '&dup=' . $dupCount);
 			}
 		}
 	} elseif ($action === 'save_account') {
-		$account = trim((string) ($_POST['account'] ?? ''));
-		$name = trim((string) ($_POST['name'] ?? ''));
-		$clsNo = trim((string) ($_POST['cls_no'] ?? ''));
+		$account = trimStr($_POST, 'account');
+		$name = trimStr($_POST, 'name');
+		$clsNo = trimStr($_POST, 'cls_no');
 		$isStaff = isset($_POST['is_staff']) ? 1 : 0;
 		$isAdmin = isset($_POST['is_admin']) ? 1 : 0;
 		$isActive = isset($_POST['is_active']) ? 1 : 0;
@@ -138,15 +137,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					$stmt = $pdo->prepare('UPDATE users SET name = ?, cls_no = ?, is_staff = ?, is_admin = ?, is_active = ? WHERE account = ?');
 					$stmt->execute([$name, $clsNo === '' ? null : $clsNo, $isStaff, $isAdmin, $isActive, $account]);
 				}
-				header('Location: _accounts?q=' . urlencode($account));
-				exit;
+				redirect('_accounts?q=' . urlencode($account));
 			}
 		}
 	} elseif ($action === 'delete_account') {
-		$account = trim((string) ($_POST['account'] ?? ''));
+		$account = trimStr($_POST, 'account');
 		if ($account === $currentUser['account']) {
 			$error = '不能刪除自己。';
-		} elseif (trim((string) ($_POST['confirm'] ?? '')) !== $account) {
+		} elseif (trimStr($_POST, 'confirm') !== $account) {
 			$error = '學號不正確，未刪除。';
 		} else {
 			$stmt = $pdo->prepare('SELECT is_admin FROM users WHERE account = ?');
@@ -155,8 +153,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$error = '至少要留一位管理者。';
 			} else {
 				deleteAccounts($pdo, [$account]);
-				header('Location: _accounts');
-				exit;
+				redirect('_accounts');
 			}
 		}
 	} elseif (in_array($action, ['batch_delete', 'batch_disable', 'batch_enable'], true)) {
@@ -164,7 +161,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$accounts = array_diff($accounts, [$currentUser['account']]);
 		if (!$accounts) {
 			$error = '請先勾選帳號（自己不能被批次處理）。';
-		} elseif ($action === 'batch_delete' && strtoupper(trim((string) ($_POST['confirm'] ?? ''))) !== strtoupper(trim((string) ($_POST['code'] ?? '')))) {
+		} elseif ($action === 'batch_delete' && strtoupper(trimStr($_POST, 'confirm')) !== strtoupper(trimStr($_POST, 'code'))) {
 			$error = '確認碼不正確，未刪除。';
 		} else {
 			$marks = implode(',', array_fill(0, count($accounts), '?'));
@@ -174,14 +171,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$error = '至少要留一位管理者，未刪除。';
 			} elseif ($action === 'batch_delete') {
 				deleteAccounts($pdo, $accounts);
-				header('Location: _accounts?deleted=' . count($accounts));
-				exit;
+				redirect('_accounts?deleted=' . count($accounts));
 			} else {
 				$active = $action === 'batch_disable' ? 0 : 1;
 				$stmt = $pdo->prepare("UPDATE users SET is_active = ? WHERE account IN ({$marks})");
 				$stmt->execute([$active, ...$accounts]);
-				header('Location: _accounts?batched=' . count($accounts));
-				exit;
+				redirect('_accounts?batched=' . count($accounts));
 			}
 		}
 	}
@@ -214,7 +209,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	$where = '';
 	$params = [];
 	$order = 'account';
-	$q = trim((string) ($_GET['q'] ?? ''));
+	$q = trimStr($_GET, 'q');
 	if ($q !== '' && preg_match('/^\d+$/', $q)) {
 		if (strlen($q) === 1) {
 			$grade = (int) $q;
@@ -416,20 +411,18 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 	</div>
 </div>
 <script>
-let accountModal = null;
 function openAccountModal(user) {
-	document.getElementById('accountModalTitle').textContent = user ? '編輯帳號' : '新增帳號';
-	document.getElementById('modalIsNew').value = user ? '0' : '1';
-	const account = document.getElementById('modalAccount');
+	getElm('accountModalTitle').textContent = user ? '編輯帳號' : '新增帳號';
+	getElm('modalIsNew').value = user ? '0' : '1';
+	const account = getElm('modalAccount');
 	account.value = user ? user.account : '';
 	account.readOnly = !!user;
-	document.getElementById('modalName').value = user ? user.name : '';
-	document.getElementById('modalClsNo').value = user && user.cls_no ? user.cls_no : '';
-	document.getElementById('modalStaff').checked = !!(user && +user.is_staff);
-	document.getElementById('modalAdmin').checked = !!(user && +user.is_admin);
-	document.getElementById('modalActive').checked = user ? !!+user.is_active : true;
-	if (!accountModal) accountModal = new bootstrap.Modal(document.getElementById('accountModal'));
-	accountModal.show();
+	getElm('modalName').value = user ? user.name : '';
+	getElm('modalClsNo').value = user && user.cls_no ? user.cls_no : '';
+	getElm('modalStaff').checked = !!(user && +user.is_staff);
+	getElm('modalAdmin').checked = !!(user && +user.is_admin);
+	getElm('modalActive').checked = user ? !!+user.is_active : true;
+	showModal('accountModal');
 }
 function deleteAccount(account, name) {
 	if (!confirm('確定要刪除帳號「' + account + ' ' + name + '」？訂位和違規紀錄也會一起刪除喔！')) return;
@@ -437,16 +430,16 @@ function deleteAccount(account, name) {
 		alert('學號不正確，未刪除。');
 		return;
 	}
-	document.getElementById('deleteAccountInput').value = account;
-	document.getElementById('deleteConfirmInput').value = account;
-	document.getElementById('deleteForm').submit();
+	getElm('deleteAccountInput').value = account;
+	getElm('deleteConfirmInput').value = account;
+	getElm('deleteForm').submit();
 }
-const checks = () => [...document.querySelectorAll('.account-check:not(:disabled)')];
+const checks = () => [...queryAll('.account-check:not(:disabled)')];
 function updateCheckedCount() {
-	const el = document.getElementById('checkedCount');
+	const el = getElm('checkedCount');
 	if (el) el.textContent = '已勾選 ' + checks().filter(c => c.checked).length + ' 筆';
 }
-const checkAll = document.getElementById('checkAll');
+const checkAll = getElm('checkAll');
 if (checkAll) {
 	checkAll.addEventListener('change', () => {
 		checks().forEach(c => c.checked = checkAll.checked);
@@ -467,12 +460,12 @@ function batchSubmit(action) {
 			alert('隨機碼不正確，未刪除。');
 			return;
 		}
-		document.getElementById('batchConfirm').value = code;
+		getElm('batchConfirm').value = code;
 	} else if (!confirm('確定要' + (action === 'batch_disable' ? '停用' : '啟用') + '勾選的 ' + count + ' 個帳號？')) {
 		return;
 	}
-	document.getElementById('batchAction').value = action;
-	document.getElementById('batchForm').submit();
+	getElm('batchAction').value = action;
+	getElm('batchForm').submit();
 }
 function exportCsv() {
 	const rows = <?= js($users ? array_map(fn($u) => [$u['account'], $u['cls_no'] ?? '', $u['name']], $users) : []) ?>;

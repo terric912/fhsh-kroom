@@ -64,13 +64,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			}
 			writeLog($pdo, $currentUser['account'], 'rollcall', "{$postDate} {$slotNames[$postSlot]} {$postRoom}館 缺席 " . count($absent) . " 人，新增違規 {$added} 筆，取消 {$cancelled} 筆");
 			$_SESSION['notice'] = "點名儲存完成：缺席 " . count($absent) . " 人，新增違規 {$added} 筆，改回出席取消 {$cancelled} 筆。";
-			header("Location: rollcall?date={$postDate}&slot={$postSlot}&room={$postRoom}");
-			exit;
+			redirect("rollcall?date={$postDate}&slot={$postSlot}&room={$postRoom}");
 		}
 	} elseif ($action === 'add_violation') {
-		$account = trim((string) ($_POST['account'] ?? ''));
+		$account = trimStr($_POST, 'account');
 		$rule = ruleById($rules, $_POST['rule_id'] ?? 0);
-		$seatNo = strtoupper(trim((string) ($_POST['seat_no'] ?? '')));
+		$seatNo = strtoupper(trimStr($_POST, 'seat_no'));
 		if (preg_match('/^\d{5}$/', $account)) {
 			$stmt = $pdo->prepare('SELECT account FROM users WHERE cls_no = ?');
 			$stmt->execute([$account]);
@@ -89,8 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$stmt->execute([$account, $seatNo === '' ? null : $seatNo, $postDate, $postSlot, $rule['title'], $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
 			writeLog($pdo, $currentUser['account'], 'violation', "登記 {$account} {$rule['title']} {$postDate} {$slotNames[$postSlot]} {$seatNo}");
 			$_SESSION['notice'] = "已登記 {$account}「{$rule['title']}」。";
-			header("Location: rollcall?date={$postDate}&slot={$postSlot}&room={$postRoom}");
-			exit;
+			redirect("rollcall?date={$postDate}&slot={$postSlot}&room={$postRoom}");
 		}
 	}
 }
@@ -284,12 +282,7 @@ $seatList = $pdo->query("SELECT seat_no FROM seats WHERE cell_type = '" . SEAT .
 		</div>
 	</div>
 </div>
-
 <script>
-function getElm(id) { return document.getElementById(id); }
-function queryOne(qstr) { return document.querySelector(qstr); }
-function queryAll(qstr) { return document.querySelectorAll(qstr); }
-
 function syncAbsent(seat) {
 	const check = queryOne(`.absent-check[value="${seat}"]`);
 	const absent = check.checked;
@@ -313,7 +306,7 @@ function openVio(el) {
 	getElm('vioAccount').value = el.dataset.account;
 	getElm('vioSeat').value = el.dataset.seat;
 	getElm('vioTitle').textContent = `登記違規：${el.dataset.seat} ${el.dataset.name}`;
-	new bootstrap.Modal(getElm('vioModal')).show();
+	showModal('vioModal');
 }
 queryAll('.rollcall-seat, .rollcall-row').forEach(el => {
 	el.addEventListener('click', () => toggleAbsent(el.dataset.seat));

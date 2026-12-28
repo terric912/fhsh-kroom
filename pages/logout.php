@@ -1,4 +1,3 @@
 <?php
 $auth->logout();
-header('Location: ./');
-exit;
+redirect('./');

@@ -1,4 +1,5 @@
 <?php
+const WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 const SLOT_AM = 'AM';
 const SLOT_PM = 'PM';
 const SLOT_NT = 'NT';
@@ -47,6 +48,18 @@ function js($value) {
 // 檢查日期是不是 YYYY-MM-DD 格式且真實存在（例如 2 月 30 日不算）。
 function validDate($date) {
 	return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
+}
+
+// 跳轉到指定網址後結束，不會漏寫 exit。
+function redirect($url) {
+	header("Location: {$url}");
+	exit;
+}
+
+// 取 GET／POST 文字欄位並去頭尾空白，沒送或不是文字都回空字串。
+function trimStr($source, $name) {
+	$value = $source[$name] ?? '';
+	return is_string($value) ? trim($value) : '';
 }
 
 // 寫操作紀錄：誰、做了什麼、細節，附來源 IP。

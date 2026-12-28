@@ -8,8 +8,7 @@ if ($page === 'error') {
 }
 $permission = Router::permission($page);
 if ($permission !== 'public' && $currentUser === null) {
-	header('Location: ./');
-	exit;
+	redirect('./');
 }
 if ($permission === 'staff' && empty($currentUser['is_admin']) && empty($currentUser['is_staff'])) {
 	http_response_code(403);
@@ -50,6 +49,12 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		.site-footer { background: url('img/footer_bg.png') no-repeat #808080; min-height: 70px; }
 		@media (max-width: 576px) { .site-footer { background-position-x: -56px;} }
 	</style>
+	<script>
+		function getElm(id) { return document.getElementById(id); }
+		function queryOne(qstr) { return document.querySelector(qstr); }
+		function queryAll(qstr) { return document.querySelectorAll(qstr); }
+		function showModal(id) { bootstrap.Modal.getOrCreateInstance(getElm(id)).show(); }
+	</script>
 </head>
 <body>
 <nav class="navbar navbar-expand-lg navbar-dark site-nav">

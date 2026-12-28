@@ -4,17 +4,15 @@ $clientId = $db->setting('google_client_id');
 $message = '';
 
 if ($clientId !== '') {
-	header('Location: ./');
-	exit;
+	redirect('./');
 }
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-	$newClientId = trim((string) ($_POST['google_client_id'] ?? ''));
-	$newHd = trim((string) ($_POST['google_hd'] ?? ''));
+	$newClientId = trimStr($_POST, 'google_client_id');
+	$newHd = trimStr($_POST, 'google_hd');
 	if ($newClientId !== '') {
 		$db->setSetting('google_client_id', $newClientId);
 		$db->setSetting('google_hd', $newHd === '' ? '*' : $newHd);
-		header('Location: ./');
-		exit;
+		redirect('./');
 	}
 	$message = 'google_client_id 不能空白。';
 }

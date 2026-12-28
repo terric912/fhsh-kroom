@@ -3,10 +3,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$action = $_POST['action'] ?? '';
 	$id = (int) ($_POST['id'] ?? 0);
 	if ($action === 'save') {
-		$title = trim((string) ($_POST['title'] ?? ''));
-		$body = trim((string) ($_POST['body'] ?? ''));
+		$title = trimStr($_POST, 'title');
+		$body = trimStr($_POST, 'body');
 		$isPinned = isset($_POST['is_pinned']) ? 1 : 0;
-		$showUntil = isset($_POST['show_until_enabled']) ? (trim((string) ($_POST['show_until'] ?? '')) ?: null) : null;
+		$showUntil = isset($_POST['show_until_enabled']) ? (trimStr($_POST, 'show_until') ?: null) : null;
 		if ($showUntil !== null) {
 			$showUntil = str_replace('T', ' ', $showUntil); //input datetime-local to mysql datetime
 		}
@@ -61,8 +61,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$stmt->execute([$id]);
 		}
 	}
-	header('Location: _announce');
-	exit;
+	redirect('_announce');
 }
 
 $editId = (int) ($_GET['edit'] ?? 0);
@@ -107,7 +106,7 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 			<label class="form-check-label" for="is_pinned">置頂</label>
 		</div>
 		<div class="form-check form-switch mb-3 d-flex align-items-center gap-2">
-			<input class="form-check-input" type="checkbox" name="show_until_enabled" id="show_until_enabled" <?= !empty($edit['show_until']) ? 'checked' : '' ?> onchange="document.getElementById('show_until').disabled = !this.checked;">
+			<input class="form-check-input" type="checkbox" name="show_until_enabled" id="show_until_enabled" <?= !empty($edit['show_until']) ? 'checked' : '' ?> onchange="getElm('show_until').disabled = !this.checked;">
 			<label class="form-check-label" for="show_until_enabled"> 顯示公告到</label>
 			<input class="form-control d-inline-block w-auto" type="datetime-local" name="show_until" id="show_until" <?= empty($edit['show_until']) ? 'disabled' : '' ?> value="<?= e(!empty($edit['show_until']) ? str_replace(' ', 'T', substr($edit['show_until'], 0, 16)) : '') ?>">
 			會自動下架

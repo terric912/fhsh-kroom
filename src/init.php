@@ -56,21 +56,18 @@ try {
 			$_SESSION['impersonate'] = $target;
 			writeLog($pdo, $realUser['account'], 'impersonate', "切換檢視 {$target}");
 		}
-		header('Location: ./');
-		exit;
+		redirect('./');
 	}
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'switch_back' && $impersonator !== null) {
 		writeLog($pdo, $realUser['account'], 'switch_back', "切回管理員（原檢視 {$_SESSION['impersonate']}）");
 		unset($_SESSION['impersonate']);
-		header('Location: ./');
-		exit;
+		redirect('./');
 	}
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['credential'])) {
 		$googleUser = $auth->verifyGoogle((string) $_POST['credential']);
 		if ($googleUser === null) { exit('登入失敗！'); }
 		$auth->login($googleUser);
-		header('Location: ./');
-		exit;
+		redirect('./');
 	}
 } catch (Throwable $e) {
 	http_response_code(500);
