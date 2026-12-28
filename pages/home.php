@@ -89,13 +89,40 @@ require __DIR__ . '/../src/booking.php';
 				<div class="btn-group d-block" role="group">
 					<?php foreach ($slotNames as $s => $slotName): ?>
 					<a class="btn btn-<?= $s === $slot ? 'primary' : 'outline-primary' ?>"
-						href="./?date=<?= e($date) ?>&slot=<?= $s ?>&room=<?= e($room) ?>"><?= $slotName ?></a>
+						href="./?date=<?= e($date) ?>&slot=<?= $s ?>&room=<?= e($room) ?><?= $proxyCode !== '' ? '&proxy=' . e($proxyCode) : '' ?>"><?= $slotName ?></a>
 					<?php endforeach; ?>
 				</div>
 			</div>
 			<input type="hidden" name="slot" value="<?= e($slot) ?>">
 			<input type="hidden" name="room" value="<?= e($room) ?>">
+			<?php if ($proxyCode !== ''): ?><input type="hidden" name="proxy" value="<?= e($proxyCode) ?>"><?php endif; ?>
 		</form>
+		<?php if ($isAdmin): ?>
+		<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+			<input type="hidden" name="date" value="<?= e($date) ?>">
+			<input type="hidden" name="slot" value="<?= e($slot) ?>">
+			<input type="hidden" name="room" value="<?= e($room) ?>">
+			<div class="form-check form-switch mb-0">
+				<input class="form-check-input" type="checkbox" id="proxySwitch" <?= $proxyCode !== '' ? 'checked' : '' ?> onchange="getElm('proxyBox').classList.toggle('d-none', !this.checked); if (!this.checked) { queryOne('#proxyBox input').disabled = true; this.form.submit(); }">
+				<label class="form-check-label" for="proxySwitch">代學生訂位</label>
+			</div>
+			<span id="proxyBox" class="d-flex gap-2 <?= $proxyCode === '' ? 'd-none' : '' ?>">
+				<input class="form-control" name="proxy" value="<?= e($proxyCode) ?>" placeholder="學號 6 碼或班級座號 5 碼" pattern="[0-9]{5,6}" title="學號 6 碼或班級座號 5 碼">
+				<button class="btn btn-outline-primary text-nowrap">查詢</button>
+			</span>
+			<?php if ($proxyCode !== '' && $proxyStudent === null): ?>
+				<span class="badge text-bg-warning">找不到這個學生（<?= e($proxyCode) ?>）</span>
+			<?php elseif ($proxyStudent !== null): ?>
+				<?php if ((int) $proxyStudent['is_active'] !== 1): ?>
+				<span class="badge text-bg-secondary"><?= e($proxyStudent['name']) ?>（<?= e($proxyStudent['account']) ?>）停用中</span>
+				<?php elseif ($proxyStudent['suspended_until']): ?>
+				<span class="badge text-bg-danger">代 <?= e($proxyStudent['name']) ?>（<?= e($proxyStudent['account']) ?> 停權中）訂位</span>
+				<?php else: ?>
+				<span class="badge text-bg-success">代 <?= e($proxyStudent['name']) ?>（<?= e($proxyStudent['account']) ?>）訂位</span>
+				<?php endif; ?>
+			<?php endif; ?>
+		</form>
+		<?php endif; ?>
 
 		<ul class="nav nav-tabs mb-3">
 		<?php foreach ($rooms as $r): ?>
@@ -104,7 +131,7 @@ require __DIR__ . '/../src/booking.php';
 				<span class="nav-link disabled">
 			<?php else: ?>
 				<a class="nav-link <?= $r['code'] === $room ? 'active' : '' ?>"
-					href="./?date=<?= e($date) ?>&slot=<?= e($slot) ?>&room=<?= e($r['code']) ?>">
+					href="./?date=<?= e($date) ?>&slot=<?= e($slot) ?>&room=<?= e($r['code']) ?><?= $proxyCode !== '' ? '&proxy=' . e($proxyCode) : '' ?>">
 			<?php endif; ?>
 					<?= e($r['name']) ?>
 					<?php if (empty($roomOpen[$r['code']])): ?>
@@ -129,6 +156,7 @@ require __DIR__ . '/../src/booking.php';
 				<?php foreach (SEAT_COLORS as [$label, $color]): ?>
 				<span class="badge text-bg-<?= $color ?>"><?= $label ?></span>
 				<?php endforeach; ?>
+				<?php if ($proxyStudent !== null): ?><span class="badge text-bg-success">代訂</span><?php endif; ?>
 			</div>
 			<style>.seat-grid { grid-template-columns: <?= e(implode(' ', $gridCols)) ?>; }</style>
 			<div class="d-grid gap-1 seat-grid">
@@ -140,13 +168,14 @@ require __DIR__ . '/../src/booking.php';
 					$seatNo = $cell['seat_no'];
 					$isMine = $seatNo === $mySeat;
 					$isBooked = isset($bookedSeats[$seatNo]);
-					$bookable = $canBook && !$isBooked && $mySeat === null
-						&& ($cell['status'] === SEAT_AVAILABLE || ($cell['status'] === SEAT_RESERVED && $isAdmin));
+					$proxyMine = $proxyStudent && $isBooked && $bookedSeats[$seatNo]['account'] === $proxyStudent['account'] && $bookedSeats[$seatNo]['create_by'] === $account;
+					$bookable = !$isBooked && $cell['status'] !== SEAT_DISABLED
+						&& ($proxyCode !== '' ? $proxyStudent && (int) $proxyStudent['is_active'] === 1 : ($canBook && $mySeat === null && ($cell['status'] === SEAT_AVAILABLE || ($cell['status'] === SEAT_RESERVED && $isAdmin))));
 					$state = $isMine ? SEAT_MINE : ($isBooked ? SEAT_BOOKED : $cell['status']);
 					$color = SEAT_COLORS[$state][1];
 				?>
-				<button type="button" class="btn btn-<?= $color ?> px-0 seat-btn" <?= $bookable ? '' : 'disabled' ?>
-					<?php if ($bookable): ?>onclick='confirmBook(<?= js($seatNo) ?>)'<?php endif; ?>><?= e($seatNo) ?></button>
+				<button type="button" class="btn btn-<?= $proxyMine ? 'success' : $color ?> px-0 seat-btn" <?= ($bookable || $proxyMine) ? '' : 'disabled' ?>
+					<?php if ($proxyMine): ?>onclick='confirmProxyCancel(<?= js($seatNo) ?>, <?= (int) $bookedSeats[$seatNo]['id'] ?>)'<?php elseif ($bookable): ?>onclick='<?= $proxyStudent ? 'submitBook' : 'confirmBook' ?>(<?= js($seatNo) ?>)'<?php endif; ?>><?= e($seatNo) ?></button>
 			<?php endif; ?>
 			<?php endforeach; ?>
 			</div>
@@ -222,12 +251,31 @@ require __DIR__ . '/../src/booking.php';
 	<input type="hidden" name="date" value="<?= e($date) ?>">
 	<input type="hidden" name="slot" value="<?= e($slot) ?>">
 	<input type="hidden" name="seat_no" id="bookSeatNo">
+	<?php if ($proxyCode !== ''): ?><input type="hidden" name="proxy" value="<?= e($proxyCode) ?>"><?php endif; ?>
+</form>
+<form method="post" id="proxyCancelForm" class="d-none">
+	<input type="hidden" name="action" value="proxy_cancel">
+	<input type="hidden" name="id" id="proxyCancelId">
+	<input type="hidden" name="date" value="<?= e($date) ?>">
+	<input type="hidden" name="slot" value="<?= e($slot) ?>">
+	<input type="hidden" name="room" value="<?= e($room) ?>">
+	<input type="hidden" name="proxy" value="<?= e($proxyCode) ?>">
 </form>
 <script>
+function getElm(id) { return document.getElementById(id); }
+function queryOne(qstr) { return document.querySelector(qstr); }
+
 function confirmBook(seatNo) {
-	const text = `訂位確認：<?= e($date) . $slotNames[$slot] ?> ${seatNo}\n你確定知道不可以帶食物和飲料進Ｋ館嗎？`;
-	if (!confirm(text)) return;
-	document.getElementById('bookSeatNo').value = seatNo;
-	document.getElementById('bookForm').submit();
+	if (!confirm(`訂位確認：<?= e($date) . $slotNames[$slot] ?> ${seatNo}\n你確定知道不可以帶食物和飲料進Ｋ館嗎？`)) return;
+	submitBook(seatNo);
+}
+function submitBook(seatNo) {
+	getElm('bookSeatNo').value = seatNo;
+	getElm('bookForm').submit();
+}
+function confirmProxyCancel(seatNo, id) {
+	if (!confirm(`取消代訂：${seatNo}？`)) return;
+	getElm('proxyCancelId').value = id;
+	getElm('proxyCancelForm').submit();
 }
 </script>

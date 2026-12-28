@@ -63,6 +63,21 @@ if (!$isAdmin) {
 }
 $canBook = $isActive && $suspendedUntil === null && $gradeError === '';
 
+// 代學生訂位：管理員專用，輸入學號 6 碼或班級座號 5 碼
+$proxyCode = $isAdmin ? trim((string) ($_GET['proxy'] ?? $_POST['proxy'] ?? '')) : '';
+$proxyStudent = null;
+if ($proxyCode !== '') {
+	$field = strlen($proxyCode) === 5 ? 'cls_no' : 'account';
+	$stmt = $pdo->prepare("SELECT account, name, cls_no, is_active,
+		(SELECT MAX(DATE(created_at) + INTERVAL suspend_days DAY) FROM violations
+			WHERE account = users.account AND cleared_at IS NULL AND suspend_days > 0
+				AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, CONCAT(?, ':00')) <= NOW()
+				AND DATE(created_at) + INTERVAL suspend_days DAY >= CURDATE()) AS suspended_until
+		FROM users WHERE {$field} = ?");
+	$stmt->execute([$penaltyTime, $proxyCode]);
+	$proxyStudent = $stmt->fetch() ?: null;
+}
+
 // 選的日期、時段、場館。
 $date = (string) ($_GET['date'] ?? '');
 if (!validDate($date)) $date = $nowTime >= $slotEnds[SLOT_NT] ? date('Y-m-d', strtotime('+1 day')) : $today;
@@ -86,7 +101,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$stmt = $pdo->prepare('SELECT status FROM seats WHERE seat_no = ? AND cell_type = ?');
 		$stmt->execute([$seatNo, SEAT]);
 		$seatStatus = $stmt->fetchColumn();
-		if (!$canBook) {
+		$target = $proxyStudent['account'] ?? $account;
+		if ($proxyCode !== '' && !$proxyStudent) {
+			$notice = '找不到這個學生。';
+		} elseif ($proxyStudent && (int) $proxyStudent['is_active'] !== 1) {
+			$notice = '帳號停用中，不能代訂。';
+		} elseif (!$proxyStudent && !$canBook) {
 			$notice = '目前不能訂位。';
 		} elseif (!validDate($bookDate) || !isset($slotNames[$bookSlot]) || $seatStatus === false) {
 			$notice = '訂位資料不正確。';
@@ -103,16 +123,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			try {
 				$stmt = $pdo->prepare("INSERT INTO bookings (account, seat_no, book_date, slot, create_by, created_at) VALUES (?, ?, ?, ?, ?, NOW())");
-				$stmt->execute([$account, $seatNo, $bookDate, $bookSlot, $impersonator['account'] ?? $account]);
-				writeLog($pdo, $account, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo}" . ($impersonator ? '（管理員代操作）' : ''));
-				if ($impersonator) writeLog($pdo, $impersonator['account'], 'book', "代 {$account} 訂位 {$bookDate} {$slotNames[$bookSlot]} {$seatNo}");
-				$notice = "訂位成功：{$bookDate} {$slotNames[$bookSlot]} {$seatNo}。";
+				$stmt->execute([$target, $seatNo, $bookDate, $bookSlot, $proxyStudent ? $account : ($impersonator['account'] ?? $account)]);
+				if ($proxyStudent) {
+					writeLog($pdo, $target, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo}（管理員代訂）");
+					writeLog($pdo, $account, 'book', "代 {$target} 訂位 {$bookDate} {$slotNames[$bookSlot]} {$seatNo}");
+					$notice = "代訂成功：{$proxyStudent['name']} {$bookDate} {$slotNames[$bookSlot]} {$seatNo}。";
+				} else {
+					writeLog($pdo, $account, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo}" . ($impersonator ? '（管理員代操作）' : ''));
+					if ($impersonator) writeLog($pdo, $impersonator['account'], 'book', "代 {$account} 訂位 {$bookDate} {$slotNames[$bookSlot]} {$seatNo}");
+					$notice = "訂位成功：{$bookDate} {$slotNames[$bookSlot]} {$seatNo}。";
+				}
 			} catch (PDOException $e) {
 				$notice = '訂位失敗，座位已被訂走，或你這個時段已經訂了座位。';
 			}
 		}
 		$_SESSION['notice'] = $notice;
-		header("Location: ./?date={$bookDate}&slot={$bookSlot}&room={$roomCode}");
+		header('Location: ./?' . http_build_query(['date' => $bookDate, 'slot' => $bookSlot, 'room' => $roomCode, 'proxy' => $proxyCode]));
 		exit;
 	} elseif ($action === 'cancel') {
 		$id = (int) ($_POST['id'] ?? 0);
@@ -134,6 +160,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		}
 		$_SESSION['notice'] = $notice;
 		header('Location: ./');
+		exit;
+	} elseif ($action === 'proxy_cancel') {
+		$id = (int) ($_POST['id'] ?? 0);
+		$stmt = $pdo->prepare('SELECT account, seat_no, book_date, slot FROM bookings WHERE id = ? AND create_by = ? AND cancelled_at IS NULL');
+		$stmt->execute([$id, $account]);
+		$booking = $stmt->fetch();
+		if (!$isAdmin || !$booking) {
+			$notice = '找不到這筆代訂訂位。';
+		} else {
+			$pdo->prepare('UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE id = ? AND cancelled_at IS NULL')->execute([$account, $id]);
+			writeLog($pdo, $booking['account'], 'cancel', "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}（管理員代訂取消）");
+			writeLog($pdo, $account, 'cancel', "代 {$booking['account']} 取消 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}");
+			$notice = "已取消代訂 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}。";
+		}
+		$_SESSION['notice'] = $notice;
+		header('Location: ./?' . http_build_query(['date' => $_POST['date'] ?? '', 'slot' => $_POST['slot'] ?? '', 'room' => $_POST['room'] ?? '', 'proxy' => $proxyCode]));
 		exit;
 	}
 }
@@ -181,10 +223,10 @@ if ($room !== '') {
 	$stmt->execute([$room]);
 	$cells = $stmt->fetchAll();
 	// 已訂座位只標示已訂、不顯示是誰；查詢先備好帳號，之後要改顯示方式不用動查詢
-	$stmt = $pdo->prepare("SELECT seat_no, account FROM bookings WHERE seat_no LIKE ? AND book_date = ? AND slot = ? AND cancelled_at IS NULL");
+	$stmt = $pdo->prepare("SELECT id, seat_no, account, create_by FROM bookings WHERE seat_no LIKE ? AND book_date = ? AND slot = ? AND cancelled_at IS NULL");
 	$stmt->execute([$room . '%', $date, $slot]);
 	foreach ($stmt->fetchAll() as $booking) {
-		$bookedSeats[$booking['seat_no']] = $booking['account'];
+		$bookedSeats[$booking['seat_no']] = $booking;
 		if ($booking['account'] === $account) $mySeat = $booking['seat_no'];
 	}
 }
