@@ -1,0 +1,114 @@
+<?php
+$error = '';
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+	$action = $_POST['action'] ?? '';
+	if ($action === 'save_grades') {
+		$stmt = $pdo->prepare('INSERT INTO grade_settings (grade, open_start, open_end, book_days, long_days) VALUES (?, ?, ?, ?, ?)
+			ON DUPLICATE KEY UPDATE open_start = VALUES(open_start), open_end = VALUES(open_end), book_days = VALUES(book_days), long_days = VALUES(long_days)');
+		foreach ([1, 2, 3] as $grade) {
+			$start = (string) ($_POST["open_start_{$grade}"] ?? '');
+			$end = (string) ($_POST["open_end_{$grade}"] ?? '');
+			$bookDays = (int) ($_POST["book_days_{$grade}"] ?? 0);
+			$longDays = (int) ($_POST["long_days_{$grade}"] ?? 0);
+			if ($start === '' || $end === '' || $start > $end || $bookDays < 0 || $longDays < 0) {
+				$error = "{$grade} 年級設定有誤：開放起訖日必填且開始不可晚於截止，天數不可為負。";
+				break;
+			}
+			$stmt->execute([$grade, $start, $end, $bookDays, $longDays]);
+		}
+		if ($error === '') {
+			writeLog($pdo, $realUser['account'], 'save_grades', '儲存年級設定');
+			header('Location: _settings?saved=grades');
+			exit;
+		}
+	} elseif ($action === 'save_site') {
+		$siteTitleInput = trim((string) ($_POST['site_title'] ?? ''));
+		$googleHd = trim((string) ($_POST['google_hd'] ?? ''));
+		$googleClientIdInput = trim((string) ($_POST['google_client_id'] ?? ''));
+		$logDays = (int) ($_POST['log_retention_days'] ?? 0);
+		$times = [];
+		foreach (['am', 'pm', 'nt'] as $key) {
+			$times["cancel_deadline_{$key}"] = (string) ($_POST["cancel_deadline_{$key}"] ?? '');
+			$times["slot_end_{$key}"] = (string) ($_POST["slot_end_{$key}"] ?? '');
+		}
+		$times['penalty_effective_time'] = (string) ($_POST['penalty_effective_time'] ?? '');
+		if ($siteTitleInput === '' || $logDays < 0 || in_array('', $times, true)) {
+			$error = '站台標題與各時間不能空白，紀錄保留天數不可為負。';
+		} else {
+			$db->setSetting('site_title', $siteTitleInput);
+			$db->setSetting('google_hd', $googleHd);
+			$db->setSetting('google_client_id', $googleClientIdInput);
+			$db->setSetting('log_retention_days', (string) $logDays);
+			foreach ($times as $name => $value) $db->setSetting($name, $value);
+			writeLog($pdo, $realUser['account'], 'save_site', '儲存系統設定');
+			header('Location: _settings?saved=site');
+			exit;
+		}
+	}
+}
+$grades = [];
+foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
+	$grades[(int) $row['grade']] = $row;
+}
+?>
+<h1 class="h4 mb-3">系統設定</h1>
+<?php if (($_GET['saved'] ?? '') !== ''): ?><div class="alert alert-success">已儲存。</div><?php endif; ?>
+<?php if ($error !== ''): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+
+<div class="card mb-3">
+	<div class="card-header fw-bold">年級設定</div>
+	<form method="post">
+	<div class="card-body">
+			<input type="hidden" name="action" value="save_grades">
+			<?php foreach ([1, 2, 3] as $grade): $g = $grades[$grade] ?? ['open_start' => '', 'open_end' => '', 'book_days' => 0, 'long_days' => 0]; ?>
+			<div class="fw-bold mb-2 bg-info-subtle"><?= $grade ?> 年級</div>
+			<div class="row g-2 mb-3">
+				<div class="col-6 col-md-3"><label class="form-label">開放開始日</label><input type="date" class="form-control" name="open_start_<?= $grade ?>" value="<?= e($g['open_start']) ?>" required></div>
+				<div class="col-6 col-md-3"><label class="form-label">開放截止日</label><input type="date" class="form-control" name="open_end_<?= $grade ?>" value="<?= e($g['open_end']) ?>" required></div>
+				<div class="col-6 col-md-3"><label class="form-label">可訂未來天數</label><input type="number" class="form-control" name="book_days_<?= $grade ?>" value="<?= (int) $g['book_days'] ?>" min="0" required></div>
+				<div class="col-6 col-md-3"><label class="form-label">長期訂位天數</label><input type="number" class="form-control" name="long_days_<?= $grade ?>" value="<?= (int) $g['long_days'] ?>" min="0" required></div>
+			</div>
+			<?php endforeach; ?>
+			<p class="text-muted small mb-0">可訂未來天數：今天起可訂幾天內。長期訂位天數 0 表示不能長期訂位。</p>
+	</div>
+	<div class="card-footer d-flex"><button class="btn btn-primary ms-auto">儲存年級設定</button></div>
+	</form>
+</div>
+
+<div class="card mb-3">
+	<div class="card-header fw-bold">站台設定</div>
+	<form method="post">
+		<div class="card-body">
+			<input type="hidden" name="action" value="save_site">
+			<div class="mb-3">
+				<label class="form-label">站台標題</label>
+				<input class="form-control" name="site_title" value="<?= e($db->setting('site_title')) ?>" required>
+			</div>
+			<div class="mb-3">
+				<label class="form-label">Google 登入網域</label>
+				<input class="form-control" name="google_hd" value="<?= e($db->setting('google_hd')) ?>">
+			</div>
+			<div class="mb-3">
+				<label class="form-label">Google Client ID</label>
+				<input class="form-control" name="google_client_id" value="<?= e($db->setting('google_client_id')) ?>">
+			</div>
+			<div class="mb-3">
+				<label class="form-label">操作紀錄保留天數</label>
+				<input type="number" class="form-control" name="log_retention_days" value="<?= e($db->setting('log_retention_days', '365')) ?>" min="0" required>
+			</div>
+			<div class="mb-3">
+				<label class="form-label">處分生效時間（登記隔天）</label>
+				<input type="time" class="form-control" name="penalty_effective_time" value="<?= e($penaltyTime) ?>" required>
+			</div>
+			<div class="fw-bold mb-2 bg-info-subtle">訂位時間</div>
+			<?php foreach (SLOTS as $slot => $info): $key = strtolower($slot); ?>
+			<div class="row g-2 mb-2">
+				<div class="col-2 d-flex align-items-center"><?= $info['name'] ?></div>
+				<div class="col-5"><label class="form-label">取消截止</label><input type="time" class="form-control" name="cancel_deadline_<?= $key ?>" value="<?= e($db->setting("cancel_deadline_{$key}", $info['deadline'])) ?>" required></div>
+				<div class="col-5"><label class="form-label">時段結束</label><input type="time" class="form-control" name="slot_end_<?= $key ?>" value="<?= e($db->setting("slot_end_{$key}", $info['end'])) ?>" required></div>
+			</div>
+			<?php endforeach; ?>
+		</div>
+		<div class="card-footer d-flex"><button class="btn btn-primary ms-auto">儲存系統設定</button></div>
+	</form>
+</div>

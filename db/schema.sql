@@ -193,9 +193,13 @@ INSERT INTO settings (name, value) VALUES
 	('site_title', 'K館訂位系統'),
 	('google_hd', '*'),
 	('google_client_id', ''),
-	('cancel_deadline_am', '07:30'),
-	('cancel_deadline_pm', '12:30'),
+	('cancel_deadline_am', '07:00'),
+	('cancel_deadline_pm', '12:00'),
 	('cancel_deadline_nt', '15:30'),
+	('slot_end_am', '12:00'),
+	('slot_end_pm', '17:00'),
+	('slot_end_nt', '21:00'),
+	('penalty_effective_time', '13:00'),
 	('log_retention_days', '365');
 
 INSERT INTO violation_rules (title, points, suspend_days, cancel_days, is_active)

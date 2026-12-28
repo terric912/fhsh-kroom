@@ -2,12 +2,12 @@
 const SLOT_AM = 'AM';
 const SLOT_PM = 'PM';
 const SLOT_NT = 'NT';
+// 各時段的預設值，之後改讀系統設定。
 const SLOTS = [
 	SLOT_AM => ['name' => '早上', 'short' => '早', 'end' => '12:00', 'deadline' => '07:00'],
 	SLOT_PM => ['name' => '下午', 'short' => '午', 'end' => '17:00', 'deadline' => '12:00'],
 	SLOT_NT => ['name' => '晚上', 'short' => '晚', 'end' => '21:00', 'deadline' => '15:30'],
 ];
-
 // 處罰生效時間預設值，之後改讀系統設定。
 const PENALTY_EFFECTIVE_TIME = '13:00';
 

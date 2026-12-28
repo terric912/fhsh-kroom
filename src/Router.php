@@ -11,6 +11,7 @@ class Router {
 		'_accounts' => 'admin',
 		'_violations' => 'admin',
 		'_rooms' => 'admin',
+		'_settings' => 'admin',
 		'rollcall' => 'staff',
 		'records' => 'login',
 	];
