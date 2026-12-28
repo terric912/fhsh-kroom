@@ -9,11 +9,11 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 	$images[$image['announcement_id']][] = $image;
 }
 
-// 近日違規：自己的最近 5 筆
+// 近兩週違規紀錄
 $myViolations = [];
 if ($currentUser !== null) {
 	$stmt = $pdo->prepare("SELECT vio_date, vio_rule, points, suspend_days, cancel_days, cleared_at FROM violations
-			 WHERE account = ? ORDER BY created_at DESC LIMIT 5");
-	$stmt->execute([$account]);
+			 WHERE account = ? AND vio_date >= ? ORDER BY vio_date DESC, id DESC");
+	$stmt->execute([$account, date('Y-m-d', strtotime('-13 days'))]);
 	$myViolations = $stmt->fetchAll();
 }

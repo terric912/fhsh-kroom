@@ -13,9 +13,9 @@ require __DIR__ . '/../src/booking.php';
 	<?php endif; ?>
 <?php endif; ?>
 
-<?php if ($currentUser !== null && ($myToday !== [] || !$isActive || $suspendedUntil !== null)): ?>
+<?php if ($currentUser !== null && $myToday !== []): ?>
 <div class="card mb-3">
-	<div class="card-header fw-bold" role="button" data-bs-toggle="collapse" data-bs-target="#myTodayBody">我的訂位（<?= e($today) ?> 週<?= $weekdayNames[date('w')] ?>）</div>
+	<div class="card-header fw-bold" role="button" data-bs-toggle="collapse" data-bs-target="#myTodayBody">今日訂位（<?= e($today) ?> 週<?= $weekdayNames[date('w')] ?>）</div>
 	<div class="collapse<?= $myToday !== []? " show":"" ?>" id="myTodayBody">
 	<div class="card-body">
 		<div class="d-flex flex-wrap gap-2">
@@ -76,7 +76,7 @@ require __DIR__ . '/../src/booking.php';
 	</div>
 </div>
 
-<?php if ($currentUser !== null && $isActive && $gradeError === ''): ?>
+<?php if ($currentUser !== null && $isActive && $suspendedUntil === null && $gradeError === ''): ?>
 <div class="card mb-3" id="booking">
 	<div class="card-header fw-bold" role="button" data-bs-toggle="collapse" data-bs-target="#bookingBody">我要訂位</div>
 	<div class="card-body collapse show" id="bookingBody">
@@ -162,14 +162,13 @@ require __DIR__ . '/../src/booking.php';
 	<div class="collapse show" id="myStatusBody">
 	<div class="card-body">
 		<ul class="nav nav-tabs mb-3" role="tablist">
-			<li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-violations" type="button">近日違規</button></li>
-			<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-week0" type="button">本週訂位</button></li>
-			<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-week1" type="button">下週訂位</button></li>
+			<li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tab-violations" type="button">近兩週違規</button></li>
+			<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#tab-bookings" type="button">近兩週訂位</button></li>
 		</ul>
 		<div class="tab-content">
 			<div class="tab-pane fade show active" id="tab-violations">
 				<?php if ($myViolations === []): ?>
-				<p class="text-muted mb-0">近日沒有違規紀錄。</p>
+				<p class="text-muted mb-0">近兩週沒有違規紀錄。</p>
 				<?php else: ?>
 				<ul class="list-group list-group-flush">
 					<?php foreach ($myViolations as $v): ?>
@@ -187,13 +186,12 @@ require __DIR__ . '/../src/booking.php';
 				</ul>
 				<?php endif; ?>
 			</div>
-			<?php foreach ([0, 1] as $week): ?>
-			<div class="tab-pane fade" id="tab-week<?= $week ?>">
-				<?php if ($weekBookings[$week] === []): ?>
-				<p class="text-muted mb-0">這週沒有訂位紀錄。</p>
+			<div class="tab-pane fade" id="tab-bookings">
+				<?php if ($recentBookings === []): ?>
+				<p class="text-muted mb-0">近兩週沒有訂位紀錄。</p>
 				<?php else: ?>
 				<ul class="list-group list-group-flush">
-					<?php foreach ($weekBookings[$week] as $booking): ?>
+					<?php foreach ($recentBookings as $booking): ?>
 					<li class="list-group-item d-flex align-items-center gap-2 <?= $booking['cancelled_at'] ? 'text-muted' : '' ?>">
 						<span><?= e($booking['book_date']) ?> 週<?= $weekdayNames[date('w', strtotime($booking['book_date']))] ?></span>
 						<span><?= $slotNames[$booking['slot']] ?></span>
@@ -213,7 +211,6 @@ require __DIR__ . '/../src/booking.php';
 				</ul>
 				<?php endif; ?>
 			</div>
-			<?php endforeach; ?>
 		</div>
 	</div>
 	</div>

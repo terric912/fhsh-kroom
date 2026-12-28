@@ -146,15 +146,10 @@ $stmt->execute([$account, $today]);
 $myToday = [];
 foreach ($stmt->fetchAll() as $booking) $myToday[$booking['slot']] = $booking;
 
-// 近日訂位紀錄：本週與下週，週日到週六
-$weekBookings = [];
-foreach ([0, 1] as $week) {
-	$weekStart = date('Y-m-d', strtotime("-" . date('w') . " days +" . ($week * 7) . " days"));
-	$weekEnd = date('Y-m-d', strtotime("{$weekStart} +6 days"));
-	$stmt = $pdo->prepare('SELECT id, seat_no, book_date, slot, cancelled_at FROM bookings WHERE account = ? AND book_date BETWEEN ? AND ? ORDER BY book_date, slot, id');
-	$stmt->execute([$account, $weekStart, $weekEnd]);
-	$weekBookings[$week] = $stmt->fetchAll();
-}
+// 近兩週訂位紀錄
+$stmt = $pdo->prepare('SELECT id, seat_no, book_date, slot, cancelled_at FROM bookings WHERE account = ? AND book_date BETWEEN ? AND ? ORDER BY book_date, slot, id');
+$stmt->execute([$account, $today, date('Y-m-d', strtotime("{$today} +13 days"))]);
+$recentBookings = $stmt->fetchAll();
 
 // 場館與座位圖
 $rooms = $pdo->query('SELECT code, name FROM rooms WHERE is_active = 1 ORDER BY code')->fetchAll();
