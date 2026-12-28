@@ -63,13 +63,12 @@ foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
 			<?php foreach ([1, 2, 3] as $grade): $g = $grades[$grade] ?? ['open_start' => '', 'open_end' => '', 'book_days' => 0, 'long_days' => 0]; ?>
 			<div class="fw-bold mb-2 bg-info-subtle"><?= $grade ?> 年級</div>
 			<div class="row g-2 mb-3">
-				<div class="col-6 col-md-3"><label class="form-label">開放開始日</label><input type="date" class="form-control" name="open_start_<?= $grade ?>" value="<?= e($g['open_start']) ?>" required></div>
-				<div class="col-6 col-md-3"><label class="form-label">開放截止日</label><input type="date" class="form-control" name="open_end_<?= $grade ?>" value="<?= e($g['open_end']) ?>" required></div>
-				<div class="col-6 col-md-3"><label class="form-label">可訂未來天數</label><input type="number" class="form-control" name="book_days_<?= $grade ?>" value="<?= (int) $g['book_days'] ?>" min="0" required></div>
-				<div class="col-6 col-md-3"><label class="form-label">長期訂位天數</label><input type="number" class="form-control" name="long_days_<?= $grade ?>" value="<?= (int) $g['long_days'] ?>" min="0" required></div>
+				<div class="col-6 col-md-3"><label class="form-label">訂位開放日</label><input type="date" class="form-control" name="open_start_<?= $grade ?>" value="<?= e($g['open_start']) ?>" required></div>
+				<div class="col-6 col-md-3"><label class="form-label">訂位截止日</label><input type="date" class="form-control" name="open_end_<?= $grade ?>" value="<?= e($g['open_end']) ?>" required></div>
+				<div class="col-6 col-md-3"><label class="form-label">平常可訂位天數</label><input type="number" class="form-control" name="book_days_<?= $grade ?>" value="<?= (int) $g['book_days'] ?>" min="1" required></div>
+				<div class="col-6 col-md-3"><label class="form-label">長期訂位天數</label><input type="number" class="form-control" name="long_days_<?= $grade ?>" value="<?= (int) $g['long_days'] ?>" min="0" required placeholder="0 表示不能長期訂位"></div>
 			</div>
 			<?php endforeach; ?>
-			<p class="text-muted small mb-0">可訂未來天數：今天起可訂幾天內。長期訂位天數 0 表示不能長期訂位。</p>
 	</div>
 	<div class="card-footer d-flex"><button class="btn btn-primary ms-auto">儲存年級設定</button></div>
 	</form>

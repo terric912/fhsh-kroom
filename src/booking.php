@@ -58,7 +58,7 @@ if (!$isAdmin) {
 	} else {
 		$minDate = max($today, $gradeSetting['open_start']);
 		$maxDate = min($gradeSetting['open_end'], date('Y-m-d', strtotime("+{$gradeSetting['book_days']} days")));
-		if ($maxDate < $minDate) $gradeError = '尚未開放訂位，請洽管理員。';
+		if ($maxDate < $minDate) $gradeError = '目前不在開放訂位期間。';
 	}
 }
 $canBook = $isActive && $suspendedUntil === null && $gradeError === '';
