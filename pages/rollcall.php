@@ -3,7 +3,7 @@ $today = date('Y-m-d');
 $nowTime = date('H:i');
 $date = validDate($_GET['date'] ?? '') ? $_GET['date'] : $today;
 $slotNames = array_map(fn($slot) => $slot['name'], SLOTS);
-$slot = isset(SLOTS[$_GET['slot'] ?? '']) ? $_GET['slot'] : ($nowTime < '12:00' ? SLOT_AM : ($nowTime < '17:00' ? SLOT_PM : SLOT_NT));
+$slot = isset(SLOTS[$_GET['slot'] ?? '']) ? $_GET['slot'] : ($nowTime < $db->setting('slot_end_am', SLOTS[SLOT_AM]['end']) ? SLOT_AM : ($nowTime < $db->setting('slot_end_pm', SLOTS[SLOT_PM]['end']) ? SLOT_PM : SLOT_NT));
 $rooms = $pdo->query('SELECT code, name FROM rooms WHERE is_active = 1 ORDER BY code')->fetchAll();
 $room = (string) ($_GET['room'] ?? '');
 if (!in_array($room, array_column($rooms, 'code'), true)) $room = $rooms[0]['code'] ?? '';

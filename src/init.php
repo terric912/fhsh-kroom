@@ -16,10 +16,10 @@ $config = file_exists($configFile) ? require $configFile : require $configSample
 
 // 執行處分：登記隔天生效，取消生效日起的訂位（cancel_days -1 全部、0 不取消）。
 // 任何人開頁時在 init.php 呼叫；執行過的標 executed_at，不會重複執行。
-function executeDueViolations($pdo) {
+function executeDueViolations($pdo, $penaltyTime) {
 	$stmt = $pdo->prepare("SELECT id, account, cancel_days, DATE(created_at) + INTERVAL 1 DAY AS effective_date FROM violations
 			 WHERE cleared_at IS NULL AND executed_at IS NULL AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, CONCAT(?, ':00')) <= NOW()");
-	$stmt->execute([PENALTY_EFFECTIVE_TIME]);
+	$stmt->execute([$penaltyTime]);
 	$due = $stmt->fetchAll();
 	foreach ($due as $v) {
 		$cancelDays = (int) $v['cancel_days'];
@@ -40,7 +40,8 @@ function executeDueViolations($pdo) {
 try {
 	$db = new Db($config);
 	$pdo = $db->pdo();
-	executeDueViolations($pdo);
+	$penaltyTime = $db->setting('penalty_effective_time', PENALTY_EFFECTIVE_TIME);
+	executeDueViolations($pdo, $penaltyTime);
 	$siteTitle = $db->setting('site_title');
 	$googleClientId = $db->setting('google_client_id');
 	$auth = new Auth($db);

@@ -201,7 +201,7 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 			$createdDate = date('Y-m-d', strtotime($v['created_at']));
 			// 處分隔天生效，生效日為停權第 1 天，停權到登記日加停權天數那天為止
 			$isSuspending = !$v['cleared_at'] && (int) $v['suspend_days'] > 0
-				&& date('Y-m-d H:i') >= date('Y-m-d ' . PENALTY_EFFECTIVE_TIME, strtotime("{$createdDate} +1 day"))
+				&& date('Y-m-d H:i') >= date('Y-m-d ' . $penaltyTime, strtotime("{$createdDate} +1 day"))
 				&& $today <= date('Y-m-d', strtotime("{$createdDate} +{$v['suspend_days']} days"));
 			$canRestore = !$v['cleared_at'] && $v['last_cancelled_date'] && $v['last_cancelled_date'] >= $today;
 			$cancelText = (int) $v['cancel_days'] === -1 ? '全部訂位' : "{$v['cancel_days']} 天訂位";

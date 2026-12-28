@@ -32,7 +32,7 @@ $stmt = $pdo->prepare("SELECT MAX(DATE(created_at) + INTERVAL suspend_days DAY) 
 			AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, CONCAT(?, ':00')) <= NOW()
 			AND DATE(created_at) + INTERVAL suspend_days DAY >= CURDATE()"
 );
-$stmt->execute([$account, PENALTY_EFFECTIVE_TIME]);
+$stmt->execute([$account, $penaltyTime]);
 $suspendedUntil = $stmt->fetchColumn() ?: null;
 
 // 時段結束與取消截止時間，讀系統設定，沒設定用預設值
