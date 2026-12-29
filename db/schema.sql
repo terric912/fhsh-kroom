@@ -93,7 +93,7 @@ CREATE TABLE violations (
 	executed_at DATETIME NULL COMMENT '處分執行時間，NULL 為未執行',
 	cleared_by VARCHAR(50) NULL COMMENT '清除人帳號',
 	cleared_at DATETIME NULL COMMENT '清除時間，NULL 為未清除',
-	clear_reason VARCHAR(200) NULL COMMENT '清除原因',
+	clear_reason VARCHAR(100) NULL COMMENT '清除原因',
 	PRIMARY KEY (id),
 	KEY idx_violations_account_date (account, vio_date),
 	KEY idx_violations_date (vio_date),
@@ -103,7 +103,7 @@ CREATE TABLE violations (
 -- 6. announcements（公告）
 CREATE TABLE announcements (
 	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
-	title VARCHAR(200) NOT NULL COMMENT '標題',
+	title VARCHAR(100) NOT NULL COMMENT '標題',
 	body TEXT NOT NULL COMMENT '內文',
 	created_by VARCHAR(50) NOT NULL COMMENT '發布人帳號',
 	created_at DATETIME NOT NULL COMMENT '發布時間',
@@ -118,7 +118,7 @@ CREATE TABLE announcement_images (
 	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	announcement_id BIGINT UNSIGNED NOT NULL COMMENT '公告 id',
 	file_name VARCHAR(255) NOT NULL COMMENT '檔案名稱',
-	caption VARCHAR(200) NULL COMMENT '單行圖說',
+	caption VARCHAR(100) NULL COMMENT '單行圖說',
 	sort_no TINYINT UNSIGNED NOT NULL COMMENT '順序',
 	PRIMARY KEY (id),
 	UNIQUE KEY uk_announcement_images_sort (announcement_id, sort_no)
@@ -154,7 +154,7 @@ CREATE TABLE room_exceptions (
 	room VARCHAR(26) NOT NULL COMMENT '適用館別組合，如 A、AB、ABCD',
 	slot CHAR(2) NOT NULL COMMENT '時段代碼 AM/PM/NT',
 	is_open TINYINT(1) NOT NULL DEFAULT 0 COMMENT '開或關',
-	reason VARCHAR(200) NULL COMMENT '原因，如段考週、維修、寒假',
+	reason VARCHAR(50) NULL COMMENT '原因，如段考週、維修、寒假',
 	PRIMARY KEY (id),
 	KEY idx_room_exceptions_range (start_date, end_date, room, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='場館開放特例';

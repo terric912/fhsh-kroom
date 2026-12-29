@@ -400,7 +400,7 @@ function openRule(data = null) {
 function clearViolation(form) {
 	const reason = prompt('清除這筆違規？原因選填，取消則不清除。');
 	if (reason === null) return false;
-	form.querySelector('[name=clear_reason]').value = reason.trim();
+	form.querySelector('[name=clear_reason]').value = reason.trim().slice(0, 100);
 	return true;
 }
 </script>

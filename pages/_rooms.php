@@ -453,7 +453,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 					</div>
 					<div class="d-flex flex-wrap align-items-center gap-2">
 						<label class="form-label mb-0 fw-semibold" style="width:3rem" for="excReason">原因</label>
-						<input class="form-control flex-grow-1 w-auto" name="exc_reason" id="excReason" maxlength="200" placeholder="管理者備註（選填）" value="<?= e($excReason) ?>">
+						<input class="form-control flex-grow-1 w-auto" name="exc_reason" id="excReason" maxlength="50" placeholder="管理者備註（選填）" value="<?= e($excReason) ?>">
 					</div>
 				</form>
 			</div>

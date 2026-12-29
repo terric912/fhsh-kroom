@@ -88,7 +88,7 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 		<input type="hidden" name="id" value="<?= e($edit['id'] ?? 0) ?>">
 		<div class="mb-3">
 			<label class="form-label">標題</label>
-			<input class="form-control" name="title" maxlength="200" required value="<?= e($edit['title'] ?? '') ?>">
+			<input class="form-control" name="title" maxlength="100" required value="<?= e($edit['title'] ?? '') ?>">
 		</div>
 		<div class="mb-3">
 			<label class="form-label">內文</label>
@@ -101,7 +101,7 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 		<?php foreach ($images[$edit['id'] ?? 0] ?? [] as $image): ?>
 		<div class="d-flex align-items-center gap-2 mb-2">
 			<img src="<?= ANNOUNCE_IMG_URL . e($image['file_name']) ?>" class="img-thumbnail" style="max-height: 80px">
-			<input class="form-control" name="caption[<?= $image['id'] ?>]" maxlength="200" placeholder="圖說" value="<?= e($image['caption'] ?? '') ?>">
+			<input class="form-control" name="caption[<?= $image['id'] ?>]" maxlength="100" placeholder="圖說" value="<?= e($image['caption'] ?? '') ?>">
 			<button type="button" class="btn btn-sm btn-outline-danger text-nowrap" onclick="deleteImage(<?= $image['id'] ?>)">刪除圖片</button>
 		</div>
 		<?php endforeach; ?>
