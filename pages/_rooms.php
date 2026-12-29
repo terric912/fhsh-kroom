@@ -349,7 +349,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 				<div class="card-header fw-semibold"><span class="badge text-bg-secondary"><?= e($room['code']) ?></span> <?= e($room['name']) ?><?php if (!$room['is_active']): ?> <span class="badge text-bg-warning">停用中</span><?php endif; ?></div>
 				<div class="card-body p-2">
 					<table class="table table-sm align-middle w-auto mb-0 text-center">
-						<tr><th></th><th><?= join("</th><th>",WEEKDAY_NAMES); ?></th></tr>
+						<thead><tr><th></th><th><?= join("</th><th>",WEEKDAY_NAMES); ?></th></tr></thead>
+					<tbody>
 					<?php foreach ($slotNames as $slot => $slotName): ?>
 						<tr><td class="text-nowrap"><?= $slotName ?></td>
 							<?php for ($weekday = 0; $weekday <= 6; $weekday++): ?>
@@ -359,6 +360,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 							<?php endfor; ?>
 						</tr>
 					<?php endforeach; ?>
+					</tbody>
 					</table>
 				</div>
 			</div>

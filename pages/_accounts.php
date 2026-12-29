@@ -334,10 +334,11 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 			<input type="hidden" name="code" value="<?= e($batchCode) ?>">
 			<div class="table-responsive">
 			<table class="table table-sm align-middle mb-2">
-				<tr>
+				<thead><tr>
 					<th><input class="form-check-input" type="checkbox" id="checkAll" title="全選／全不選"></th>
-					<th>學號／帳號</th><th>班級座號</th><th>姓名</th><th>身分</th><th>最後登入</th><th>IP</th><th></th>
-				</tr>
+					<th><?= join('</th><th>', ['學號／帳號', '班級座號', '姓名', '身分', '最後登入', 'IP']) ?></th><th></th>
+				</tr></thead>
+				<tbody>
 				<?php foreach ($users as $user): ?>
 				<tr>
 					<td><input class="form-check-input account-check" type="checkbox" name="accounts[]" value="<?= e($user['account']) ?>" <?= $user['account'] === $currentUser['account'] ? 'disabled title="自己不能被批次處理"' : '' ?>></td>
@@ -362,6 +363,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 					</td>
 				</tr>
 				<?php endforeach; ?>
+				</tbody>
 			</table>
 			</div>
 			<div class="d-flex flex-wrap align-items-center gap-2 border rounded p-2 bg-light">

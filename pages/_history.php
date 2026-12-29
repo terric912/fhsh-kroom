@@ -143,11 +143,11 @@ $curPage = $tab === 'logs' ? $logPage : $bookPage;
 	<?php else: ?>
 	<div class="table-responsive">
 	<table class="table table-sm table-striped align-middle text-nowrap mb-0">
-		<thead class="table-light"><tr><th class="ps-3">日期</th><th>時段</th><th>座位</th><th>學生</th><th>訂位時間</th><th>狀態</th><th>功能</th></tr></thead>
+		<thead><tr><th><?= join('</th><th>', ['日期', '時段', '座位', '學生', '訂位時間', '狀態', '功能']) ?></th></tr></thead>
 		<tbody>
 		<?php foreach ($bookings as $b): ?>
 		<tr>
-			<td class="ps-3"><?= e($b['book_date']) ?></td>
+			<td><?= e($b['book_date']) ?></td>
 			<td><?= e($slotNames[$b['slot']] ?? $b['slot']) ?></td>
 			<td><span class="badge text-bg-primary"><?= e($b['seat_no']) ?></span></td>
 			<td><?= e($b['name'] ?? '') ?>（<?= e($b['account']) ?><?= $b['cls_no'] ? '／' . e($b['cls_no']) : '' ?>）</td>
@@ -187,11 +187,11 @@ $curPage = $tab === 'logs' ? $logPage : $bookPage;
 	<?php else: ?>
 	<div class="table-responsive">
 	<table class="table table-sm table-striped align-middle text-nowrap mb-0">
-		<thead class="table-light"><tr><th class="ps-3">時間</th><th>帳號</th><th>動作</th><th>細節</th><th>IP</th></tr></thead>
+		<thead><tr><th><?= join('</th><th>', ['時間', '帳號', '動作', '細節', 'IP']) ?></th></tr></thead>
 		<tbody>
 		<?php foreach ($logs as $log): ?>
 		<tr>
-			<td class="ps-3"><?= e($log['created_at']) ?></td>
+			<td><?= e($log['created_at']) ?></td>
 			<td><?= e($log['account']) ?></td>
 			<td><?= e(ACTION_NAMES[$log['action']] ?? $log['action']) ?></td>
 			<td class="text-wrap"><?= e($log['detail'] ?? '') ?></td>

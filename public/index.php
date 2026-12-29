@@ -32,6 +32,8 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet">
 	<style>
 		body { padding-bottom: 90px; }
+		.table thead th { background-color: #f8f9fa; }
+		.table :is(th, td):first-child { padding-left: 1rem; }
 		.google-circle { width:40px; height:40px; border-radius:50%; background:white; display:grid; place-items:center; transition: all 0.2s; }
 		.google-circle:hover { transform: scale(0.95); }
 		.site-nav { background: linear-gradient(90deg, #33566e, #6b8296); }

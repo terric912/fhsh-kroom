@@ -63,11 +63,11 @@ $curPage = $tab === 'violations' ? $vioPage : $bookPage;
 <p class="text-muted p-3 mb-0">沒有訂位紀錄。</p>
 	<?php else: ?>
 <table class="table table-sm table-striped align-middle text-nowrap mb-0">
-	<thead class="table-light"><tr><th class="ps-3">日期</th><th>時段</th><th>座位</th><th>狀態</th></tr></thead>
+	<thead><tr><th><?= join('</th><th>', ['日期', '時段', '座位', '狀態']) ?></th></tr></thead>
 	<tbody>
 	<?php foreach ($bookings as $b): ?>
 	<tr>
-		<td class="ps-3"><?= e($b['book_date']) ?></td>
+		<td><?= e($b['book_date']) ?></td>
 		<td><?= e($slotNames[$b['slot']] ?? $b['slot']) ?></td>
 		<td><span class="badge text-bg-primary"><?= e($b['seat_no']) ?></span></td>
 		<td><?= $b['cancelled_at'] === null ? '' : '<span class="badge text-bg-secondary">已取消</span>' ?></td>
@@ -81,11 +81,11 @@ $curPage = $tab === 'violations' ? $vioPage : $bookPage;
 <p class="text-muted p-3 mb-0">沒有違規紀錄。</p>
 	<?php else: ?>
 <table class="table table-sm table-striped align-middle text-nowrap mb-0">
-	<thead class="table-light"><tr><th class="ps-3">日期</th><th>時段</th><th>座位</th><th>違規</th><th>狀態</th></tr></thead>
+	<thead><tr><th><?= join('</th><th>', ['日期', '時段', '座位', '違規', '狀態']) ?></th></tr></thead>
 	<tbody>
 	<?php foreach ($violations as $v): ?>
 	<tr>
-		<td class="ps-3"><?= e($v['vio_date']) ?></td>
+		<td><?= e($v['vio_date']) ?></td>
 		<td><?= e($v['slot'] !== null ? ($slotNames[$v['slot']] ?? $v['slot']) : '—') ?></td>
 		<td><?= e($v['seat_no'] ?? '—') ?></td>
 		<td class="text-wrap"><?= e($v['vio_rule']) ?></td>
@@ -107,7 +107,7 @@ $curPage = $tab === 'violations' ? $vioPage : $bookPage;
 <?php endif; ?>
 
 <?php if ($pages > 1): ?>
-<nav class="p-3 pb-0"><ul class="pagination">
+<nav class="p-3 pb-0"><ul class="pagination justify-content-center">
 	<?php for ($i = 1; $i <= $pages; $i++): ?>
 	<li class="page-item <?= $i === $curPage ? 'active' : '' ?>"><a class="page-link" href="records?<?= e($queryBase) ?>&page=<?= $i ?>"><?= $i ?></a></li>
 	<?php endfor; ?>

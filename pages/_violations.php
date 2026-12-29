@@ -195,8 +195,8 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 		<?php if ($violations): ?>
 		<div class="table-responsive">
 		<table class="table table-sm table-striped align-middle text-nowrap" id="tb_result">
-			<?php $ths = ['日期', '學號', '班級座號', '姓名', '座位', '違規', '登記', '狀態', '功能']; ?>
-			<tr class="table-light"><th class="ps-3"><?= join('</th><th>', $ths) ?></th></tr>
+			<thead><tr><th><?= join('</th><th>', ['日期', '學號', '班級座號', '姓名', '座位', '違規', '登記', '狀態', '功能']) ?></th></tr></thead>
+			<tbody>
 			<?php foreach ($violations as $v): ?>
 			<?php
 			$createdDate = date('Y-m-d', strtotime($v['created_at']));
@@ -209,7 +209,7 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 			$detail = "記點：{$v['points']}<br>停權：{$v['suspend_days']} 天<br>取消：{$cancelText}";
 			?>
 			<tr class="<?= $v['cleared_at'] ? 'text-muted' : '' ?>">
-				<td class="ps-3"><?= e($v['vio_date']) ?></td>
+				<td><?= e($v['vio_date']) ?></td>
 				<td><?= e($v['account']) ?></td>
 				<td><?= e($v['cls_no'] ?? '') ?></td>
 				<td><?= e($v['name'] ?? '') ?></td>
@@ -243,10 +243,11 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 				</td>
 			</tr>
 			<?php endforeach; ?>
+			</tbody>
 		</table>
 		</div>
 		<?php if ($pages > 1): ?>
-		<nav><ul class="pagination pagination-sm mb-0">
+		<nav class="p-3 pb-0"><ul class="pagination justify-content-center">
 			<?php for ($i = 1; $i <= $pages; $i++): ?>
 			<li class="page-item <?= $i === $page ? 'active' : '' ?>"><a class="page-link" href="_violations?<?= e($queryBase) ?>&page=<?= $i ?>"><?= $i ?></a></li>
 			<?php endfor; ?>

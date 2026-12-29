@@ -190,12 +190,12 @@ $seatList = $pdo->query("SELECT seat_no FROM seats WHERE cell_type = '" . SEAT .
 			<?php else: ?>
 			<p class="small m-3 mb-0"><span class="badge text-bg-success">出席</span> <span class="badge text-bg-danger">缺席</span> <span class="text-muted">點列切換出席／缺席；右側按鈕登記違規</span></p>
 			<table class="table table-sm table-striped align-middle text-nowrap mb-0">
-				<thead class="table-light"><tr><th class="ps-3">座位</th><th>學號</th><th>班級座號</th><th>姓名</th><th>狀態</th><th>功能</th></tr></thead>
+				<thead><tr><th><?= join('</th><th>', ['座位', '學號', '班級座號', '姓名', '狀態', '功能']) ?></th></tr></thead>
 				<tbody>
 				<?php foreach ($bookings as $b): ?>
 				<?php $isAbsent = in_array($b['seat_no'], $absentSeats, true); ?>
 				<tr class="rollcall-row" data-seat="<?= e($b['seat_no']) ?>" data-account="<?= e($b['account']) ?>" data-name="<?= e($b['name']) ?>" role="button">
-					<td class="ps-3"><span class="badge text-bg-primary"><?= e($b['seat_no']) ?></span></td>
+					<td><span class="badge text-bg-primary"><?= e($b['seat_no']) ?></span></td>
 					<td><?= e($b['account']) ?></td>
 					<td><?= e($b['cls_no'] ?? '—') ?></td>
 					<td><?= e($b['name']) ?></td>
