@@ -3,7 +3,7 @@
 
 SET NAMES utf8mb4;
 
--- 1. users（帳號）
+-- users（帳號）
 CREATE TABLE users (
 	account VARCHAR(50) NOT NULL COMMENT '帳號為信箱前段，主鍵',
 	name VARCHAR(50) NOT NULL COMMENT '姓名',
@@ -17,7 +17,7 @@ CREATE TABLE users (
 	KEY idx_users_cls_no (cls_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='帳號';
 
--- 2. bookings（訂位）
+-- bookings（訂位）
 -- 一筆訂位一個時段。取消不刪紀錄，cancelled_at 為 NULL 才是有效訂位。
 -- MySQL 沒有部分唯一索引，改用產生欄位防重複有效訂位：
 -- active_seat_key／active_account_key 在有效訂位時是組合字串、已取消時是 NULL，
@@ -50,7 +50,7 @@ CREATE TABLE bookings (
 	KEY idx_bookings_create_by (create_by)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='訂位';
 
--- 3. seats（座位與座位圖格子）
+-- seats（座位與座位圖格子）
 CREATE TABLE seats (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	room CHAR(1) NOT NULL COMMENT '館別代號',
@@ -65,7 +65,7 @@ CREATE TABLE seats (
 	KEY idx_seats_room_status (room, status)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='座位與座位圖格子';
 
--- 4. violation_rules（違規規則）
+-- violation_rules（違規規則）
 CREATE TABLE violation_rules (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	title VARCHAR(50) NOT NULL COMMENT '違規名稱',
@@ -77,7 +77,7 @@ CREATE TABLE violation_rules (
 	UNIQUE KEY uk_violation_rules_title (title)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='違規規則';
 
--- 5. violations（違規紀錄）
+-- violations（違規紀錄）
 CREATE TABLE violations (
 	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	account VARCHAR(50) NOT NULL COMMENT '帳號',
@@ -100,7 +100,7 @@ CREATE TABLE violations (
 	KEY idx_violations_date_seat_slot (vio_date, seat_no, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='違規紀錄';
 
--- 6. announcements（公告）
+-- announcements（公告）
 CREATE TABLE announcements (
 	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	title VARCHAR(100) NOT NULL COMMENT '標題',
@@ -113,7 +113,7 @@ CREATE TABLE announcements (
 	KEY idx_announcements_pinned_created (is_pinned, created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公告';
 
--- 7. announcement_images（公告圖片）
+-- announcement_images（公告圖片）
 CREATE TABLE announcement_images (
 	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	announcement_id BIGINT UNSIGNED NOT NULL COMMENT '公告 id',
@@ -124,7 +124,7 @@ CREATE TABLE announcement_images (
 	UNIQUE KEY uk_announcement_images_sort (announcement_id, sort_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='公告圖片';
 
--- 8. rooms（場館）
+-- rooms（場館）
 CREATE TABLE rooms (
 	code CHAR(1) NOT NULL COMMENT '館別代號，單一英文字母，主鍵',
 	name VARCHAR(50) NOT NULL COMMENT '場館名稱',
@@ -132,7 +132,7 @@ CREATE TABLE rooms (
 	PRIMARY KEY (code)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='場館';
 
--- 9. room_rules（場館基本開放規則）
+-- room_rules（場館基本開放規則）
 CREATE TABLE room_rules (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	start_date DATE NOT NULL COMMENT '基本規則區間開始日',
@@ -146,7 +146,7 @@ CREATE TABLE room_rules (
 	KEY idx_room_rules_room_weekday_slot (room, weekday, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='場館基本開放規則';
 
--- 10. room_exceptions（場館開放特例）
+-- room_exceptions（場館開放特例）
 CREATE TABLE room_exceptions (
 	id INT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	start_date DATE NOT NULL COMMENT '特例開始日',
@@ -159,7 +159,7 @@ CREATE TABLE room_exceptions (
 	KEY idx_room_exceptions_range (start_date, end_date, room, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='場館開放特例';
 
--- 11. grade_settings（年級設定）
+-- grade_settings（年級設定）
 CREATE TABLE grade_settings (
 	grade TINYINT UNSIGNED NOT NULL COMMENT '年級 1/2/3，主鍵',
 	open_start DATE NOT NULL COMMENT '開放訂位開始日',
@@ -169,7 +169,7 @@ CREATE TABLE grade_settings (
 	PRIMARY KEY (grade)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='年級設定';
 
--- 12. action_logs（動作紀錄）
+-- action_logs（動作紀錄）
 CREATE TABLE action_logs (
 	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
 	account VARCHAR(50) NOT NULL COMMENT '帳號，誰做的',
@@ -182,25 +182,18 @@ CREATE TABLE action_logs (
 	KEY idx_action_logs_created (created_at)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='動作紀錄';
 
--- 13. settings（系統設定）
+-- settings（系統設定）
 CREATE TABLE settings (
 	name VARCHAR(50) NOT NULL COMMENT '設定名稱，主鍵',
 	value VARCHAR(255) NOT NULL COMMENT '設定值',
 	PRIMARY KEY (name)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='系統設定';
 
+-- 只預置程式沒有預設值的設定，其餘儲存系統設定時寫入
 INSERT INTO settings (name, value) VALUES
 	('site_title', 'K館訂位系統'),
 	('google_hd', '*'),
-	('google_client_id', ''),
-	('cancel_deadline_am', '07:00'),
-	('cancel_deadline_pm', '12:00'),
-	('cancel_deadline_nt', '15:30'),
-	('slot_end_am', '12:00'),
-	('slot_end_pm', '17:00'),
-	('slot_end_nt', '21:00'),
-	('penalty_effective_time', '13:00'),
-	('log_retention_days', '365');
+	('google_client_id', '');
 
 INSERT INTO violation_rules (title, points, suspend_days, cancel_days, is_active)
 	VALUES ('點名時未在座位', 1, 0, 0, 1);
