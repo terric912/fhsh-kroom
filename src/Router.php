@@ -10,6 +10,7 @@ class Router {
 		'_announce' => 'admin',
 		'_accounts' => 'admin',
 		'_violations' => 'admin',
+		'_history' => 'admin',
 		'_rooms' => 'admin',
 		'_settings' => 'admin',
 		'rollcall' => 'staff',

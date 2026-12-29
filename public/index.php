@@ -90,6 +90,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 					<li><a class="dropdown-item" href="_announce">公告管理</a></li>
 					<li><a class="dropdown-item" href="_accounts">帳號管理</a></li>
 					<li><a class="dropdown-item" href="_violations">違規管理</a></li>
+					<li><a class="dropdown-item" href="_history">紀錄管理</a></li>
 					<li><a class="dropdown-item" href="_rooms">場館管理</a></li>
 					<li><a class="dropdown-item" href="_settings">系統設定</a></li>
 					<li><a class="dropdown-item" href="rollcall">現場點名</a></li>
