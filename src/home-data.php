@@ -14,6 +14,6 @@ $myViolations = [];
 if ($currentUser !== null) {
 	$stmt = $pdo->prepare("SELECT vio_date, vio_rule, points, suspend_days, cancel_days, cleared_at FROM violations
 			 WHERE account = ? AND vio_date >= ? ORDER BY vio_date DESC, id DESC");
-	$stmt->execute([$account, date('Y-m-d', strtotime('-13 days'))]);
+	$stmt->execute([$currentUser['account'], date('Y-m-d', strtotime('-13 days'))]);
 	$myViolations = $stmt->fetchAll();
 }
