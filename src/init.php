@@ -71,7 +71,7 @@ try {
 		$googleUser = $auth->verifyGoogle((string) $_POST['credential']);
 		if ($googleUser === null) { exit('登入失敗！'); }
 		$auth->login($googleUser);
-		writeLog($pdo, $googleUser['account'], 'login', '');
+		writeLog($pdo, $googleUser['account'], 'login', userAgentInfo());
 		redirect('./');
 	}
 } catch (Throwable $e) {

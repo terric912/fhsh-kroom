@@ -62,6 +62,26 @@ function trimStr($source, $name) {
 	return is_string($value) ? trim($value) : '';
 }
 
+// 從 User-Agent 解析使用者環境：裝置、作業系統、瀏覽器（附主版本），給登入登出紀錄用。
+function userAgentInfo() {
+	$ua = $_SERVER['HTTP_USER_AGENT'] ?? '';
+	if ($ua === '') return '';
+	$device = preg_match('/iPad|Tablet/i', $ua) ? '平板' : (preg_match('/Mobile|iPhone|Android/i', $ua) ? '手機' : '桌機');
+	if (preg_match('/iPhone OS (\d+)[_.]/', $ua, $m) || preg_match('/CPU OS (\d+)[_.]/', $ua, $m)) $os = 'iOS ' . $m[1];
+	elseif (preg_match('/Android (\d+)/', $ua, $m)) $os = 'Android ' . $m[1];
+	elseif (str_contains($ua, 'Windows')) $os = 'Windows';
+	elseif (str_contains($ua, 'Macintosh')) $os = 'macOS';
+	elseif (str_contains($ua, 'Linux')) $os = 'Linux';
+	else $os = '';
+	if (preg_match('/Edg\/(\d+)/', $ua, $m)) $browser = 'Edge ' . $m[1];
+	elseif (preg_match('/OPR\/(\d+)/', $ua, $m)) $browser = 'Opera ' . $m[1];
+	elseif (preg_match('/CriOS\/(\d+)/', $ua, $m) || preg_match('/Chrome\/(\d+)/', $ua, $m)) $browser = 'Chrome ' . $m[1];
+	elseif (preg_match('/FxiOS\/(\d+)/', $ua, $m) || preg_match('/Firefox\/(\d+)/', $ua, $m)) $browser = 'Firefox ' . $m[1];
+	elseif (preg_match('/Version\/(\d+).*Safari/', $ua, $m)) $browser = 'Safari ' . $m[1];
+	else $browser = '';
+	return trim("{$device} {$os} / {$browser}");
+}
+
 // 寫操作紀錄：誰、做了什麼、細節，附來源 IP。
 function writeLog($pdo, $account, $action, $detail) {
 	$stmt = $pdo->prepare('INSERT INTO action_logs (account, action, detail, ip, created_at) VALUES (?, ?, ?, ?, NOW())');
