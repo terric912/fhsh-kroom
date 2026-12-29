@@ -86,7 +86,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			$stmt = $pdo->prepare('INSERT INTO violations (account, seat_no, vio_date, slot, vio_rule, points, suspend_days, cancel_days, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
 			$stmt->execute([$account, $seatNo === '' ? null : $seatNo, $postDate, $postSlot, $rule['title'], $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
-			writeLog($pdo, $currentUser['account'], 'violation', "登記 {$account} {$rule['title']} {$postDate} {$slotNames[$postSlot]} {$seatNo}");
+			writeLog($pdo, $currentUser['account'], 'violation', "{$account} {$rule['title']} {$postDate} {$slotNames[$postSlot]} {$seatNo}");
 			$_SESSION['notice'] = "已登記 {$account}「{$rule['title']}」。";
 			redirect("rollcall?date={$postDate}&slot={$postSlot}&room={$postRoom}");
 		}

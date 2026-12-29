@@ -23,6 +23,7 @@ function executeDueViolations($pdo, $penaltyTime) {
 	$due = $stmt->fetchAll();
 	foreach ($due as $v) {
 		$cancelDays = (int) $v['cancel_days'];
+		$cancelled = 0;
 		if ($cancelDays !== 0) {
 			$sql = "UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE account = ? AND cancelled_at IS NULL AND book_date >= ?";
 			$params = ["#{$v['id']}", $v['account'], $v['effective_date']];
@@ -31,9 +32,12 @@ function executeDueViolations($pdo, $penaltyTime) {
 				$sql .= ' AND book_date <= ?';
 				$params[] = date('Y-m-d', strtotime("{$v['effective_date']} +{$lastDay} days"));
 			}
-			$pdo->prepare($sql)->execute($params);
+			$stmt = $pdo->prepare($sql);
+			$stmt->execute($params);
+			$cancelled = $stmt->rowCount();
 		}
 		$pdo->prepare('UPDATE violations SET executed_at = NOW() WHERE id = ?')->execute([$v['id']]);
+		writeLog($pdo, $v['account'], 'execute_vio', "#{$v['id']}，取消訂位 {$cancelled} 筆");
 	}
 }
 
@@ -54,12 +58,12 @@ try {
 		$stmt->execute([$target]);
 		if ($stmt->fetch() !== false && $target !== $realUser['account']) {
 			$_SESSION['impersonate'] = $target;
-			writeLog($pdo, $realUser['account'], 'impersonate', "切換檢視 {$target}");
+			writeLog($pdo, $realUser['account'], 'impersonate', $target);
 		}
 		redirect('./');
 	}
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'switch_back' && $impersonator !== null) {
-		writeLog($pdo, $realUser['account'], 'switch_back', "切回管理員（原檢視 {$_SESSION['impersonate']}）");
+		writeLog($pdo, $realUser['account'], 'switch_back', "原檢視 {$_SESSION['impersonate']}");
 		unset($_SESSION['impersonate']);
 		redirect('./');
 	}
@@ -67,6 +71,7 @@ try {
 		$googleUser = $auth->verifyGoogle((string) $_POST['credential']);
 		if ($googleUser === null) { exit('登入失敗！'); }
 		$auth->login($googleUser);
+		writeLog($pdo, $googleUser['account'], 'login', '');
 		redirect('./');
 	}
 } catch (Throwable $e) {

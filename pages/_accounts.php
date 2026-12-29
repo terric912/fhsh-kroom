@@ -88,6 +88,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					}
 				}
 				$pdo->commit();
+				writeLog($pdo, $currentUser['account'], 'import_accounts', "新增 {$added} 筆、更新 {$updated} 筆");
 				// 匯入後檢查班級座號重複，有重複在結果裡報告
 				$dupCount = (int) $pdo->query('SELECT COUNT(*) FROM (SELECT cls_no FROM users WHERE cls_no IS NOT NULL GROUP BY cls_no HAVING COUNT(*) > 1) AS d')->fetchColumn();
 				redirect('_accounts?imported=' . $added . '&updated=' . $updated . '&dup=' . $dupCount);
@@ -137,6 +138,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					$stmt = $pdo->prepare('UPDATE users SET name = ?, cls_no = ?, is_staff = ?, is_admin = ?, is_active = ? WHERE account = ?');
 					$stmt->execute([$name, $clsNo === '' ? null : $clsNo, $isStaff, $isAdmin, $isActive, $account]);
 				}
+				writeLog($pdo, $currentUser['account'], $isNew ? 'add_account' : 'edit_account', "{$account} {$name}");
 				redirect('_accounts?q=' . urlencode($account));
 			}
 		}
@@ -153,6 +155,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$error = '至少要留一位管理者。';
 			} else {
 				deleteAccounts($pdo, [$account]);
+				writeLog($pdo, $currentUser['account'], 'delete_account', $account);
 				redirect('_accounts');
 			}
 		}
@@ -171,11 +174,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$error = '至少要留一位管理者，未刪除。';
 			} elseif ($action === 'batch_delete') {
 				deleteAccounts($pdo, $accounts);
+				writeLog($pdo, $currentUser['account'], 'batch_delete', count($accounts) . ' 個：' . implode('、', $accounts));
 				redirect('_accounts?deleted=' . count($accounts));
 			} else {
 				$active = $action === 'batch_disable' ? 0 : 1;
 				$stmt = $pdo->prepare("UPDATE users SET is_active = ? WHERE account IN ({$marks})");
 				$stmt->execute([$active, ...$accounts]);
+				writeLog($pdo, $currentUser['account'], $action, count($accounts) . ' 個：' . implode('、', $accounts));
 				redirect('_accounts?batched=' . count($accounts));
 			}
 		}

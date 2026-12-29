@@ -14,10 +14,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			if ($id > 0) {
 				$stmt = $pdo->prepare('UPDATE announcements SET title = ?, body = ?, is_pinned = ?, show_until = ? WHERE id = ?');
 				$stmt->execute([$title, $body, $isPinned, $showUntil, $id]);
+				writeLog($pdo, $currentUser['account'], 'edit_announce', "#{$id} {$title}");
 			} else {
 				$stmt = $pdo->prepare('INSERT INTO announcements (title, body, created_at, is_pinned, show_until, created_by) VALUES (?, ?, NOW(), ?, ?, ?)');
 				$stmt->execute([$title, $body, $isPinned, $showUntil, $currentUser['account']]);
 				$id = (int) $pdo->lastInsertId();
+				writeLog($pdo, $currentUser['account'], 'add_announce', "#{$id} {$title}");
 			}
 			foreach ((array) ($_POST['caption'] ?? []) as $imageId => $caption) {
 				$stmt = $pdo->prepare('UPDATE announcement_images SET caption = ? WHERE id = ? AND announcement_id = ?');
@@ -52,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$stmt->execute([$id]);
 		$stmt = $pdo->prepare('DELETE FROM announcements WHERE id = ?');
 		$stmt->execute([$id]);
+		if ($stmt->rowCount() > 0) writeLog($pdo, $currentUser['account'], 'delete_announce', "#{$id}");
 	} elseif ($action === 'delete_image' && $id > 0) {
 		$stmt = $pdo->prepare('SELECT file_name FROM announcement_images WHERE id = ?');
 		$stmt->execute([$id]);
@@ -59,6 +62,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			@unlink(ANNOUNCE_IMG_DIR . $fileName);
 			$stmt = $pdo->prepare('DELETE FROM announcement_images WHERE id = ?');
 			$stmt->execute([$id]);
+			writeLog($pdo, $currentUser['account'], 'delete_announce_image', "#{$id}");
 		}
 	}
 	redirect('_announce');

@@ -54,6 +54,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 			}
 			$pdo->commit();
+			writeLog($pdo, $currentUser['account'], 'add_room', "#{$code}:{$name}");
 			redirect('_rooms');
 		}
 	} elseif ($action === 'save_room') {
@@ -64,6 +65,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			$stmt = $pdo->prepare('UPDATE rooms SET name = ?, is_active = ? WHERE code = ?');
 			$stmt->execute([$name, isset($_POST['is_active']) ? 1 : 0, $code]);
+			writeLog($pdo, $currentUser['account'], 'edit_room', "#{$code}:{$name}");
 			redirect('_rooms');
 		}
 	} elseif ($action === 'delete_room') {
@@ -90,6 +92,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$stmt = $pdo->prepare('DELETE FROM violations WHERE seat_no LIKE ?');
 			$stmt->execute([$code . '%']);
 			$pdo->commit();
+			writeLog($pdo, $currentUser['account'], 'delete_room', "#{$code}:{$roomName}");
 			redirect('_rooms');
 		}
 	} elseif ($action === 'save_seats') {
@@ -126,6 +129,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$stmt->execute([$code, $row, $col, $type, $seatNo, $type === SEAT ? $status : null]);
 			}
 			$pdo->commit();
+			writeLog($pdo, $currentUser['account'], 'save_seats', "#{$code}館 {$rows}x{$cols}");
 			redirect('_rooms');
 		}
 	} elseif ($action === 'delete_interval') {
@@ -136,6 +140,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			$stmt = $pdo->prepare('DELETE FROM room_rules WHERE start_date = ? AND end_date = ?');
 			$stmt->execute([$start, $end]);
+			if ($stmt->rowCount() > 0) writeLog($pdo, $currentUser['account'], 'delete_room_rules', "{$start}～{$end}");
 			redirect('_rooms');
 		}
 	} elseif ($action === 'save_rules') {
@@ -182,6 +187,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				}
 			}
 			$pdo->commit();
+			writeLog($pdo, $currentUser['account'], $origStart === '' ? 'add_room_rules' : 'edit_room_rules', "{$editStart}～{$editEnd}");
 			redirect('_rooms?start=' . $editStart . '&end=' . $editEnd);
 		}
 	} elseif ($action === 'save_exception') {
@@ -215,6 +221,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$stmt->execute([$excStart, $excEnd, implode('', $excRooms), $slot, $state === 'open' ? 1 : 0, $excReason === '' ? null : $excReason]);
 			}
 			$pdo->commit();
+			writeLog($pdo, $currentUser['account'], $excIds === '' ? 'add_exception' : 'edit_exception', implode('', $excRooms) . " {$excStart}～{$excEnd}");
 			redirect('_rooms#exceptions');
 		}
 	} elseif ($action === 'delete_exception') {
@@ -222,6 +229,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		if ($ids) {
 			$stmt = $pdo->prepare('DELETE FROM room_exceptions WHERE id IN (' . implode(',', array_fill(0, count($ids), '?')) . ')');
 			$stmt->execute($ids);
+			writeLog($pdo, $currentUser['account'], 'delete_exception', '#' . implode('、#', $ids));
 		}
 		redirect('_rooms#exceptions');
 	}

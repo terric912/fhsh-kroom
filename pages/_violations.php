@@ -41,6 +41,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 					$stmt = $pdo->prepare('INSERT INTO violation_rules (title, points, suspend_days, cancel_days, is_active) VALUES (?, ?, ?, ?, ?)');
 					$stmt->execute([$ruleTitle, $rulePoints, $ruleSuspend, $ruleCancel, $ruleActive]);
 				}
+				writeLog($pdo, $currentUser['account'], ($ruleId !== '')? 'edit_vio_rule' : 'add_vio_rule', $ruleTitle);
 				redirect('_violations#rules');
 			} catch (PDOException $e) {
 				$ruleError = '違規名稱可能重複，未儲存。';
@@ -75,17 +76,20 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		} else {
 			$stmt = $pdo->prepare('INSERT INTO violations (account, seat_no, vio_date, slot, vio_rule, points, suspend_days, cancel_days, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
 			$stmt->execute([$account, $seatNo === '' ? null : $seatNo, $vioDate, isset($slotNames[$slot]) ? $slot : null, $rule['title'], $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
+			writeLog($pdo, $currentUser['account'], 'violation', "{$account} {$rule['title']} {$vioDate} " . ($slotNames[$slot] ?? '') . " {$seatNo}");
 			redirect('_violations');
 		}
 	} elseif ($action === 'delete_rule') {
 		$stmt = $pdo->prepare('DELETE FROM violation_rules WHERE id = ?');
 		$stmt->execute([(int) ($_POST['id'] ?? 0)]);
+		if ($stmt->rowCount() > 0) writeLog($pdo, $currentUser['account'], 'delete_vio_rule', '#' . (int) ($_POST['id'] ?? 0));
 		redirect('_violations#rules');
 	} elseif ($action === 'clear_violation') {
 		$id = (int) ($_POST['id'] ?? 0);
 		$reason = trimStr($_POST, 'clear_reason');
 		$stmt = $pdo->prepare('UPDATE violations SET cleared_by = ?, cleared_at = NOW(), clear_reason = ? WHERE id = ? AND cleared_at IS NULL');
 		$stmt->execute([$currentUser['account'], $reason === '' ? null : $reason, $id]);
+		$cleared = $stmt->rowCount();
 		// 還原被這筆違規取消的訂位，座位已被別人訂走的還原不了就留著
 		$stmt = $pdo->prepare('SELECT id, seat_no, book_date, slot FROM bookings WHERE cancel_by = ? ORDER BY book_date, slot');
 		$stmt->execute(["#{$id}"]);
@@ -104,11 +108,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		if ($failed) $notice .= '；無法還原 ' . count($failed) . ' 筆（座位或時段已被占用）';
 		$notice .= '。';
 		$failedList = $failed;
+		if ($cleared > 0) writeLog($pdo, $currentUser['account'], 'cancel_vio', "#{$id}，還原訂位 {$restored} 筆");
 	} elseif ($action === 'delete_violation') {
 		$id = (int) ($_POST['id'] ?? 0);
 		$stmt = $pdo->prepare('DELETE FROM violations WHERE id = ? AND cleared_at IS NOT NULL');
 		$stmt->execute([$id]);
-		if ($stmt->rowCount() > 0) writeLog($pdo, $currentUser['account'], 'violation', "刪除已清除違規 #{$id}");
+		if ($stmt->rowCount() > 0) writeLog($pdo, $currentUser['account'], 'delete_vio', "#{$id}");
 		redirect('_violations');
 	}
 }

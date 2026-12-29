@@ -17,7 +17,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$stmt->execute([$grade, $start, $end, $bookDays, $longDays]);
 		}
 		if ($error === '') {
-			writeLog($pdo, $realUser['account'], 'save_grades', '儲存年級設定');
+			writeLog($pdo, $realUser['account'], 'save_settings', '儲存年級設定');
 			redirect('_settings?saved=grades');
 		}
 	} elseif ($action === 'save_site') {
@@ -39,7 +39,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$db->setSetting('google_client_id', $googleClientIdInput);
 			$db->setSetting('log_retention_days', (string) $logDays);
 			foreach ($times as $name => $value) $db->setSetting($name, $value);
-			writeLog($pdo, $realUser['account'], 'save_site', '儲存系統設定');
+			writeLog($pdo, $realUser['account'], 'save_settings', '儲存系統設定');
 			redirect('_settings?saved=site');
 		}
 	}

@@ -67,3 +67,50 @@ function writeLog($pdo, $account, $action, $detail) {
 	$stmt = $pdo->prepare('INSERT INTO action_logs (account, action, detail, ip, created_at) VALUES (?, ?, ?, ?, NOW())');
 	$stmt->execute([$account, $action, $detail, $_SERVER['REMOTE_ADDR'] ?? '']);
 }
+
+// 操作紀錄動作代碼與中文名稱，寫紀錄與紀錄管理共用。
+const ACTION_NAMES = [
+	'book' => '訂位',
+	'cancel' => '取消訂位',
+	'delete_booking' => '刪除訂位紀錄',
+
+	'rollcall' => '點名',
+	'violation' => '登記違規',
+	'cancel_vio' => '清除違規',
+	'delete_vio' => '刪除違規紀錄',
+	'execute_vio' => '處分執行',
+
+	'add_announce' => '新增公告',
+	'edit_announce' => '編輯公告',
+	'delete_announce' => '刪除公告',
+	'delete_announce_image' => '刪除公告圖片',
+
+	'import_accounts' => '匯入帳號',
+	'add_account' => '新增帳號',
+	'edit_account' => '編輯帳號',
+	'delete_account' => '刪除帳號',
+	'batch_delete' => '批次刪除帳號',
+	'batch_disable' => '批次停用帳號',
+	'batch_enable' => '批次啟用帳號',
+
+	'add_room' => '新增場館',
+	'edit_room' => '編輯場館',
+	'delete_room' => '刪除場館',
+	'save_seats' => '儲存座位',
+	'add_room_rules' => '新增場館規則',
+	'edit_room_rules' => '編輯場館規則',
+	'delete_room_rules' => '刪除場館規則',
+	'add_exception' => '新增特例',
+	'edit_exception' => '編輯特例',
+	'delete_exception' => '刪除特例',
+
+	'add_vio_rule' => '新增違規規則',
+	'edit_vio_rule' => '編輯違規規則',
+	'delete_vio_rule' => '刪除違規規則',
+
+	'impersonate' => '切換檢視',
+	'switch_back' => '切回管理員',
+	'save_settings' => '儲存設定',
+	'login' => '登入',
+	'logout' => '登出',
+];
