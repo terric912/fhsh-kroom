@@ -32,15 +32,6 @@ $stmt = $pdo->prepare("SELECT MAX(DATE(created_at) + INTERVAL suspend_days DAY) 
 $stmt->execute([$account, $penaltyTime]);
 $suspendedUntil = $stmt->fetchColumn() ?: null;
 
-// 時段結束與取消截止時間，讀系統設定，沒設定用預設值
-$slotEnds = [];
-$cancelDeadlines = [];
-foreach (SLOTS as $slot => $info) {
-	$key = strtolower($slot);
-	$slotEnds[$slot] = $db->setting("slot_end_{$key}", $info['end']);
-	$cancelDeadlines[$slot] = $db->setting("cancel_deadline_{$key}", $info['deadline']);
-}
-
 // 可訂日期範圍：管理者不限；學生依年級設定，年級從班級座號第一碼判斷
 $minDate = $today;
 $maxDate = null;
@@ -136,26 +127,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		}
 		$_SESSION['notice'] = $notice;
 		redirect('./?' . http_build_query(['date' => $bookDate, 'slot' => $bookSlot, 'room' => $roomCode, 'proxy' => $proxyCode]));
-	} elseif ($action === 'cancel') {
-		$id = (int) ($_POST['id'] ?? 0);
-		$stmt = $pdo->prepare('SELECT seat_no, book_date, slot FROM bookings WHERE id = ? AND account = ? AND cancelled_at IS NULL');
-		$stmt->execute([$id, $account]);
-		$booking = $stmt->fetch();
-		if (!$booking) {
-			$notice = '找不到這筆訂位。';
-		} elseif (!$isAdmin && $booking['book_date'] === $today && $nowTime >= $cancelDeadlines[$booking['slot']]) {
-			$notice = '已過取消截止時間，不能取消。';
-		} elseif ($booking['book_date'] < $today) {
-			$notice = '過去的訂位不能取消。';
-		} else {
-			$stmt = $pdo->prepare('UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE id = ? AND cancelled_at IS NULL');
-			$stmt->execute([$impersonator['account'] ?? $account, $id]);
-			writeLog($pdo, $account, 'cancel', "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}" . ($impersonator ? ' (管理員代操作)' : ''));
-			if ($impersonator) writeLog($pdo, $impersonator['account'], 'cancel', "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']} (切換成 {$account} 取消)");
-			$notice = "已取消 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}。";
-		}
-		$_SESSION['notice'] = $notice;
-		redirect('./');
 	} elseif ($action === 'proxy_cancel') {
 		$id = (int) ($_POST['id'] ?? 0);
 		$stmt = $pdo->prepare('SELECT account, seat_no, book_date, slot FROM bookings WHERE id = ? AND create_by = ? AND cancelled_at IS NULL');

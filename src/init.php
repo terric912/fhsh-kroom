@@ -46,6 +46,14 @@ function executeDueViolations($pdo, $penaltyTime) {
 try {
 	$db = new Db($config);
 	$pdo = $db->pdo();
+	// 時段結束與取消截止時間，讀系統設定，沒設定用預設值
+	$slotEnds = [];
+	$cancelDeadlines = [];
+	foreach (SLOTS as $slot => $info) {
+		$key = strtolower($slot);
+		$slotEnds[$slot] = $db->setting("slot_end_{$key}", $info['end']);
+		$cancelDeadlines[$slot] = $db->setting("cancel_deadline_{$key}", $info['deadline']);
+	}
 	$penaltyTime = $db->setting('penalty_effective_time', PENALTY_EFFECTIVE_TIME);
 	executeDueViolations($pdo, $penaltyTime);
 	$siteTitle = $db->setting('site_title');
@@ -68,6 +76,30 @@ try {
 		writeLog($pdo, $realUser['account'], 'switch_back', "原檢視 {$_SESSION['impersonate']}");
 		unset($_SESSION['impersonate']);
 		redirect('./');
+	}
+	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cancel' && $currentUser !== null) {
+		$account = $currentUser['account'];
+		$isAdmin = (int) $currentUser['is_admin'] === 1;
+		$id = (int) ($_POST['id'] ?? 0);
+		$stmt = $pdo->prepare('SELECT seat_no, book_date, slot FROM bookings WHERE id = ? AND account = ? AND cancelled_at IS NULL');
+		$stmt->execute([$id, $account]);
+		$booking = $stmt->fetch();
+		if (!$booking) {
+			$notice = '找不到這筆訂位。';
+		} elseif (!$isAdmin && $booking['book_date'] === $today && $nowTime >= $cancelDeadlines[$booking['slot']]) {
+			$notice = '已過取消截止時間，不能取消。';
+		} elseif ($booking['book_date'] < $today) {
+			$notice = '過去的訂位不能取消。';
+		} else {
+			$stmt = $pdo->prepare('UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE id = ? AND cancelled_at IS NULL');
+			$stmt->execute([$impersonator['account'] ?? $account, $id]);
+			$slotName = SLOTS[$booking['slot']]['name'];
+			writeLog($pdo, $account, 'cancel', "{$booking['book_date']} {$slotName} {$booking['seat_no']}" . ($impersonator ? ' (管理員代操作)' : ''));
+			if ($impersonator) writeLog($pdo, $impersonator['account'], 'cancel', "{$booking['book_date']} {$slotName} {$booking['seat_no']} (切換成 {$account} 取消)");
+			$notice = "已取消 {$booking['book_date']} {$slotName} {$booking['seat_no']}。";
+		}
+		$_SESSION['notice'] = $notice;
+		redirect($_SERVER['REQUEST_URI']);
 	}
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['credential'])) {
 		$googleUser = $auth->verifyGoogle((string) $_POST['credential']);
