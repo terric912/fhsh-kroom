@@ -199,45 +199,78 @@ require __DIR__ . '/../src/booking.php';
 				<?php if ($myViolations === []): ?>
 				<p class="text-muted mb-0">近兩週沒有違規紀錄。</p>
 				<?php else: ?>
-				<ul class="list-group list-group-flush">
+				<div class="table-responsive">
+				<table class="table table-sm table-striped align-middle text-nowrap mb-0">
+					<thead><tr><th style="width:120px">日期</th><th style="width:60px">時段</th><th style="width:60px">座位</th><th style="width:240px">違規</th><th>狀態</th></tr></thead>
+					<tbody>
 					<?php foreach ($myViolations as $v): ?>
-					<li class="list-group-item d-flex flex-wrap align-items-center gap-2 <?= $v['cleared_at'] ? 'text-muted' : '' ?>">
-						<span><?= e($v['vio_date']) ?></span>
-						<span class="vio-name"><?= e($v['vio_rule']) ?></span>
-						<span class="ms-auto d-flex flex-wrap justify-content-start gap-2">
-						<?php if ((int) $v['points'] > 0): ?><span class="badge text-bg-secondary">記點 <?= (int) $v['points'] ?></span><?php endif; ?>
-						<?php if ((int) $v['suspend_days'] > 0): ?><span class="badge text-bg-danger">停權 <?= (int) $v['suspend_days'] ?> 天</span><?php endif; ?>
-						<?php if ((int) $v['cancel_days'] !== 0): ?><span class="badge text-bg-warning">取消 <?= (int) $v['cancel_days'] === -1 ? '全部訂位' : "{$v['cancel_days']} 天訂位" ?></span><?php endif; ?>
-						<?php if ($v['cleared_at']): ?><span class="badge text-bg-secondary">已清除</span><?php endif; ?>
-						</span>
-					</li>
+					<tr>
+						<td><?= e($v['vio_date']) ?></td>
+						<td><?= e($v['slot'] !== null ? ($slotNames[$v['slot']] ?? $v['slot']) : '—') ?></td>
+						<td><?= e($v['seat_no'] ?? '—') ?></td>
+						<td><?= e($v['vio_rule']) ?></td>
+						<td><div class="d-flex align-items-center gap-1">
+							<?php if ($v['appeal_result'] === 'approved'): ?>
+								<span class="badge text-bg-success">申訴通過</span>
+							<?php elseif ($v['cleared_at'] !== null): ?>
+								<span class="badge text-bg-secondary">已清除</span>
+							<?php elseif ($v['appeal_result'] === 'pending'): ?>
+								<span class="badge text-bg-info">申訴中</span>
+							<?php else: ?>
+								<?php if ($v['appeal_result'] === 'rejected'): ?><span class="badge text-bg-dark">申訴駁回</span><?php endif; ?>
+								<?php if ((int) $v['points'] > 0): ?><span class="badge text-bg-secondary">記點 <?= (int) $v['points'] ?></span><?php endif; ?>
+								<?php if ((int) $v['suspend_days'] > 0): ?><span class="badge text-bg-danger">停權 <?= (int) $v['suspend_days'] ?> 天</span><?php endif; ?>
+								<?php if ((int) $v['cancel_days'] === -1): ?><span class="badge text-bg-warning">取消全部訂位</span>
+								<?php elseif ((int) $v['cancel_days'] > 0): ?><span class="badge text-bg-warning">取消 <?= (int) $v['cancel_days'] ?> 天訂位</span><?php endif; ?>
+								<?php if (date('Y-m-d H:i') < penaltyEffectiveAt($v['created_at'], 0, $penaltyTime)): ?>
+									<span class="badge text-bg-light">處分尚未生效</span>
+									<?php if ($appealEnabled && $v['appeal_result'] === null): ?>
+									<form method="post" class="d-inline ms-auto" onsubmit="return appealViolation(this)">
+										<input type="hidden" name="action" value="appeal_violation">
+										<input type="hidden" name="id" value="<?= (int) $v['id'] ?>">
+										<input type="hidden" name="appeal_reason">
+										<button class="btn btn-sm btn-info">申訴</button>
+									</form>
+									<?php endif; ?>
+								<?php endif; ?>
+							<?php endif; ?>
+						</div></td>
+					</tr>
 					<?php endforeach; ?>
-				</ul>
+					</tbody>
+				</table>
+				</div>
 				<?php endif; ?>
 			</div>
 			<div class="tab-pane fade" id="tab-bookings">
 				<?php if ($recentBookings === []): ?>
 				<p class="text-muted mb-0">近兩週沒有訂位紀錄。</p>
 				<?php else: ?>
-				<ul class="list-group list-group-flush">
+				<div class="table-responsive">
+				<table class="table table-sm table-striped align-middle text-nowrap mb-0">
+					<thead><tr><th style="width:120px">日期</th><th style="width:60px">時段</th><th style="width:60px">座位</th><th>狀態</th></tr></thead>
+					<tbody>
 					<?php foreach ($recentBookings as $booking): ?>
-					<li class="list-group-item d-flex align-items-center gap-2 <?= $booking['cancelled_at'] ? 'text-muted' : '' ?>">
-						<span><?= e($booking['book_date']) ?> 週<?= WEEKDAY_NAMES[date('w', strtotime($booking['book_date']))] ?></span>
-						<span><?= $slotNames[$booking['slot']] ?></span>
-						<span class="badge text-bg-primary"><?= e($booking['seat_no']) ?></span>
-						<?php if ($booking['cancelled_at']): ?>
-						<span class="badge text-bg-secondary">已取消</span>
-						<?php elseif ($booking['book_date'] > $today || $isAdmin
-							|| ($booking['book_date'] === $today && $nowTime < $cancelDeadlines[$booking['slot']])): ?>
-						<form method="post" class="ms-auto" onsubmit="return confirm('確定取消 <?= e($booking['book_date']) ?> <?= $slotNames[$booking['slot']] ?> <?= e($booking['seat_no']) ?> 的訂位？')">
-							<input type="hidden" name="action" value="cancel">
-							<input type="hidden" name="id" value="<?= $booking['id'] ?>">
-							<button class="btn btn-sm btn-outline-danger">取消</button>
-						</form>
-						<?php endif; ?>
-					</li>
+					<tr>
+						<td><?= e($booking['book_date']) ?> 週<?= WEEKDAY_NAMES[date('w', strtotime($booking['book_date']))] ?></td>
+						<td><?= $slotNames[$booking['slot']] ?></td>
+						<td><span class="badge text-bg-primary"><?= e($booking['seat_no']) ?></span></td>
+						<td>
+							<?php if ($booking['cancelled_at']): ?>
+							<span class="badge text-bg-secondary">已取消</span>
+							<?php elseif ($booking['book_date'] > $today || $isAdmin || ($booking['book_date'] === $today && $nowTime < $cancelDeadlines[$booking['slot']])): ?>
+							<form method="post" class="ms-auto" onsubmit="return confirm('確定取消 <?= e($booking['book_date']) ?> <?= $slotNames[$booking['slot']] ?> <?= e($booking['seat_no']) ?> 的訂位？')">
+								<input type="hidden" name="action" value="cancel">
+								<input type="hidden" name="id" value="<?= $booking['id'] ?>">
+								<button class="btn btn-sm btn-outline-danger">取消</button>
+							</form>
+							<?php endif; ?>
+						</td>
+					</tr>
 					<?php endforeach; ?>
-				</ul>
+					</tbody>
+				</table>
+				</div>
 				<?php endif; ?>
 			</div>
 		</div>

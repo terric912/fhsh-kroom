@@ -25,19 +25,29 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$googleHd = trimStr($_POST, 'google_hd');
 		$googleClientIdInput = trimStr($_POST, 'google_client_id');
 		$logDays = (int) ($_POST['log_retention_days'] ?? 0);
+		$appealEnabledInput = isset($_POST['appeal_enabled']);
+		$autoApproveDays = (int) ($_POST['appeal_auto_approve_days'] ?? $db->setting('appeal_auto_approve_days', '0'));
+		$autoRejectDays = (int) ($_POST['appeal_auto_reject_days'] ?? $db->setting('appeal_auto_reject_days', '0'));
 		$times = [];
 		foreach (['am', 'pm', 'nt'] as $key) {
 			$times["cancel_deadline_{$key}"] = (string) ($_POST["cancel_deadline_{$key}"] ?? '');
 			$times["slot_end_{$key}"] = (string) ($_POST["slot_end_{$key}"] ?? '');
 		}
 		$times['penalty_effective_time'] = (string) ($_POST['penalty_effective_time'] ?? '');
-		if ($siteTitleInput === '' || $logDays < 0 || in_array('', $times, true)) {
+		$pendingAppeals = $appealEnabled && !$appealEnabledInput
+			? (int) $pdo->query("SELECT COUNT(*) FROM appeals WHERE result = 'pending'")->fetchColumn() : 0;
+		if ($pendingAppeals > 0) {
+			$error = "尚有 {$pendingAppeals} 筆申訴中的案件，不能關閉申訴功能。";
+		} elseif ($siteTitleInput === '' || in_array('', $times, true) || min($logDays, $autoApproveDays, $autoRejectDays) < 0) {
 			$error = '站台標題與各時間不能空白，紀錄保留天數不可為負。';
 		} else {
 			$db->setSetting('site_title', $siteTitleInput);
 			$db->setSetting('google_hd', $googleHd);
 			$db->setSetting('google_client_id', $googleClientIdInput);
 			$db->setSetting('log_retention_days', (string) $logDays);
+			$db->setSetting('appeal_enabled', $appealEnabledInput ? '1' : '0');
+			$db->setSetting('appeal_auto_approve_days', (string) $autoApproveDays);
+			$db->setSetting('appeal_auto_reject_days', (string) $autoRejectDays);
 			foreach ($times as $name => $value) $db->setSetting($name, $value);
 			writeLog($pdo, $realUser['account'], 'save_settings', '儲存系統設定');
 			redirect('_settings?saved=site');
@@ -93,6 +103,17 @@ foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
 				<label class="form-label">操作紀錄保留天數</label>
 				<input type="number" class="form-control" name="log_retention_days" value="<?= e($db->setting('log_retention_days', '365')) ?>" min="0" required>
 			</div>
+			<div class="form-check form-switch mb-3">
+				<input type="checkbox" class="form-check-input" id="appealEnabled" name="appeal_enabled" value="1" <?= $appealEnabled ? 'checked' : '' ?> onchange="toggleAppealDays(this.checked)">
+				<label class="form-check-label" for="appealEnabled">啟用違規申訴功能</label>
+			</div>
+			<div class="row g-2 mb-3" id="appealDays" <?= $appealEnabled ? '' : 'style="display:none"' ?>>
+				<div class="col-6"><label class="form-label">申訴自動通過日數</label>
+					<input type="number" class="form-control" name="appeal_auto_approve_days" value="<?= e($db->setting('appeal_auto_approve_days', '0')) ?>" min="0" placeholder="0 表示不自動核准" required></div>
+				<div class="col-6"><label class="form-label">申訴自動駁回日數</label>
+					<input type="number" class="form-control" name="appeal_auto_reject_days" value="<?= e($db->setting('appeal_auto_reject_days', '0')) ?>" min="0" placeholder="0 表示不自動駁回" required></div>
+				<div class="text-danger small">※兩者相同(皆不為0)視為自動通過；否則天數少的優先執行。</div>
+			</div>
 			<div class="mb-3">
 				<label class="form-label">處分生效時間（登記隔天）</label>
 				<input type="time" class="form-control" name="penalty_effective_time" value="<?= e($penaltyTime) ?>" required>
@@ -109,3 +130,11 @@ foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
 		<div class="card-footer d-flex"><button class="btn btn-primary ms-auto">儲存系統設定</button></div>
 	</form>
 </div>
+<script>
+function toggleAppealDays(on) {
+	const box = getElm('appealDays');
+	box.style.display = on ? '' : 'none';
+	box.querySelectorAll('input').forEach(input => input.disabled = !on);
+}
+toggleAppealDays(getElm('appealEnabled').checked);
+</script>

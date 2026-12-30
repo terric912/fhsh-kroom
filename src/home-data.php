@@ -12,8 +12,8 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 // 近兩週違規紀錄
 $myViolations = [];
 if ($currentUser !== null) {
-	$stmt = $pdo->prepare("SELECT vio_date, vio_rule, points, suspend_days, cancel_days, cleared_at FROM violations
-			 WHERE account = ? AND vio_date >= ? ORDER BY vio_date DESC, id DESC");
+	$stmt = $pdo->prepare("SELECT v.*, a.result AS appeal_result FROM violations v LEFT JOIN appeals a ON a.vio_id = v.id
+			 WHERE v.account = ? AND v.vio_date >= ? ORDER BY v.vio_date DESC, v.id DESC");
 	$stmt->execute([$currentUser['account'], date('Y-m-d', strtotime('-13 days'))]);
 	$myViolations = $stmt->fetchAll();
 }

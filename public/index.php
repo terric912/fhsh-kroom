@@ -46,7 +46,6 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		.announce-img { max-height: 300px; }
 		.seat-grid-wrap { place-items: safe center; }
 		.seat-btn { white-space: nowrap; }
-		.vio-name { flex: 1 1 auto; min-width: 0; overflow-wrap: anywhere; }
 		.site-footer { background: url('img/footer_bg.png') no-repeat #808080; min-height: 70px; }
 		@media (max-width: 576px) { .site-footer { background-position-x: -56px;} }
 	</style>
@@ -55,6 +54,12 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		function queryOne(qstr) { return document.querySelector(qstr); }
 		function queryAll(qstr) { return document.querySelectorAll(qstr); }
 		function showModal(id) { bootstrap.Modal.getOrCreateInstance(getElm(id)).show(); }
+		function appealViolation(form) {
+			const reason = prompt('申訴原因：');
+			if (reason === null || reason.trim() === '') return false;
+			form.querySelector('[name=appeal_reason]').value = reason.trim().slice(0, 100);
+			return true;
+		}
 	</script>
 </head>
 <body class="d-flex flex-column min-vh-100">

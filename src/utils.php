@@ -99,6 +99,9 @@ const ACTION_NAMES = [
 	'cancel_vio' => '清除違規',
 	'delete_vio' => '刪除違規紀錄',
 	'execute_vio' => '處分執行',
+	'appeal_vio' => '申訴違規',
+	'approve_appeal' => '申訴通過',
+	'reject_appeal' => '申訴駁回',
 
 	'add_announce' => '新增公告',
 	'edit_announce' => '編輯公告',

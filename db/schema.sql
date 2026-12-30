@@ -1,5 +1,5 @@
 -- 鳳新K館訂位系統 建表 SQL（MySQL）
--- 2026-12-18 定版，共 13 張表。
+-- 2026-12-29 定版，共 14 張表。
 
 SET NAMES utf8mb4;
 
@@ -99,6 +99,19 @@ CREATE TABLE violations (
 	KEY idx_violations_date (vio_date),
 	KEY idx_violations_date_seat_slot (vio_date, seat_no, slot)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='違規紀錄';
+
+-- appeals（違規申訴，一筆違規最多一筆）
+CREATE TABLE appeals (
+	id BIGINT UNSIGNED NOT NULL AUTO_INCREMENT COMMENT '流水號，主鍵',
+	vio_id BIGINT UNSIGNED NOT NULL COMMENT '違規流水號',
+	reason VARCHAR(100) NOT NULL COMMENT '申訴原因',
+	result VARCHAR(10) NOT NULL DEFAULT 'pending' COMMENT 'pending/approved/rejected',
+	created_at DATETIME NOT NULL COMMENT '申訴時間',
+	reviewed_by VARCHAR(50) NULL COMMENT '審核人帳號，或系統自動審核',
+	reviewed_at DATETIME NULL COMMENT '審核時間',
+	PRIMARY KEY (id),
+	UNIQUE KEY uq_appeals_vio_id (vio_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='違規申訴';
 
 -- announcements（公告）
 CREATE TABLE announcements (

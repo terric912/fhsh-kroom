@@ -108,6 +108,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 		$notice .= '。';
 		$failedList = $failed;
 		if ($cleared > 0) writeLog($pdo, $currentUser['account'], 'cancel_vio', "#{$id}，還原訂位 {$restored} 筆");
+	} elseif ($action === 'approve_appeal' && $appealEnabled) {
+		$id = (int) ($_POST['id'] ?? 0);
+		$stmt = $pdo->prepare("UPDATE appeals SET result = 'approved', reviewed_by = ?, reviewed_at = NOW() WHERE vio_id = ? AND result = 'pending'");
+		$stmt->execute([$currentUser['account'], $id]);
+		if ($stmt->rowCount() > 0) {
+			$pdo->prepare("UPDATE violations SET cleared_by = ?, cleared_at = NOW(), clear_reason = '申訴通過' WHERE id = ? AND cleared_at IS NULL")->execute([$currentUser['account'], $id]);
+			writeLog($pdo, $currentUser['account'], 'approve_appeal', "#{$id}");
+			$notice = '申訴已通過，違規已清除。';
+		}
+	} elseif ($action === 'reject_appeal' && $appealEnabled) {
+		$id = (int) ($_POST['id'] ?? 0);
+		$points = (int) ($_POST['points'] ?? 0);
+		$suspend = (int) ($_POST['suspend_days'] ?? 0);
+		$cancel = (int) ($_POST['cancel_days'] ?? 0);
+		$stmt = $pdo->prepare("SELECT 1 FROM violations v JOIN appeals a ON a.vio_id = v.id WHERE v.id = ? AND v.cleared_at IS NULL AND a.result = 'pending'");
+		$stmt->execute([$id]);
+		if ($stmt->fetchColumn() === false) {
+			$error = '這筆申訴已處理或不存在。';
+		} elseif ($points < 0 || $suspend < 0 || $cancel < -1) {
+			$error = '記點、停權不可為負，取消天數最小 -1。';
+		} else {
+			$stmt = $pdo->prepare("UPDATE appeals SET result = 'rejected', reviewed_by = ?, reviewed_at = NOW() WHERE vio_id = ? AND result = 'pending'");
+			$stmt->execute([$currentUser['account'], $id]);
+			$rejected = $stmt->rowCount() > 0;
+			if ($rejected) $pdo->prepare('UPDATE violations SET points = ?, suspend_days = ?, cancel_days = ? WHERE id = ?')->execute([$points, $suspend, $cancel, $id]);
+			if ($rejected) {
+				writeLog($pdo, $currentUser['account'], 'reject_appeal', "#{$id} 記點 {$points} 停權 {$suspend} 取消 {$cancel}");
+				$notice = '申訴已駁回，處分依生效時間執行。';
+			}
+		}
 	} elseif ($action === 'delete_violation') {
 		$id = (int) ($_POST['id'] ?? 0);
 		$stmt = $pdo->prepare('DELETE FROM violations WHERE id = ? AND cleared_at IS NOT NULL');
@@ -157,7 +187,7 @@ if ($page > $pages) $page = $pages;
 $offset = ($page - 1) * $per;
 $limitSql = $per > 0 ? "LIMIT {$per} OFFSET {$offset}" : '';
 $last_cancelled_date = "(SELECT MAX(book_date) FROM bookings WHERE cancel_by = CONCAT('#', v.id)) AS last_cancelled_date";
-$stmt = $pdo->prepare("SELECT v.*, u.name, u.cls_no, {$last_cancelled_date} FROM violations v LEFT JOIN users u ON u.account = v.account {$whereSql} ORDER BY v.vio_date DESC, v.id DESC {$limitSql}");
+$stmt = $pdo->prepare("SELECT v.*, u.name, u.cls_no, a.result AS appeal_result, a.reason AS appeal_reason, a.reviewed_at, {$last_cancelled_date} FROM violations v LEFT JOIN users u ON u.account = v.account LEFT JOIN appeals a ON a.vio_id = v.id {$whereSql} ORDER BY v.vio_date DESC, v.id DESC {$limitSql}");
 $stmt->execute($params);
 $violations = $stmt->fetchAll();
 $rules = $pdo->query('SELECT * FROM violation_rules ORDER BY id')->fetchAll();
@@ -199,10 +229,9 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 			<?php foreach ($violations as $v): ?>
 			<?php
 			$createdDate = date('Y-m-d', strtotime($v['created_at']));
-			// 處分隔天生效，生效日為停權第 1 天，停權到登記日加停權天數那天為止
-			$isSuspending = !$v['cleared_at'] && (int) $v['suspend_days'] > 0
-				&& date('Y-m-d H:i') >= date('Y-m-d ' . $penaltyTime, strtotime("{$createdDate} +1 day"))
-				&& $today <= date('Y-m-d', strtotime("{$createdDate} +{$v['suspend_days']} days"));
+			$effectiveAt = penaltyEffectiveAt($v['created_at'], $v['reviewed_at'], $penaltyTime);
+			$until = date('Y-m-d', strtotime($effectiveAt) + ((int) $v['suspend_days'] - 1) * 86400);
+			$isSuspending = (!$v['cleared_at']) && ($v['appeal_result'] !== 'pending') && ((int) $v['suspend_days'] > 0) && (date('Y-m-d H:i:s') >= $effectiveAt) && ($today <= $until);
 			$canRestore = !$v['cleared_at'] && $v['last_cancelled_date'] && $v['last_cancelled_date'] >= $today;
 			$cancelText = (int) $v['cancel_days'] === -1 ? '全部訂位' : "{$v['cancel_days']} 天訂位";
 			$detail = "記點：{$v['points']}<br>停權：{$v['suspend_days']} 天<br>取消：{$cancelText}";
@@ -214,12 +243,14 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 				<td><?= e($v['name'] ?? '') ?></td>
 				<td><?= $v['slot'] ? e($slotNames[$v['slot']] ?? $v['slot']) : '' ?> <span class="badge text-bg-primary"><?= e($v['seat_no'] ?? '') ?></span></td>
 				<td><?= e($v['vio_rule']) ?></td>
-				<td class="d-flex gap-1">
+				<td><div class="d-flex gap-1">
 					<button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="popover" data-bs-trigger="click" data-bs-placement="left" data-bs-container="body" data-bs-html="true" data-bs-content="<?= e($detail) ?>" aria-label="處分明細"><i class="bi bi-eye"></i></button>
-					<span class="text-nowrap small"><?= e($v['created_by']) ?><br><?= e($v['created_at']) ?></span></td>
+					<span class="text-nowrap small"><?= e($v['created_by']) ?><br><?= e($v['created_at']) ?></span></div></td>
 				<td class="small">
-					<?php if ($v['cleared_at']): ?>已清除<?= ($v['clear_reason'] ? '：' . e($v['clear_reason']) : '') ?><br><?= e($v['cleared_by']) ?> (<?= e($v['cleared_at']) ?>)
+					<?php if ($v['appeal_result'] === 'pending' && !$v['cleared_at']): ?><span class="badge text-bg-info">申訴中</span>：<?= e($v['appeal_reason']) ?>
+					<?php elseif ($v['cleared_at']): ?>已清除<?= ($v['clear_reason'] ? '：' . e($v['clear_reason']) : '') ?><br><?= e($v['cleared_by']) ?> (<?= e($v['cleared_at']) ?>)
 					<?php else: ?>
+					<?php if ($v['appeal_result'] === 'rejected'): ?><span class="badge text-bg-dark">申訴駁回</span><?php endif; ?>
 					<?php if ($isSuspending): ?><span class="badge text-bg-danger">停權中</span><?php endif; ?>
 					<?php if ($canRestore): ?><span class="badge text-bg-warning">尚可回復訂位</span><?php endif; ?>
 					<?php endif; ?>
@@ -231,6 +262,11 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 						<input type="hidden" name="id" value="<?= (int) $v['id'] ?>">
 						<button class="btn btn-sm btn-outline-danger">刪除</button>
 					</form>
+					<?php elseif ($appealEnabled && $v['appeal_result'] === 'pending'): ?>
+					<button type="button" class="btn btn-sm btn-warning" onclick="openAppeal(this)" <?php
+						printf("data-id='%d' data-student='%s(%s)' data-rule='%s' data-reason='%s' data-points='%d' data-suspend='%d' data-cancel='%d'", 
+							$v['id'], e($v['name'] ?? ''), e($v['account']), e($v['vio_rule']), e($v['appeal_reason'] ?? ''), $v['points'], $v['suspend_days'], $v['cancel_days']);
+					?>>審核</button>
 					<?php else: ?>
 					<form method="post" class="d-inline" onsubmit="return clearViolation(this)">
 						<input type="hidden" name="action" value="clear_violation">
@@ -289,6 +325,42 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 		<?php else: ?>
 		<p class="text-muted mb-0">請先新增違規規則。</p>
 		<?php endif; ?>
+	</div>
+</div>
+
+<div class="modal fade" id="appealModal" tabindex="-1" aria-labelledby="appealModalTitle" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-header">
+				<h5 class="modal-title fw-bold" id="appealModalTitle">審核申訴</h5>
+				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
+			</div>
+			<form method="post">
+			<div class="modal-body">
+				<input type="hidden" name="id" id="appealId">
+				<p class="mb-1"><span id="appealStudent" class="fw-semibold"></span>　<span id="appealRule"></span></p>
+				<p class="mb-3">申訴原因：<span id="appealReason"></span></p><hr>
+				<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+					<label class="form-label mb-0 fw-semibold" style="width:3rem" for="appealPoints">記點</label>
+					<input class="form-control w-auto" type="number" name="points" id="appealPoints" min="0" style="width:6rem"> 點
+				</div>
+				<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+					<label class="form-label mb-0 fw-semibold" style="width:3rem" for="appealSuspend">停權</label>
+					<input class="form-control w-auto" type="number" name="suspend_days" id="appealSuspend" min="0" style="width:6rem" placeholder="0不執行"> 天
+				</div>
+				<div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+					<label class="form-label mb-0 fw-semibold" style="width:3rem" for="appealCancel">取消</label>
+					<input class="form-control w-auto" type="number" name="cancel_days" id="appealCancel" min="-1" style="width:6rem" placeholder="0不執行，-1 表示全部取消"> 天的訂位
+				</div>
+				<p class="text-muted small m-0">通過：清除這筆違規，不執行處分。<br>駁回：處分依生效時間執行，可調整上面三個數字。</p>
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">取消</button>
+				<button class="btn btn-danger" name="action" value="reject_appeal">駁回</button>
+				<button class="btn btn-success" name="action" value="approve_appeal">通過</button>
+			</div>
+			</form>
+		</div>
 	</div>
 </div>
 
@@ -375,6 +447,17 @@ document.addEventListener('DOMContentLoaded', () => {
 	queryAll('[data-bs-toggle="popover"]').forEach(el => new bootstrap.Popover(el));
 	queryAll('#tb_result tr > :is(th, td):nth-child(-n+5)').forEach(cell => cell.classList.add('text-center'));
 });
+
+function openAppeal(btn) {
+	getElm('appealId').value = btn.dataset.id;
+	getElm('appealStudent').textContent = btn.dataset.student;
+	getElm('appealRule').textContent = btn.dataset.rule;
+	getElm('appealReason').textContent = btn.dataset.reason;
+	getElm('appealPoints').value = btn.dataset.points;
+	getElm('appealSuspend').value = btn.dataset.suspend;
+	getElm('appealCancel').value = btn.dataset.cancel;
+	showModal('appealModal');
+}
 
 function openViolation() {
 	showModal('violationModal');

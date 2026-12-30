@@ -29,6 +29,8 @@ try {
 		$cancelDeadlines[$slot] = $db->setting("cancel_deadline_{$key}", $info['deadline']);
 	}
 	$penaltyTime = $db->setting('penalty_effective_time', PENALTY_EFFECTIVE_TIME);
+	$appealEnabled = $db->setting('appeal_enabled', '0') === '1';
+	autoReviewAppeals($pdo, $db, $appealEnabled);
 	executeDueViolations($pdo, $penaltyTime);
 	$siteTitle = $db->setting('site_title');
 	$googleClientId = $db->setting('google_client_id');

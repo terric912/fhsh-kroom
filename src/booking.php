@@ -24,13 +24,15 @@ function roomOpenState($pdo, $date, $slot) {
 }
 
 // 帳號目前停權到哪一天（停權最後一天），沒停權是 null。
-$stmt = $pdo->prepare("SELECT MAX(DATE(created_at) + INTERVAL suspend_days DAY) FROM violations
-		WHERE account = ? AND cleared_at IS NULL AND suspend_days > 0
-			AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, CONCAT(?, ':00')) <= NOW()
-			AND DATE(created_at) + INTERVAL suspend_days DAY >= CURDATE()"
-);
-$stmt->execute([$account, $penaltyTime]);
-$suspendedUntil = $stmt->fetchColumn() ?: null;
+$stmt = $pdo->prepare("SELECT v.created_at, v.suspend_days, a.reviewed_at FROM violations v LEFT JOIN appeals a ON a.vio_id = v.id
+		 WHERE v.account = ? AND v.cleared_at IS NULL AND v.suspend_days > 0 AND (a.result IS NULL OR a.result <> 'pending')");
+$stmt->execute([$account]);
+$suspendedUntil = null;
+foreach ($stmt->fetchAll() as $v) {
+	$effectiveAt = penaltyEffectiveAt($v['created_at'], $v['reviewed_at'], $penaltyTime);
+	$until = date('Y-m-d', strtotime($effectiveAt) + ((int) $v['suspend_days'] - 1) * 86400);
+	if ($effectiveAt <= date('Y-m-d H:i:s') && $until >= date('Y-m-d')) $suspendedUntil = max($suspendedUntil ?? $until, $until);
+}
 
 // 可訂日期範圍：管理者不限；學生依年級設定，年級從班級座號第一碼判斷
 $minDate = $today;
