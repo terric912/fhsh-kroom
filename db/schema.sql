@@ -13,6 +13,7 @@ CREATE TABLE users (
 	is_active TINYINT(1) NOT NULL DEFAULT 0 COMMENT '啟用中旗標，新帳號待啟用為 0',
 	last_login_at DATETIME NULL COMMENT '最後登入時間',
 	last_login_ip VARCHAR(50) NULL COMMENT '最後登入 IP',
+	nav_items VARCHAR(100) NULL COMMENT '手機底部導覽自選項目，逗號分隔代碼',
 	PRIMARY KEY (account),
 	KEY idx_users_cls_no (cls_no)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='帳號';

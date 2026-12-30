@@ -18,6 +18,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 	http_response_code(403);
 	$page = 'error';
 }
+$currentPage = $page;
 ?>
 <!doctype html>
 <html lang="zh-Hant">
@@ -48,6 +49,10 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		.seat-btn { white-space: nowrap; }
 		.site-footer { background: url('img/footer_bg.png') no-repeat #808080; min-height: 70px; }
 		@media (max-width: 576px) { .site-footer { background-position-x: -56px;} }
+		.bottom-nav { position: fixed; left: 1rem; right: 1rem; bottom: 1rem; z-index: 1030; background: #fff; border-radius: 2rem; box-shadow: 0 .25rem 1rem rgba(0,0,0,.25); }
+		.bottom-nav a { color: #6c757d; text-decoration: none; padding: .6rem 0; }
+		.bottom-nav a.active { color: #0d6efd; font-weight: bold; }
+		@media (max-width: 767.98px) { body { padding-bottom: 5.5rem; } }
 	</style>
 	<script>
 		function getElm(id) { return document.getElementById(id); }
@@ -118,19 +123,25 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 						$greetings="嗨！ {$currentUser['name']} {$emoji[array_rand($emoji)]}"; ?>
 					<li><span class="dropdown-item-text"><?= e($greetings) ?></span></li>
 					<li><hr class="dropdown-divider"></li>
+					<li><a class="dropdown-item" href="./"><i class="bi <?= NAV_ITEMS['home'][2] ?> me-2"></i>回首頁</a></li>
 	<?php if (!empty($currentUser['is_admin'])): ?>
-					<li><a class="dropdown-item" href="_announce">公告管理</a></li>
-					<li><a class="dropdown-item" href="_accounts">帳號管理</a></li>
-					<li><a class="dropdown-item" href="_violations">違規管理</a></li>
-					<li><a class="dropdown-item" href="_history">紀錄管理</a></li>
-					<li><a class="dropdown-item" href="_rooms">場館管理</a></li>
-					<li><a class="dropdown-item" href="_settings">系統設定</a></li>
-					<li><a class="dropdown-item" href="rollcall">現場點名</a></li>
+		<?php $adm_menu = [
+				'_announce' => '公告管理',
+				'_accounts' => '帳號管理',
+				'_violations' => '違規管理',
+				'_history' => '紀錄管理',
+				'_rooms' => '場館管理',
+				'_settings' => '系統設定',
+				'rollcall' => '現場點名',
+			];
+			foreach ($adm_menu as $code => $label): ?>
+					<li><a class="dropdown-item" href="<?= e($code) ?>"><i class="bi <?= NAV_ITEMS[$code][2] ?> me-2"></i><?= e($label) ?></a></li>
+		<?php endforeach; ?>
 	<?php elseif (!empty($currentUser['is_staff'])): ?>
-					<li><a class="dropdown-item" href="rollcall">現場點名</a></li>
+					<li><a class="dropdown-item" href="rollcall"><i class="bi <?= NAV_ITEMS['rollcall'][2] ?> me-2"></i>現場點名</a></li>
 	<?php endif; ?>
-					<li><a class="dropdown-item" href="records">我的紀錄</a></li>
-					<li><a class="dropdown-item" href="logout">登出</a></li>
+					<li><a class="dropdown-item" href="records"><i class="bi <?= NAV_ITEMS['records'][2] ?> me-2"></i>個人專區</a></li>
+					<li><a class="dropdown-item" href="logout"><i class="bi bi-box-arrow-right me-2"></i>登出</a></li>
 				</ul>
 			</div>
 <?php endif; ?>
@@ -160,6 +171,23 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		</div>
 	</div>
 </div>
+<?php if ($currentUser !== null): ?>
+<nav class="bottom-nav d-flex d-md-none text-center">
+<?php foreach (navUserItems($currentUser) as $code): $item = NAV_ITEMS[$code]; ?>
+	<a href="<?= e($item[1]) ?>" class="flex-fill<?= $currentPage === $code ? ' active' : '' ?>"
+		data-nav="<?= e($code) ?>"><i class="bi <?= e($item[2]) ?> d-block fs-5"></i><?= e($item[0]) ?></a>
+<?php endforeach; ?>
+</nav>
+<script>
+const bookingCard = getElm('booking');
+if (bookingCard) {
+	new IntersectionObserver(entries => {
+		const code = entries[0].isIntersecting ? 'booking' : 'home';
+		queryAll('.bottom-nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === code));
+	}, { rootMargin: '0px 0px -70% 0px' }).observe(bookingCard);
+}
+</script>
+<?php endif; ?>
 <footer class="site-footer text-light d-flex"><div class="align-content-end ms-auto pe-2 d-none d-sm-block">Copyright &copy; reserved.</div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 </body>

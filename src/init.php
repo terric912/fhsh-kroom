@@ -53,6 +53,15 @@ try {
 		unset($_SESSION['impersonate']);
 		redirect('./');
 	}
+	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'save_nav' && $currentUser !== null) {
+		$allowed = navAllowedItems($currentUser);
+		$items = array_values(array_unique(array_filter(explode(',', trimStr($_POST, 'nav_items')), fn($code) => isset($allowed[$code]))));
+		if ($items && count($items) <= 5) {
+			$stmt = $pdo->prepare('UPDATE users SET nav_items = ? WHERE account = ?');
+			$stmt->execute([implode(',', $items), $currentUser['account']]);
+		}
+		redirect($_SERVER['REQUEST_URI']);
+	}
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'appeal_violation' && $appealEnabled && $currentUser !== null) {
 		$id = (int) ($_POST['id'] ?? 0);
 		$reason = trimStr($_POST, 'appeal_reason');
