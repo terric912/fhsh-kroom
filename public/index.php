@@ -31,7 +31,6 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet">
 	<style>
-		body { padding-bottom: 90px; }
 		.table thead th { background-color: #f8f9fa; }
 		.table :is(th, td):first-child { padding-left: 1rem; }
 		.google-circle { width:40px; height:40px; border-radius:50%; background:white; display:grid; place-items:center; transition: all 0.2s; }
@@ -58,7 +57,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		function showModal(id) { bootstrap.Modal.getOrCreateInstance(getElm(id)).show(); }
 	</script>
 </head>
-<body>
+<body class="d-flex flex-column min-vh-100">
 <nav class="navbar navbar-expand-lg navbar-dark site-nav">
 	<div class="container-fluid">
 		<a class="navbar-brand fw-bold" href="./"><?= e($siteTitle) ?></a>
@@ -107,7 +106,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		</div>
 	</div>
 </nav>
-<main class="container py-4">
+<main class="container py-4 flex-grow-1">
 <?php if (!empty($impersonator)): ?>
 <div class="alert alert-info d-flex align-items-center gap-2">
 	<span>正在以 <?= e($currentUser['name']) ?>（<?= e($currentUser['account']) ?>）身分檢視</span>
@@ -116,7 +115,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 <?php endif; ?>
 <?php require __DIR__ . '/../pages/' . $page . '.php'; ?>
 </main>
-<footer class="site-footer fixed-bottom text-light d-flex"><div class="align-content-end ms-auto pe-2 d-none d-sm-block">Copyright &copy; reserved.</div></footer>
+<footer class="site-footer text-light d-flex"><div class="align-content-end ms-auto pe-2 d-none d-sm-block">Copyright &copy; reserved.</div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
