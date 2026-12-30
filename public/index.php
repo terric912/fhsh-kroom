@@ -54,11 +54,37 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 		function queryOne(qstr) { return document.querySelector(qstr); }
 		function queryAll(qstr) { return document.querySelectorAll(qstr); }
 		function showModal(id) { bootstrap.Modal.getOrCreateInstance(getElm(id)).show(); }
+		function askModal(message, mode) {
+				const withInput = mode === 'prompt';
+			return new Promise(resolve => {
+				const modal = getElm('askModal');
+				const input = getElm('askInput');
+				getElm('askMessage').textContent = message;
+				input.classList.toggle('d-none', !withInput);
+				getElm('askCancel').classList.toggle('d-none', mode === 'alert');
+				input.value = '';
+				let result = withInput ? null : false;
+				modal.addEventListener('hidden.bs.modal', () => resolve(result), {once: true});
+				getElm('askOk').onclick = () => { result = withInput ? input.value : true; bootstrap.Modal.getInstance(modal).hide(); };
+				showModal('askModal');
+				input.onkeydown = event => { if (event.key === 'Enter') getElm('askOk').click(); };
+				if (withInput) modal.addEventListener('shown.bs.modal', () => input.focus(), {once: true});
+			});
+		}
+		function confirmModal(message) { return askModal(message, 'confirm'); }
+		function promptModal(message) { return askModal(message, 'prompt'); }
+		function alertModal(message) { return askModal(message, 'alert'); }
+		function confirmSubmit(form, message) {
+			confirmModal(message).then(ok => { if (ok) form.submit(); });
+			return false;
+		}
 		function appealViolation(form) {
-			const reason = prompt('申訴原因：');
-			if (reason === null || reason.trim() === '') return false;
-			form.querySelector('[name=appeal_reason]').value = reason.trim().slice(0, 100);
-			return true;
+			promptModal('申訴原因：').then(reason => {
+				if (reason === null || reason.trim() === '') return;
+				form.querySelector('[name=appeal_reason]').value = reason.trim().slice(0, 100);
+				form.submit();
+			});
+			return false;
 		}
 	</script>
 </head>
@@ -76,7 +102,7 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 				fetch('./', { method:'POST', headers:{'Content-Type': 'application/x-www-form-urlencoded'},
 					body:'credential='+encodeURIComponent(response.credential)
 				}).then(r => r.text()).then(t => {
-					if (t.startsWith("登入失敗")) { alert(t); console.log(t); } else { location.reload(); }
+					if (t.startsWith("登入失敗")) { alertModal(t); console.log(t); } else { location.reload(); }
 				});
 			}
 			</script>
@@ -120,6 +146,20 @@ if ($permission === 'admin' && empty($currentUser['is_admin'])) {
 <?php endif; ?>
 <?php require __DIR__ . '/../pages/' . $page . '.php'; ?>
 </main>
+<div class="modal fade" id="askModal" tabindex="-1" aria-hidden="true">
+	<div class="modal-dialog">
+		<div class="modal-content">
+			<div class="modal-body">
+				<p id="askMessage" class="mb-3" style="white-space:pre-line"></p>
+				<input class="form-control d-none" id="askInput" maxlength="100">
+			</div>
+			<div class="modal-footer">
+				<button type="button" class="btn btn-outline-secondary" id="askCancel" data-bs-dismiss="modal">取消</button>
+				<button type="button" class="btn btn-primary" id="askOk">確定</button>
+			</div>
+		</div>
+	</div>
+</div>
 <footer class="site-footer text-light d-flex"><div class="align-content-end ms-auto pe-2 d-none d-sm-block">Copyright &copy; reserved.</div></footer>
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/js/bootstrap.bundle.min.js"></script>
 </body>

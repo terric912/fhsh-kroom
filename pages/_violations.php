@@ -257,7 +257,7 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 				</td>
 				<td>
 					<?php if ($v['cleared_at']): ?>
-					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這筆已清除的違規紀錄？刪除後無法復原。')">
+					<form method="post" class="d-inline" onsubmit="return confirmSubmit(this, '確定刪除這筆已清除的違規紀錄？刪除後無法復原。')">
 						<input type="hidden" name="action" value="delete_violation">
 						<input type="hidden" name="id" value="<?= (int) $v['id'] ?>">
 						<button class="btn btn-sm btn-outline-danger">刪除</button>
@@ -313,7 +313,7 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 					<span class="badge text-bg-warning">取消 <?= (int) $rule['cancel_days'] === -1 ? '全部訂位' : "{$rule['cancel_days']} 天訂位" ?></span>
 				<?php endif; ?>
 					<button type="button" class="btn btn-sm btn-outline-primary" onclick='openRule(<?= js($rule) ?>)'>編輯</button>
-					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這條規則？已登記的紀錄不受影響。')">
+					<form method="post" class="d-inline" onsubmit="return confirmSubmit(this, '確定刪除這條規則？已登記的紀錄不受影響。')">
 						<input type="hidden" name="action" value="delete_rule">
 						<input type="hidden" name="id" value="<?= (int) $rule['id'] ?>">
 						<button class="btn btn-sm btn-outline-danger">刪除</button>
@@ -480,9 +480,11 @@ function openRule(data = null) {
 	openRuleModal();
 }
 function clearViolation(form) {
-	const reason = prompt('清除這筆違規？原因選填，取消則不清除。');
-	if (reason === null) return false;
-	form.querySelector('[name=clear_reason]').value = reason.trim().slice(0, 100);
-	return true;
+	promptModal('清除這筆違規？原因選填，取消則不清除。').then(reason => {
+		if (reason === null) return;
+		form.querySelector('[name=clear_reason]').value = reason.trim().slice(0, 100);
+		form.submit();
+	});
+	return false;
 }
 </script>

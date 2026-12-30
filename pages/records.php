@@ -87,7 +87,7 @@ $curPage = $tab === 'violations' ? $vioPage : $bookPage;
 			<?php if ($b['cancelled_at']): ?>
 			<span class="badge text-bg-secondary">已取消</span>
 			<?php elseif ($b['book_date'] > $today || $isAdmin || ($b['book_date'] === $today && $nowTime < $cancelDeadlines[$b['slot']])): ?>
-			<form method="post" class="ms-auto" onsubmit="return confirm('確定取消 <?= e($b['book_date']) ?> <?= $slotNames[$b['slot']] ?> <?= e($b['seat_no']) ?> 的訂位？')">
+			<form method="post" class="ms-auto" onsubmit="return confirmSubmit(this, '<?php printf('確定取消 %s %s %s 的訂位？', e($b['book_date']), e($slotNames[$b['slot']]), e($b['seat_no'])); ?>')">
 				<input type="hidden" name="action" value="cancel">
 				<input type="hidden" name="id" value="<?= $b['id'] ?>">
 				<button class="btn btn-sm btn-outline-danger">取消</button>

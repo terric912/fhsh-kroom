@@ -25,7 +25,7 @@ require __DIR__ . '/../src/booking.php';
 				<?= $slotName ?>：
 				<strong class="badge fs-6 text-bg-primary"><?= e($myToday[$s]['seat_no']) ?></strong>
 				<?php if ($isAdmin || $nowTime < $cancelDeadlines[$s]): ?>
-				<form method="post" class="d-inline" onsubmit="return confirm('確定取消 <?= e($today) ?> <?= $slotName ?> <?= e($myToday[$s]['seat_no']) ?> 的訂位？')">
+				<form method="post" class="d-inline" onsubmit="return confirmSubmit(this, '<?php printf('確定取消 %s %s %s 的訂位？', e($today), e($slotName), e($myToday[$s]['seat_no'])); ?>')">
 					<input type="hidden" name="action" value="cancel">
 					<input type="hidden" name="id" value="<?= $myToday[$s]['id'] ?>">
 					<button class="btn btn-link text-danger"><i class="bi bi-trash"></i></button>
@@ -259,7 +259,7 @@ require __DIR__ . '/../src/booking.php';
 							<?php if ($booking['cancelled_at']): ?>
 							<span class="badge text-bg-secondary">已取消</span>
 							<?php elseif ($booking['book_date'] > $today || $isAdmin || ($booking['book_date'] === $today && $nowTime < $cancelDeadlines[$booking['slot']])): ?>
-							<form method="post" class="ms-auto" onsubmit="return confirm('確定取消 <?= e($booking['book_date']) ?> <?= $slotNames[$booking['slot']] ?> <?= e($booking['seat_no']) ?> 的訂位？')">
+							<form method="post" class="ms-auto" onsubmit="return confirmSubmit(this, '<?php printf('確定取消 %s %s %s 的訂位？', e($booking['book_date']), e($slotNames[$booking['slot']]), e($booking['seat_no'])); ?>')">
 								<input type="hidden" name="action" value="cancel">
 								<input type="hidden" name="id" value="<?= $booking['id'] ?>">
 								<button class="btn btn-sm btn-outline-danger">取消</button>
@@ -295,16 +295,16 @@ require __DIR__ . '/../src/booking.php';
 	<input type="hidden" name="proxy" value="<?= e($proxyCode) ?>">
 </form>
 <script>
-function confirmBook(seatNo) {
-	if (!confirm(`訂位確認：<?= e($date) . $slotNames[$slot] ?> ${seatNo}\n你確定知道不可以帶食物和飲料進Ｋ館嗎？`)) return;
+async function confirmBook(seatNo) {
+	if (!await confirmModal(`訂位確認：<?= e($date) . $slotNames[$slot] ?> ${seatNo}\n你確定知道不可以帶食物和飲料進Ｋ館嗎？`)) return;
 	submitBook(seatNo);
 }
 function submitBook(seatNo) {
 	getElm('bookSeatNo').value = seatNo;
 	getElm('bookForm').submit();
 }
-function confirmProxyCancel(seatNo, id) {
-	if (!confirm(`取消代訂：${seatNo}？`)) return;
+async function confirmProxyCancel(seatNo, id) {
+	if (!await confirmModal(`取消代訂：${seatNo}？`)) return;
 	getElm('proxyCancelId').value = id;
 	getElm('proxyCancelForm').submit();
 }

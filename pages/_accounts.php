@@ -431,10 +431,10 @@ function openAccountModal(user) {
 	getElm('modalActive').checked = user ? !!+user.is_active : true;
 	showModal('accountModal');
 }
-function deleteAccount(account, name) {
-	if (!confirm('確定要刪除帳號「' + account + ' ' + name + '」？訂位和違規紀錄也會一起刪除喔！')) return;
-	if (prompt('第二次確認：請輸入學號「' + account + '」才能刪除') !== account) {
-		alert('學號不正確，未刪除。');
+async function deleteAccount(account, name) {
+	if (!await confirmModal('確定要刪除帳號「' + account + ' ' + name + '」？訂位和違規紀錄也會一起刪除喔！')) return;
+	if (await promptModal('第二次確認：請輸入學號「' + account + '」才能刪除') !== account) {
+		await alertModal('學號不正確，未刪除。');
 		return;
 	}
 	getElm('deleteAccountInput').value = account;
@@ -454,21 +454,21 @@ if (checkAll) {
 	});
 	checks().forEach(c => c.addEventListener('change', updateCheckedCount));
 }
-function batchSubmit(action) {
+async function batchSubmit(action) {
 	const count = checks().filter(c => c.checked).length;
 	if (count === 0) {
-		alert('請先勾選帳號。');
+		await alertModal('請先勾選帳號。');
 		return;
 	}
 	if (action === 'batch_delete') {
-		if (!confirm('確定要刪除勾選的 ' + count + ' 個帳號？訂位和違規紀錄也會一起刪除喔！')) return;
+		if (!await confirmModal('確定要刪除勾選的 ' + count + ' 個帳號？訂位和違規紀錄也會一起刪除喔！')) return;
 		const code = '<?= e($batchCode) ?>';
-		if ((prompt('第二次確認：請輸入隨機碼「' + code + '」才能刪除') || '').toUpperCase() !== code) {
-			alert('隨機碼不正確，未刪除。');
+		if ((await promptModal('第二次確認：請輸入隨機碼「' + code + '」才能刪除') || '').toUpperCase() !== code) {
+			await alertModal('隨機碼不正確，未刪除。');
 			return;
 		}
 		getElm('batchConfirm').value = code;
-	} else if (!confirm('確定要' + (action === 'batch_disable' ? '停用' : '啟用') + '勾選的 ' + count + ' 個帳號？')) {
+	} else if (!await confirmModal('確定要' + (action === 'batch_disable' ? '停用' : '啟用') + '勾選的 ' + count + ' 個帳號？')) {
 		return;
 	}
 	getElm('batchAction').value = action;

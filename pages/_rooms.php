@@ -319,7 +319,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 					<a class="btn btn-sm btn-outline-primary" href="_rooms?start=<?= e($interval['start_date']) ?>&end=<?= e($interval['end_date']) ?>#rulesForm">編輯</a>
 					<a class="btn btn-sm btn-outline-secondary" href="_rooms?copyStart=<?= e($interval['start_date']) ?>&copyEnd=<?= e($interval['end_date']) ?>#rulesForm">複製</a>
 					<?php if (!($interval['start_date'] <= $today && $today <= $interval['end_date'])): ?>
-					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這組區間？')">
+					<form method="post" class="d-inline" onsubmit="return confirmSubmit(this, '確定刪除這組區間？')">
 						<input type="hidden" name="action" value="delete_interval">
 						<input type="hidden" name="start" value="<?= e($interval['start_date']) ?>">
 						<input type="hidden" name="end" value="<?= e($interval['end_date']) ?>">
@@ -395,7 +395,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 						"slots" => $group["slots"],
 						"reason" => $group["reason"] ?? ""
 					]) ?>)'>編輯</button>
-					<form method="post" class="d-inline" onsubmit="return confirm('確定刪除這組特例？')">
+					<form method="post" class="d-inline" onsubmit="return confirmSubmit(this, '確定刪除這組特例？')">
 						<input type="hidden" name="action" value="delete_exception">
 						<input type="hidden" name="ids" value="<?= e(implode(',', $group['ids'])) ?>">
 						<button class="btn btn-sm btn-outline-danger">刪除</button>
@@ -508,7 +508,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 			<span class="badge text-bg-light text-muted">座位 <?= $seatCounts[$room['code']] ?? 0 ?> 個</span>
 			<button type="button" class="btn btn-sm btn-outline-secondary" onclick='openSeats(<?= js($room['code']) ?>, <?= js($room['name']) ?>)'>座位管理</button>
 			<button class="btn btn-sm btn-outline-primary">儲存</button>
-			<button type="submit" class="btn btn-sm btn-outline-danger" data-code="<?= e($room['code']) ?>" data-name="<?= e($room['name']) ?>" onclick="return deleteRoom(this)">刪除</button>
+			<button type="submit" class="btn btn-sm btn-outline-danger" data-code="<?= e($room['code']) ?>" data-name="<?= e($room['name']) ?>" onclick="deleteRoom(this); return false">刪除</button>
 		</form>
 		<?php endforeach; ?>
 	</div>
@@ -558,7 +558,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 					<label class="btn btn-outline-<?= $color ?>" for="tool_<?= $type ?>"><?= $type ?></label>
 					<?php endforeach; ?>
 				</span>
-				<form method="post" id="seatsForm" onsubmit="return saveSeats()">
+				<form method="post" id="seatsForm" onsubmit="return saveSeats(this)">
 					<input type="hidden" name="action" value="save_seats">
 					<input type="hidden" name="code" id="seatsCode">
 					<input type="hidden" name="rows" id="seatsRows">
@@ -592,21 +592,22 @@ document.addEventListener('DOMContentLoaded', () => {
 <?php endif; ?>
 
 async function addRoom() {
-	const name = prompt('新場館名稱（代號由系統自動給下一個英文字母）');
+	const name = await promptModal('新場館名稱（代號由系統自動給下一個英文字母）');
 	if (name === null || name.trim() === '') return;
 	const body = new URLSearchParams({action: 'add_room', name: name.trim()});
 	await fetch('_rooms', {method: 'POST', body});
 	location.reload();
 }
-function deleteRoom(button) {
+async function deleteRoom(button) {
 	const name = button.dataset.name;
-	if (!confirm('確定要刪除場館「' + name + '」？相關訂位資料也會被刪除喔！')) return false;
-	if (prompt('第二次確認：請輸入場館名稱「' + name + '」才能刪除') !== name) {
-		alert('名稱不正確，未刪除。');
+	if (!await confirmModal('確定要刪除場館「' + name + '」？相關訂位資料也會被刪除喔！')) return false;
+	if (await promptModal('第二次確認：請輸入場館名稱「' + name + '」才能刪除') !== name) {
+		await alertModal('名稱不正確，未刪除。');
 		return false;
 	}
 	button.form.querySelector('[name=action]').value = 'delete_room';
-	return true;
+	button.form.submit();
+	return false;
 }
 
 const SEAT = <?= js(SEAT) ?>;
@@ -771,12 +772,16 @@ function resizeSeats() {
 	getElm('seatCols').value = cols;
 	drawSeats();
 }
-function saveSeats() {
+function saveSeats(form) {
 	getElm('seatsRows').value = seatRowCount;
 	getElm('seatsCols').value = seatColCount;
 	const unnumbered = seatCells.filter(cell => cell.type === SEAT && !cell.no).length;
-	if (unnumbered && !confirm('還有 ' + unnumbered + ' 個座位未編號，確定儲存？')) return false;
-	getElm('seatsCells').value = JSON.stringify(seatCells.map(cell => [cell.type, cell.no, cell.status]));
-	return true;
+	const submit = () => {
+		getElm('seatsCells').value = JSON.stringify(seatCells.map(cell => [cell.type, cell.no, cell.status]));
+		form.submit();
+	};
+	if (unnumbered) confirmModal('還有 ' + unnumbered + ' 個座位未編號，確定儲存？').then(ok => { if (ok) submit(); });
+	else submit();
+	return false;
 }
 </script>

@@ -145,10 +145,10 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 <?php endforeach; ?>
 </div>
 <script>
-function deleteImage(id) {
-	if(confirm('確定刪除這張圖片？')) fetch('_announce', { method: 'POST', body: new URLSearchParams({ action: 'delete_image', id }) }).then(() => location.reload());
+async function deleteImage(id) {
+	if(await confirmModal('確定刪除這張圖片？')) fetch('_announce', { method: 'POST', body: new URLSearchParams({ action: 'delete_image', id }) }).then(() => location.reload());
 }
-function deleteAnnouncement(id) {
-	if(confirm('確定刪除這則公告？')) fetch('_announce', { method: 'POST', body: new URLSearchParams({ action: 'delete', id }) }).then(() => location.reload());
+async function deleteAnnouncement(id) {
+	if(await confirmModal('確定刪除這則公告？')) fetch('_announce', { method: 'POST', body: new URLSearchParams({ action: 'delete', id }) }).then(() => location.reload());
 }
 </script>

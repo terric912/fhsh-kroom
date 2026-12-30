@@ -162,13 +162,13 @@ $curPage = $tab === 'logs' ? $logPage : $bookPage;
 			</td>
 			<td>
 				<?php if ($b['cancelled_at'] === null): ?>
-				<form method="post" action="_history?<?= e(http_build_query($query)) ?>" class="d-inline" onsubmit="return confirm('確定取消 <?= e($b['account']) ?> <?= e($b['book_date']) ?> <?= e($slotNames[$b['slot']] ?? $b['slot']) ?> <?= e($b['seat_no']) ?> 的訂位？')">
+				<form method="post" action="_history?<?= e(http_build_query($query)) ?>" class="d-inline" onsubmit="return confirmSubmit(this, '<?php printf('確定取消 %s %s %s %s 的訂位？', e($b['account']), e($b['book_date']), e($slotNames[$b['slot']] ?? $b['slot']), e($b['seat_no'])); ?>')">
 					<input type="hidden" name="action" value="cancel_booking">
 					<input type="hidden" name="id" value="<?= $b['id'] ?>">
 					<button type="submit" class="btn btn-sm btn-outline-danger">取消</button>
 				</form>
 				<?php else: ?>
-				<form method="post" action="_history?<?= e(http_build_query($query)) ?>" class="d-inline" onsubmit="return confirm('確定刪除這筆已取消的訂位紀錄？刪掉就找不回來了。')">
+				<form method="post" action="_history?<?= e(http_build_query($query)) ?>" class="d-inline" onsubmit="return confirmSubmit(this, '確定刪除這筆已取消的訂位紀錄？刪掉就找不回來了。')">
 					<input type="hidden" name="action" value="delete_booking">
 					<input type="hidden" name="id" value="<?= $b['id'] ?>">
 					<button type="submit" class="btn btn-sm btn-outline-secondary">刪除</button>
