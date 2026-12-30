@@ -136,7 +136,7 @@ foreach ($pdo->query('SELECT * FROM announcement_images ORDER BY announcement_id
 			<?= nl2br(e($announcement['body'])) ?>
 			<?php foreach ($images[$announcement['id']] ?? [] as $image): ?>
 			<figure class="mt-2 mb-0">
-				<a href="<?= ANNOUNCE_IMG_URL . e($image['file_name']) ?>" target="_blank"><img src="img/announce/<?= e($image['file_name']) ?>" class="img-fluid rounded" style="max-height: 300px"></a>
+				<a href="<?= ANNOUNCE_IMG_URL . e($image['file_name']) ?>" target="_blank"><img src="<?= ANNOUNCE_IMG_URL . e($image['file_name']) ?>" class="img-fluid rounded" style="max-height: 300px"></a>
 				<?php if ($image['caption']): ?><figcaption class="text-muted small"><?= e($image['caption']) ?></figcaption><?php endif; ?>
 			</figure>
 			<?php endforeach; ?>
