@@ -3,6 +3,7 @@ require __DIR__ . '/utils.php';
 require __DIR__ . '/Router.php';
 require __DIR__ . '/Db.php';
 require __DIR__ . '/Auth.php';
+require __DIR__ . '/penalty.php';
 
 const ANNOUNCE_IMG_URL = 'img/announce/';
 const ANNOUNCE_IMG_DIR = __DIR__ . '/../public/' . ANNOUNCE_IMG_URL;
@@ -15,33 +16,6 @@ $nowTime = date('H:i');
 $configFile = __DIR__ . '/../config/config.php';
 $configSample = __DIR__ . '/../config/config.example.php';
 $config = file_exists($configFile) ? require $configFile : require $configSample;
-
-// 執行處分：登記隔天生效，取消生效日起的訂位（cancel_days -1 全部、0 不取消）。
-// 任何人開頁時在 init.php 呼叫；執行過的標 executed_at，不會重複執行。
-function executeDueViolations($pdo, $penaltyTime) {
-	$stmt = $pdo->prepare("SELECT id, account, cancel_days, DATE(created_at) + INTERVAL 1 DAY AS effective_date FROM violations
-			 WHERE cleared_at IS NULL AND executed_at IS NULL AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, CONCAT(?, ':00')) <= NOW()");
-	$stmt->execute([$penaltyTime]);
-	$due = $stmt->fetchAll();
-	foreach ($due as $v) {
-		$cancelDays = (int) $v['cancel_days'];
-		$cancelled = 0;
-		if ($cancelDays !== 0) {
-			$sql = "UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE account = ? AND cancelled_at IS NULL AND book_date >= ?";
-			$params = ["#{$v['id']}", $v['account'], $v['effective_date']];
-			if ($cancelDays > 0) {
-				$lastDay = $cancelDays - 1;
-				$sql .= ' AND book_date <= ?';
-				$params[] = date('Y-m-d', strtotime("{$v['effective_date']} +{$lastDay} days"));
-			}
-			$stmt = $pdo->prepare($sql);
-			$stmt->execute($params);
-			$cancelled = $stmt->rowCount();
-		}
-		$pdo->prepare('UPDATE violations SET executed_at = NOW() WHERE id = ?')->execute([$v['id']]);
-		writeLog($pdo, $v['account'], 'execute_vio', "#{$v['id']}，取消訂位 {$cancelled} 筆");
-	}
-}
 
 try {
 	$db = new Db($config);
@@ -76,6 +50,24 @@ try {
 		writeLog($pdo, $realUser['account'], 'switch_back', "原檢視 {$_SESSION['impersonate']}");
 		unset($_SESSION['impersonate']);
 		redirect('./');
+	}
+	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'appeal_violation' && $appealEnabled && $currentUser !== null) {
+		$id = (int) ($_POST['id'] ?? 0);
+		$reason = trimStr($_POST, 'appeal_reason');
+		if ($reason !== '' && mb_strlen($reason) <= 100) {
+			$stmt = $pdo->prepare("INSERT INTO appeals (vio_id, reason, created_at)
+				 SELECT id, ?, NOW() FROM violations WHERE id = ? AND account = ? AND cleared_at IS NULL
+				 AND TIMESTAMP(DATE(created_at) + INTERVAL 1 DAY, CONCAT(?, ':00')) > NOW()
+				 AND NOT EXISTS (SELECT 1 FROM appeals WHERE vio_id = violations.id)");
+			$stmt->execute([$reason, $id, $currentUser['account'], $penaltyTime]);
+			if ($stmt->rowCount() > 0) {
+				$notice = '申訴已送出，處分暫緩執行。';
+				writeLog($pdo, $currentUser['account'], 'appeal_vio', "#{$id} {$reason}" . ($impersonator ? ' (管理員代操作)' : ''));
+				if ($impersonator) writeLog($pdo, $impersonator['account'], 'appeal_vio', "#{$id} (切換成 {$currentUser['account']} 申訴)");
+			}
+		}
+		$_SESSION['notice'] = $notice ?? '申訴未送出：處分已生效、已申訴過，或原因不正確。';
+		redirect($_SERVER['REQUEST_URI']);
 	}
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && ($_POST['action'] ?? '') === 'cancel' && $currentUser !== null) {
 		$account = $currentUser['account'];
