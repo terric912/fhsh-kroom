@@ -9,6 +9,8 @@ const ANNOUNCE_IMG_DIR = __DIR__ . '/../public/' . ANNOUNCE_IMG_URL;
 const ANNOUNCE_IMG_MAX_SIZE = 5 * 1024 * 1024;
 
 session_start();
+$today = date('Y-m-d');
+$nowTime = date('H:i');
 
 $configFile = __DIR__ . '/../config/config.php';
 $configSample = __DIR__ . '/../config/config.example.php';

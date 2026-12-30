@@ -1,7 +1,5 @@
 <?php
 $slotNames = array_map(fn($slot) => $slot['name'], SLOTS);
-$today = date('Y-m-d');
-$nowTime = date('H:i');
 $account = $currentUser['account'] ?? '';
 $isAdmin = $currentUser !== null && (int) $currentUser['is_admin'] === 1;
 $isActive = $currentUser !== null && (int) $currentUser['is_active'] === 1;

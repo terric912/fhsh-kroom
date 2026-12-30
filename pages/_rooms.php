@@ -2,7 +2,6 @@
 $cellTypes = CELL_TYPES;
 $seatStatus = SEAT_STATUS;
 
-$today = date('Y-m-d');
 $slotNames = array_map(fn($slot) => $slot['short'], SLOTS);
 $error = '';
 
