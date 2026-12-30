@@ -1,4 +1,8 @@
 <?php
+const ANNOUNCE_IMG_URL = 'img/announce/';
+const ANNOUNCE_IMG_DIR = __DIR__ . '/../public/' . ANNOUNCE_IMG_URL;
+const ANNOUNCE_IMG_MAX_SIZE = 5 * 1024 * 1024;
+
 const WEEKDAY_NAMES = ['日', '一', '二', '三', '四', '五', '六'];
 const SLOT_AM = 'AM';
 const SLOT_PM = 'PM';
