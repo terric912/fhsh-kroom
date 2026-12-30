@@ -101,7 +101,7 @@ foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
 			</div>
 			<div class="mb-3">
 				<label class="form-label">操作紀錄保留天數</label>
-				<input type="number" class="form-control" name="log_retention_days" value="<?= e($db->setting('log_retention_days', '365')) ?>" min="0" required>
+				<input type="number" class="form-control" name="log_retention_days" value="<?= e($db->setting('log_retention_days', '365')) ?>" min="0" placeholder="0 表示不自動清除操作紀錄" required>
 			</div>
 			<div class="form-check form-switch mb-3">
 				<input type="checkbox" class="form-check-input" id="appealEnabled" name="appeal_enabled" value="1" <?= $appealEnabled ? 'checked' : '' ?> onchange="toggleAppealDays(this.checked)">

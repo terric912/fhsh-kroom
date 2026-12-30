@@ -33,6 +33,13 @@ try {
 	autoReviewAppeals($pdo, $db, $appealEnabled);
 	executeDueViolations($pdo, $penaltyTime);
 
+	// 清除超過保留天數的操作紀錄，0 表示不清除
+	$logDays = (int) $db->setting('log_retention_days', '365');
+	if ($logDays > 0) {
+		$stmt = $pdo->prepare('DELETE FROM action_logs WHERE created_at < NOW() - INTERVAL ? DAY');
+		$stmt->execute([$logDays]);
+	}
+
 	$auth = new Auth($db);
 	$currentUser = $auth->currentUser();
 	$realUser = $auth->realUser();
