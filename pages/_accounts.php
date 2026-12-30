@@ -308,18 +308,18 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 <div class="card mb-4">
 	<div class="card-header fw-semibold">查詢</div>
 	<div class="card-body d-flex flex-wrap gap-3">
-		<form method="get" class="d-flex align-items-center gap-1">
-			<input class="form-control w-auto" name="q" size="36" style="max-width:100%" placeholder="年級(1)/班級(3)/班級座號(5)/學號(6)/姓名" value="<?= e($_GET['q'] ?? '') ?>">
-			<button class="btn btn-sm btn-outline-primary">查詢</button>
+		<form method="get" class="d-flex align-items-center gap-1 flex-fill" style="min-width:0">
+			<input class="form-control" name="q" style="min-width:0" placeholder="年級(1)/班級(3)/班級座號(5)/學號(6)/姓名" value="<?= e($_GET['q'] ?? '') ?>">
+			<button class="btn btn-outline-primary text-nowrap">查詢</button>
 		</form>
 		<form method="get" class="d-flex align-items-center gap-1">
-			<label class="form-label mb-0"> / 身分別</label>
+			<label class="form-label mb-0 text-nowrap">身分別</label>
 			<select class="form-select w-auto" name="q_role">
 				<option value="staff" <?= (($_GET['q_role'] ?? '') === 'staff') ? 'selected' : '' ?>>工讀生</option>
 				<option value="admin" <?= (($_GET['q_role'] ?? '') === 'admin') ? 'selected' : '' ?>>管理者</option>
 				<option value="disabled" <?= (($_GET['q_role'] ?? '') === 'disabled') ? 'selected' : '' ?>>停用中</option>
 			</select>
-			<button class="btn btn-sm btn-outline-primary">查詢</button>
+			<button class="btn btn-outline-primary text-nowrap">查詢</button>
 		</form>
 	</div>
 	<?php if ($users !== null): ?>
