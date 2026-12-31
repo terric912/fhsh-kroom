@@ -107,6 +107,9 @@ $currentPage = $page;
 	<?php elseif (!empty($currentUser['is_staff'])): ?>
 					<li><a class="dropdown-item" href="rollcall"><i class="bi <?= NAV_ITEMS['rollcall'][2] ?> me-2"></i>現場點名</a></li>
 	<?php endif; ?>
+	<?php if ($longtermEnabled): ?>
+					<li><a class="dropdown-item" href="longterm"><i class="bi bi-calendar3-week me-2"></i>長期訂位</a></li>
+	<?php endif; ?>
 					<li><a class="dropdown-item" href="records"><i class="bi <?= NAV_ITEMS['records'][2] ?> me-2"></i>個人專區</a></li>
 					<li><a class="dropdown-item" href="logout"><i class="bi bi-box-arrow-right me-2"></i>登出</a></li>
 				</ul>

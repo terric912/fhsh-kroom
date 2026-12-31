@@ -46,6 +46,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$db->setSetting('google_client_id', $googleClientIdInput);
 			$db->setSetting('log_retention_days', (string) $logDays);
 			$db->setSetting('appeal_enabled', $appealEnabledInput ? '1' : '0');
+			$db->setSetting('longterm_enabled', isset($_POST['longterm_enabled']) ? '1' : '0');
 			$db->setSetting('appeal_auto_approve_days', (string) $autoApproveDays);
 			$db->setSetting('appeal_auto_reject_days', (string) $autoRejectDays);
 			foreach ($times as $name => $value) $db->setSetting($name, $value);
@@ -74,7 +75,7 @@ foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
 				<div class="col-6 col-md-3"><label class="form-label">訂位開放日</label><input type="date" class="form-control" name="open_start_<?= $grade ?>" value="<?= e($g['open_start']) ?>" required></div>
 				<div class="col-6 col-md-3"><label class="form-label">訂位截止日</label><input type="date" class="form-control" name="open_end_<?= $grade ?>" value="<?= e($g['open_end']) ?>" required></div>
 				<div class="col-6 col-md-3"><label class="form-label">平常可訂位天數</label><input type="number" class="form-control" name="book_days_<?= $grade ?>" value="<?= (int) $g['book_days'] ?>" min="1" required></div>
-				<div class="col-6 col-md-3"><label class="form-label">長期訂位天數</label><input type="number" class="form-control" name="long_days_<?= $grade ?>" value="<?= (int) $g['long_days'] ?>" min="0" required placeholder="0 表示不能長期訂位"></div>
+				<div class="col-6 col-md-3 long-days"><label class="form-label">長期訂位天數</label><input type="number" class="form-control" name="long_days_<?= $grade ?>" value="<?= (int) $g['long_days'] ?>" min="0" required placeholder="0 表示不能長期訂位"></div>
 			</div>
 			<?php endforeach; ?>
 	</div>
@@ -114,6 +115,11 @@ foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
 					<input type="number" class="form-control" name="appeal_auto_reject_days" value="<?= e($db->setting('appeal_auto_reject_days', '0')) ?>" min="0" placeholder="0 表示不自動駁回" required></div>
 				<div class="text-danger small">※兩者相同(皆不為0)視為自動通過；否則天數少的優先執行。</div>
 			</div>
+			<div class="form-check form-switch mb-3">
+				<input type="checkbox" class="form-check-input" id="longtermEnabled" name="longterm_enabled" value="1" <?= $longtermEnabled ? 'checked' : '' ?> onchange="toggleLongterm(this.checked)">
+				<label class="form-check-label" for="longtermEnabled">啟用長期訂位功能</label>
+				<div class="text-danger small" id="longtermHint">※記得設定各年級長期訂位天數。</div>
+			</div>
 			<div class="mb-3">
 				<label class="form-label">處分生效時間（登記隔天）</label>
 				<input type="time" class="form-control" name="penalty_effective_time" value="<?= e($penaltyTime) ?>" required>
@@ -137,4 +143,9 @@ function toggleAppealDays(on) {
 	box.querySelectorAll('input').forEach(input => input.disabled = !on);
 }
 toggleAppealDays(getElm('appealEnabled').checked);
+function toggleLongterm(on) {
+	getElm('longtermHint').classList.toggle("d-none", !on);
+	queryAll('.long-days').forEach(x => x.classList.toggle("d-none", !on));
+}
+toggleLongterm(getElm('longtermEnabled').checked);
 </script>

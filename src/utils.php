@@ -130,6 +130,8 @@ const ACTION_NAMES = [
 	'book' => '訂位',
 	'cancel' => '取消訂位',
 	'delete_booking' => '刪除訂位紀錄',
+	'longterm_book' => '長期訂位',
+	'longterm_cancel' => '取消長期訂位',
 
 	'rollcall' => '點名',
 	'violation' => '登記違規',

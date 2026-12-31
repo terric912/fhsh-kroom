@@ -78,7 +78,12 @@ require __DIR__ . '/../src/booking.php';
 
 <?php if ($currentUser !== null && $isActive && $suspendedUntil === null && $gradeError === ''): ?>
 <div class="card mb-3" id="booking">
-	<div class="card-header fw-bold" role="button" data-bs-toggle="collapse" data-bs-target="#bookingBody">我要訂位</div>
+	<div class="card-header fw-bold d-flex align-items-center">
+		<span class="flex-grow-1" role="button" data-bs-toggle="collapse" data-bs-target="#bookingBody"><i class="bi <?= NAV_ITEMS['booking'][2] ?> me-2"></i>我要訂位</span>
+	<?php if ($longtermEnabled): ?>
+		<a class="btn btn-sm btn-outline-info" href="longterm">長期訂位</a>
+	<?php endif; ?>
+	</div>
 	<div class="card-body collapse" id="bookingBody">
 		<form method="get" action="#booking" class="d-flex flex-wrap align-items-end gap-2 mb-3">
 			<div><label class="form-label mb-1" for="dateInput">日期</label>

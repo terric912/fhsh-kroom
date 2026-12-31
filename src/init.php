@@ -19,6 +19,7 @@ try {
 	$siteTitle = $db->setting('site_title');
 	$googleClientId = $db->setting('google_client_id');
 	$appealEnabled = $db->setting('appeal_enabled', '0') === '1';
+	$longtermEnabled = $db->setting('longterm_enabled', '0') === '1';
 	$penaltyTime = $db->setting('penalty_effective_time', PENALTY_EFFECTIVE_TIME);
 	// 時段結束與取消截止時間，讀系統設定，沒設定用預設值
 	$slotEnds = [];

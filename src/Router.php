@@ -14,6 +14,7 @@ class Router {
 		'_rooms' => 'admin',
 		'_settings' => 'admin',
 		'rollcall' => 'staff',
+		'longterm' => 'login',
 		'records' => 'login',
 	];
 

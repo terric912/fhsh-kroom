@@ -31,6 +31,7 @@ CREATE TABLE bookings (
 	slot CHAR(2) NOT NULL COMMENT '時段代碼 AM/PM/NT',
 	create_by VARCHAR(50) NOT NULL COMMENT '訂位來源：帳號，或長期訂位碼 #long_code',
 	cancel_by VARCHAR(50) NULL COMMENT '取消來源：帳號，或處罰取消填 #vio_id',
+	batch_code VARCHAR(20) NULL COMMENT '長期訂位批次編號，單次訂位為 NULL',
 	created_at DATETIME NOT NULL COMMENT '建立時間',
 	cancelled_at DATETIME NULL COMMENT '取消時間，NULL 為有效訂位',
 	active_seat_key VARCHAR(30) GENERATED ALWAYS AS (
