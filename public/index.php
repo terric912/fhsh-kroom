@@ -58,39 +58,6 @@ $currentPage = $page;
 		function getElm(id) { return document.getElementById(id); }
 		function queryOne(qstr) { return document.querySelector(qstr); }
 		function queryAll(qstr) { return document.querySelectorAll(qstr); }
-		function showModal(id) { bootstrap.Modal.getOrCreateInstance(getElm(id)).show(); }
-		function askModal(message, mode) {
-				const withInput = mode === 'prompt';
-			return new Promise(resolve => {
-				const modal = getElm('askModal');
-				const input = getElm('askInput');
-				getElm('askMessage').textContent = message;
-				input.classList.toggle('d-none', !withInput);
-				getElm('askCancel').classList.toggle('d-none', mode === 'alert');
-				input.value = '';
-				let result = withInput ? null : false;
-				modal.addEventListener('hidden.bs.modal', () => resolve(result), {once: true});
-				getElm('askOk').onclick = () => { result = withInput ? input.value : true; bootstrap.Modal.getInstance(modal).hide(); };
-				showModal('askModal');
-				input.onkeydown = event => { if (event.key === 'Enter') getElm('askOk').click(); };
-				if (withInput) modal.addEventListener('shown.bs.modal', () => input.focus(), {once: true});
-			});
-		}
-		function confirmModal(message) { return askModal(message, 'confirm'); }
-		function promptModal(message) { return askModal(message, 'prompt'); }
-		function alertModal(message) { return askModal(message, 'alert'); }
-		function confirmSubmit(form, message) {
-			confirmModal(message).then(ok => { if (ok) form.submit(); });
-			return false;
-		}
-		function appealViolation(form) {
-			promptModal('申訴原因：').then(reason => {
-				if (reason === null || reason.trim() === '') return;
-				form.querySelector('[name=appeal_reason]').value = reason.trim().slice(0, 100);
-				form.submit();
-			});
-			return false;
-		}
 	</script>
 </head>
 <body class="d-flex flex-column min-vh-100">
@@ -179,6 +146,40 @@ $currentPage = $page;
 <?php endforeach; ?>
 </nav>
 <script>
+	function showModal(id) { bootstrap.Modal.getOrCreateInstance(getElm(id)).show(); }
+	function askModal(message, mode) {
+		const withInput = mode === 'prompt';
+		return new Promise(resolve => {
+			const modal = getElm('askModal');
+			const input = getElm('askInput');
+			getElm('askMessage').textContent = message;
+			input.classList.toggle('d-none', !withInput);
+			getElm('askCancel').classList.toggle('d-none', mode === 'alert');
+			input.value = '';
+			let result = withInput ? null : false;
+			modal.addEventListener('hidden.bs.modal', () => resolve(result), {once: true});
+			getElm('askOk').onclick = () => { result = withInput ? input.value : true; bootstrap.Modal.getInstance(modal).hide(); };
+			showModal('askModal');
+			input.onkeydown = event => { if (event.key === 'Enter') getElm('askOk').click(); };
+			if (withInput) modal.addEventListener('shown.bs.modal', () => input.focus(), {once: true});
+		});
+	}
+	function confirmModal(message) { return askModal(message, 'confirm'); }
+	function promptModal(message) { return askModal(message, 'prompt'); }
+	function alertModal(message) { return askModal(message, 'alert'); }
+	function confirmSubmit(form, message) {
+		confirmModal(message).then(ok => { if (ok) form.submit(); });
+		return false;
+	}
+	function appealViolation(form) {
+		promptModal('申訴原因：').then(reason => {
+			if (reason === null || reason.trim() === '') return;
+			form.querySelector('[name=appeal_reason]').value = reason.trim().slice(0, 100);
+			form.submit();
+		});
+		return false;
+	}	
+
 const bookingCard = getElm('booking');
 if (bookingCard) {
 	new IntersectionObserver(entries => {

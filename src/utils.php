@@ -52,6 +52,25 @@ const NAV_ITEMS = [
 	'records' => ['個人專區', 'records', 'bi-person-fill', 'login'],
 ];
 
+// 場館開放判斷：基本規則打底，特例後寫的贏
+function roomOpenState($pdo, $date, $slot) {
+	$weekday = (int) date('w', strtotime($date));
+	$open = [];
+	$stmt = $pdo->prepare('SELECT room, is_open FROM room_rules WHERE start_date <= ? AND end_date >= ? AND weekday = ? AND slot = ?');
+	$stmt->execute([$date, $date, $weekday, $slot]);
+	foreach ($stmt->fetchAll() as $rule) $open[$rule['room']] = (bool) $rule['is_open'];
+	$stmt = $pdo->prepare('SELECT room, is_open, reason FROM room_exceptions WHERE start_date <= ? AND end_date >= ? AND slot = ? ORDER BY id');
+	$stmt->execute([$date, $date, $slot]);
+	$reasons = [];
+	foreach ($stmt->fetchAll() as $exc) {
+		foreach (str_split($exc['room']) as $code) {
+			$open[$code] = (bool) $exc['is_open'];
+			$reasons[$code] = $exc['reason'];
+		}
+	}
+	return [$open, $reasons];
+}
+
 // 輸出文字前跳脫，避免 XSS。
 function e($text) {
 	return htmlspecialchars((string) $text, ENT_QUOTES, 'UTF-8');

@@ -4,25 +4,6 @@ $account = $currentUser['account'] ?? '';
 $isAdmin = $currentUser !== null && (int) $currentUser['is_admin'] === 1;
 $isActive = $currentUser !== null && (int) $currentUser['is_active'] === 1;
 
-// 場館開放判斷：基本規則打底，特例後寫的贏
-function roomOpenState($pdo, $date, $slot) {
-	$weekday = (int) date('w', strtotime($date));
-	$open = [];
-	$stmt = $pdo->prepare('SELECT room, is_open FROM room_rules WHERE start_date <= ? AND end_date >= ? AND weekday = ? AND slot = ?');
-	$stmt->execute([$date, $date, $weekday, $slot]);
-	foreach ($stmt->fetchAll() as $rule) $open[$rule['room']] = (bool) $rule['is_open'];
-	$stmt = $pdo->prepare('SELECT room, is_open, reason FROM room_exceptions WHERE start_date <= ? AND end_date >= ? AND slot = ? ORDER BY id');
-	$stmt->execute([$date, $date, $slot]);
-	$reasons = [];
-	foreach ($stmt->fetchAll() as $exc) {
-		foreach (str_split($exc['room']) as $code) {
-			$open[$code] = (bool) $exc['is_open'];
-			$reasons[$code] = $exc['reason'];
-		}
-	}
-	return [$open, $reasons];
-}
-
 // 帳號目前停權到哪一天（停權最後一天），沒停權是 null。
 $stmt = $pdo->prepare("SELECT v.created_at, v.suspend_days, a.reviewed_at FROM violations v LEFT JOIN appeals a ON a.vio_id = v.id
 		 WHERE v.account = ? AND v.cleared_at IS NULL AND v.suspend_days > 0 AND (a.result IS NULL OR a.result <> 'pending')");
