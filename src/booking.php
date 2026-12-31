@@ -109,7 +109,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			}
 		}
 		$_SESSION['notice'] = $notice;
-		redirect('./?' . http_build_query(['date' => $bookDate, 'slot' => $bookSlot, 'room' => $roomCode, 'proxy' => $proxyCode]));
+		redirect('./?' . http_build_query(['date' => $bookDate, 'slot' => $bookSlot, 'room' => $roomCode, 'proxy' => $proxyCode]) . '#booking');
 	} elseif ($action === 'proxy_cancel') {
 		$id = (int) ($_POST['id'] ?? 0);
 		$stmt = $pdo->prepare('SELECT account, seat_no, book_date, slot FROM bookings WHERE id = ? AND create_by = ? AND cancelled_at IS NULL');
@@ -124,7 +124,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$notice = "已取消代訂 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}。";
 		}
 		$_SESSION['notice'] = $notice;
-		redirect('./?' . http_build_query(['date' => $_POST['date'] ?? '', 'slot' => $_POST['slot'] ?? '', 'room' => $_POST['room'] ?? '', 'proxy' => $proxyCode]));
+		redirect('./?' . http_build_query(['date' => $_POST['date'] ?? '', 'slot' => $_POST['slot'] ?? '', 'room' => $_POST['room'] ?? '', 'proxy' => $proxyCode]) . '#booking');
 	}
 }
 $notice = (string) ($_SESSION['notice'] ?? '');

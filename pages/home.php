@@ -79,8 +79,8 @@ require __DIR__ . '/../src/booking.php';
 <?php if ($currentUser !== null && $isActive && $suspendedUntil === null && $gradeError === ''): ?>
 <div class="card mb-3" id="booking">
 	<div class="card-header fw-bold" role="button" data-bs-toggle="collapse" data-bs-target="#bookingBody">我要訂位</div>
-	<div class="card-body collapse show" id="bookingBody">
-		<form method="get" class="d-flex flex-wrap align-items-end gap-2 mb-3">
+	<div class="card-body collapse" id="bookingBody">
+		<form method="get" action="#booking" class="d-flex flex-wrap align-items-end gap-2 mb-3">
 			<div><label class="form-label mb-1" for="dateInput">日期</label>
 				<input type="date" class="form-control" id="dateInput" name="date" value="<?= e($date) ?>"
 					min="<?= e($minDate) ?>" <?= $maxDate !== null ? 'max="' . e($maxDate) . '"' : '' ?> onchange="this.form.submit()">
@@ -89,7 +89,7 @@ require __DIR__ . '/../src/booking.php';
 				<div class="btn-group d-block" role="group">
 					<?php foreach ($slotNames as $s => $slotName): ?>
 					<a class="btn btn-<?= $s === $slot ? 'primary' : 'outline-primary' ?>"
-						href="./?date=<?= e($date) ?>&slot=<?= $s ?>&room=<?= e($room) ?><?= $proxyCode !== '' ? '&proxy=' . e($proxyCode) : '' ?>"><?= $slotName ?></a>
+						href="./?date=<?= e($date) ?>&slot=<?= $s ?>&room=<?= e($room) ?><?= $proxyCode !== '' ? '&proxy=' . e($proxyCode) : '' ?>#booking"><?= $slotName ?></a>
 					<?php endforeach; ?>
 				</div>
 			</div>
@@ -98,7 +98,7 @@ require __DIR__ . '/../src/booking.php';
 			<?php if ($proxyCode !== ''): ?><input type="hidden" name="proxy" value="<?= e($proxyCode) ?>"><?php endif; ?>
 		</form>
 		<?php if ($isAdmin): ?>
-		<form method="get" class="d-flex flex-wrap align-items-center gap-2 mb-3">
+		<form method="get" action="#booking" class="d-flex flex-wrap align-items-center gap-2 mb-3">
 			<input type="hidden" name="date" value="<?= e($date) ?>">
 			<input type="hidden" name="slot" value="<?= e($slot) ?>">
 			<input type="hidden" name="room" value="<?= e($room) ?>">
@@ -131,7 +131,7 @@ require __DIR__ . '/../src/booking.php';
 				<span class="nav-link disabled">
 			<?php else: ?>
 				<a class="nav-link <?= $r['code'] === $room ? 'active' : '' ?>"
-					href="./?date=<?= e($date) ?>&slot=<?= e($slot) ?>&room=<?= e($r['code']) ?><?= $proxyCode !== '' ? '&proxy=' . e($proxyCode) : '' ?>">
+					href="./?date=<?= e($date) ?>&slot=<?= e($slot) ?>&room=<?= e($r['code']) ?><?= $proxyCode !== '' ? '&proxy=' . e($proxyCode) : '' ?>#booking">
 			<?php endif; ?>
 					<?= e($r['name']) ?>
 					<?php if (empty($roomOpen[$r['code']])): ?>

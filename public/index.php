@@ -178,15 +178,21 @@ $currentPage = $page;
 			form.submit();
 		});
 		return false;
-	}	
+	}
 
-const bookingCard = getElm('booking');
-if (bookingCard) {
-	new IntersectionObserver(entries => {
-		const code = entries[0].isIntersecting ? 'booking' : 'home';
-		queryAll('.bottom-nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === code));
-	}, { rootMargin: '0px 0px -70% 0px' }).observe(bookingCard);
-}
+	document.addEventListener('DOMContentLoaded', ()=>{
+		if (getElm('booking')) {
+			const openBooking = () => bootstrap.Collapse.getOrCreateInstance(getElm('bookingBody')).show();
+			queryOne('.bottom-nav a[data-nav="booking"]')?.addEventListener('click', openBooking);
+			if (location.hash === '#booking') openBooking();
+			const updateNav = () => {
+				const code = location.hash === '#booking' ? 'booking' : 'home';
+				queryAll('.bottom-nav a').forEach(a => a.classList.toggle('active', a.dataset.nav === code));
+			};
+			addEventListener('hashchange', updateNav);
+			updateNav();
+		}
+	});
 </script>
 <?php endif; ?>
 <footer class="site-footer text-light d-flex"><div class="align-content-end ms-auto pe-2 d-none d-sm-block">Copyright &copy; reserved.</div></footer>
