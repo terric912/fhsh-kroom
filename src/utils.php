@@ -51,21 +51,6 @@ const NAV_ITEMS = [
 	'rollcall' => ['點名', 'rollcall', 'bi-list-check', 'staff'],
 	'records' => ['個人專區', 'records', 'bi-person-fill', 'login'],
 ];
-function navAllowedItems($user) {
-	return array_filter(NAV_ITEMS, fn($item) => $item[3] === 'login'
-		|| ($item[3] === 'staff' && (!empty($user['is_staff']) || !empty($user['is_admin'])))
-		|| ($item[3] === 'admin' && !empty($user['is_admin'])));
-}
-function navUserItems($user) {
-	$allowed = navAllowedItems($user);
-	$items = array_values(array_filter(explode(',', $user['nav_items'] ?? ''), fn($code) => isset($allowed[$code])));
-	if (!empty($user['is_admin'])) {
-		if ($items) return array_slice($items, 0, 5);
-		return ['home', '_accounts', '_history', '_violations', 'records'];
-	}
-	// 學生與工讀生項目固定，只能排序：已存順序在前，沒存到的補在後面。
-	return array_merge($items, array_values(array_diff(array_keys($allowed), $items)));
-}
 
 // 輸出文字前跳脫，避免 XSS。
 function e($text) {

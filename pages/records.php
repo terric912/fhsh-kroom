@@ -163,14 +163,14 @@ $curPage = $tab === 'violations' ? $vioPage : $bookPage;
 		<form method="post">
 		<div class="card-body">
 			<input type="hidden" name="action" value="save_nav">
-			<input type="hidden" name="nav_items" id="navItemsInput" value="<?= e(implode(',', navUserItems($currentUser))) ?>">
+			<input type="hidden" name="nav_items" id="navItemsInput" value="<?= e(implode(',', $navItems)) ?>">
 			<p class="text-muted small"><?= !empty($currentUser['is_admin'])
 				? '勾選要放在手機底部導覽的項目，最多 5 項；可拖動預覽以調整順序。'
 				: '可拖動預覽，調整手機底部導覽的順序。' ?></p>
 			<div id="navPreview" class="d-flex text-center border rounded-pill shadow-sm py-2 mb-3" style="touch-action:none"></div>
-		<?php if (!empty($currentUser['is_admin'])): foreach (navAllowedItems($currentUser) as $code => $item): ?>
+		<?php if (!empty($currentUser['is_admin'])): foreach ($navAllowed as $code => $item): ?>
 			<div class="form-check">
-				<input class="form-check-input nav-check" type="checkbox" id="nav-<?= e($code) ?>" value="<?= e($code) ?>"<?= in_array($code, navUserItems($currentUser), true) ? ' checked' : '' ?>>
+				<input class="form-check-input nav-check" type="checkbox" id="nav-<?= e($code) ?>" value="<?= e($code) ?>"<?= in_array($code, $navItems, true) ? ' checked' : '' ?>>
 				<label class="form-check-label" for="nav-<?= e($code) ?>"><?= e($item[0]) ?></label>
 			</div>
 		<?php endforeach; endif; ?>
@@ -182,8 +182,8 @@ $curPage = $tab === 'violations' ? $vioPage : $bookPage;
 	</div>
 </div>
 <script>
-let navOrder = <?= js(navUserItems($currentUser)) ?>;
-const navLabels = <?= js(array_map(fn($item) => [$item[0], $item[2]], navAllowedItems($currentUser))) ?>;
+let navOrder = <?= js($navItems) ?>;
+const navLabels = <?= js(array_map(fn($item) => [$item[0], $item[2]], $navAllowed)) ?>;
 function navSync() {
 	getElm('navItemsInput').value = navOrder.join(',');
 	queryAll('.nav-check').forEach(check => check.disabled = !check.checked && navOrder.length >= 5);

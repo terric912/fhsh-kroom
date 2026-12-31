@@ -173,7 +173,7 @@ $currentPage = $page;
 </div>
 <?php if ($currentUser !== null): ?>
 <nav class="bottom-nav d-flex d-md-none text-center">
-<?php foreach (navUserItems($currentUser) as $code): $item = NAV_ITEMS[$code]; ?>
+<?php foreach ($navItems as $code): $item = NAV_ITEMS[$code]; ?>
 	<a href="<?= e($item[1]) ?>" class="flex-fill<?= $currentPage === $code ? ' active' : '' ?>"
 		data-nav="<?= e($code) ?>"><i class="bi <?= e($item[2]) ?> d-block fs-5"></i><?= e($item[0]) ?></a>
 <?php endforeach; ?>

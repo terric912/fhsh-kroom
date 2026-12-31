@@ -23,7 +23,7 @@ if ($action === 'switch_back' && $impersonator !== null) {
 
 // 儲存底部導覽列
 if ($action === 'save_nav' && $currentUser !== null) {
-	$allowed = navAllowedItems($currentUser);
+	$allowed = $navAllowed;
 	$items = array_values(array_unique(array_filter(explode(',', trimStr($_POST, 'nav_items')), fn($code) => isset($allowed[$code]))));
 	if ($items && count($items) <= 5) {
 		$stmt = $pdo->prepare('UPDATE users SET nav_items = ? WHERE account = ?');

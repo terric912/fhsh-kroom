@@ -45,6 +45,22 @@ try {
 	$realUser = $auth->realUser();
 	$impersonator = !empty($_SESSION['impersonate']) && $realUser !== null && (int) $realUser['is_admin'] === 1 ? $realUser : null;
 
+	// 手機底部導覽：依身分算好可用項目與目前順序
+	$navAllowed = [];
+	$navItems = [];
+	if ($currentUser !== null) {
+		$navAllowed = array_filter(NAV_ITEMS, fn($item) => $item[3] === 'login'
+			|| ($item[3] === 'staff' && (!empty($currentUser['is_staff']) || !empty($currentUser['is_admin'])))
+			|| ($item[3] === 'admin' && !empty($currentUser['is_admin'])));
+		$navItems = array_values(array_filter(explode(',', $currentUser['nav_items'] ?? ''), fn($code) => isset($navAllowed[$code])));
+		if (!empty($currentUser['is_admin'])) {
+			$navItems = $navItems ? array_slice($navItems, 0, 5) : ['home', '_accounts', '_history', '_violations', 'records'];
+		} else {
+			// 學生與工讀生項目固定，只能排序：已存順序在前，沒存到的補在後面。
+			$navItems = array_merge($navItems, array_values(array_diff(array_keys($navAllowed), $navItems)));
+		}
+	}
+
 	// Google帳號登入
 	if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['credential'])) {
 		$googleUser = $auth->verifyGoogle((string) $_POST['credential']);
