@@ -92,13 +92,14 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $longtermEnabled) {
 			if ($skipped) $notice .= "，未開放或已結束跳過 {$skipped} 筆";
 			if ($conflicts) $notice .= '，衝突未訂：' . implode('、', $conflicts);
 			$notice .= '。';
+			$noticeType = $booked === 0 ? 'danger' : ($conflicts !== [] || $skipped > 0 ? 'warning' : 'success');
 			if ($booked > 0) {
 				writeLog($pdo, $target, 'longterm_book', "{$start}～{$end} {$seatNo} 成功 {$booked} 筆" . ($proxyStudent ? ' (管理員代訂)' : ($impersonator ? ' (管理員代操作)' : '')));
 				if ($proxyStudent) writeLog($pdo, $account, 'longterm_book', "{$start}～{$end} {$seatNo} 成功 {$booked} 筆 (代 {$target} 訂位)");
 				if ($impersonator) writeLog($pdo, $impersonator['account'], 'longterm_book', "{$start}～{$end} {$seatNo} 成功 {$booked} 筆 (切換成 {$account} 訂位)");
 			}
 		}
-		$_SESSION['notice'] = $notice;
+		setNotice($notice, $noticeType ?? 'danger');
 		redirect('longterm');
 	} elseif ($action === 'longterm_cancel') {
 		$batchCode = trimStr($_POST, 'batch_code');
@@ -112,17 +113,16 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $longtermEnabled) {
 			$stmt = $pdo->prepare('UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE batch_code = ? AND cancelled_at IS NULL AND book_date >= ? AND (account = ? OR create_by = ?)');
 			$stmt->execute([$impersonator['account'] ?? $account, $batchCode, $today, $account, $account]);
 			$total = $stmt->rowCount();
+			$noticeType = 'success';
 			$notice = "已取消長期訂位 {$total} 筆。";
 			writeLog($pdo, $batch['account'], 'longterm_cancel', "{$batch['seat_no']} {$total} 筆" . ($batch['account'] !== $account ? ' (管理員代訂取消)' : ($impersonator ? ' (管理員代操作)' : '')));
 			if ($batch['account'] !== $account) writeLog($pdo, $account, 'longterm_cancel', "{$batch['seat_no']} {$total} 筆 (代 {$batch['account']} 取消)");
 			if ($impersonator) writeLog($pdo, $impersonator['account'], 'longterm_cancel', "{$batch['seat_no']} {$total} 筆 (切換成 {$account} 取消)");
 		}
-		$_SESSION['notice'] = $notice;
+		setNotice($notice, $noticeType ?? 'danger');
 		redirect('longterm');
 	}
 }
-$notice = (string) ($_SESSION['notice'] ?? '');
-unset($_SESSION['notice']);
 
 // 可選座位清單
 $seats = $pdo->query("SELECT seat_no FROM seats WHERE cell_type = '" . SEAT . "' AND status <> '" . SEAT_DISABLED . "' ORDER BY seat_no")->fetchAll(PDO::FETCH_COLUMN);
@@ -138,11 +138,11 @@ $batches = $stmt->fetchAll();
 <div class="d-flex align-items-center mb-3">
 	<h5 class="mb-0 fw-bold"><i class="bi bi-calendar3-week me-2"></i>長期訂位</h5>
 </div>
-<?php if ($notice !== ''): ?><div class="alert alert-info"><?= e($notice) ?></div><?php endif; ?>
+<?php showNotice(); ?>
 <?php if (!$longtermEnabled): ?>
-<div class="alert alert-secondary">長期訂位功能尚未開放。</div>
+<div class="alert alert-warning">長期訂位功能尚未開放。</div>
 <?php elseif (!$isAdmin && (!$isActive || $suspendedUntil !== null)): ?>
-<div class="alert alert-danger"><?= $isActive ? "停權中，停權到 {$suspendedUntil}，不能長期訂位。" : '帳號停用中，不能長期訂位。' ?></div>
+<?php ($isActive)? showNotice("停權中，停權到 {$suspendedUntil}，不能長期訂位。", 'danger') : showNotice('帳號停用中，不能長期訂位。', 'warning'); ?>
 <?php else: ?>
 <div class="card mb-3">
 	<div class="card-header fw-bold">新增長期訂位</div>

@@ -61,8 +61,8 @@ foreach ($pdo->query('SELECT * FROM grade_settings')->fetchAll() as $row) {
 }
 ?>
 <h1 class="h4 mb-3">系統設定</h1>
-<?php if (($_GET['saved'] ?? '') !== ''): ?><div class="alert alert-success">已儲存。</div><?php endif; ?>
-<?php if ($error !== ''): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+<?php if (($_GET['saved'] ?? '') !== '') showNotice('已儲存。'); ?>
+<?php showNotice($error, 'danger'); ?>
 
 <div class="card mb-3">
 	<div class="card-header fw-bold">年級設定</div>

@@ -278,8 +278,8 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 ?>
 <h1 class="h3 mb-3">帳號管理</h1>
-<?php if ($error !== ''): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
-<?php if ($importResult !== ''): ?><div class="alert alert-success"><?= e($importResult) ?></div><?php endif; ?>
+<?php showNotice($error, 'danger'); ?>
+<?php showNotice($importResult, 'info'); ?>
 <?php if ($dupClsNos): ?>
 <div class="alert alert-warning">班級座號重複：
 	<?php foreach ($dupClsNos as $dup): ?><?= e($dup['cls_no']) ?>（<?= e($dup['accounts']) ?>）<?php endforeach; ?>

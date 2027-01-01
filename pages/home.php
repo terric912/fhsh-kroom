@@ -1,11 +1,12 @@
 <?php
 require __DIR__ . '/../src/home-data.php';
 require __DIR__ . '/../src/booking.php';
+
+showNotice();
 ?>
-<?php if ($notice !== ''): ?><div class="alert alert-info"><?= e($notice) ?></div><?php endif; ?>
 <?php if ($currentUser !== null): ?>
 	<?php if (!$isActive): ?>
-<div class="alert alert-secondary mb-2">帳號停用中，不能訂位。</div>
+<div class="alert alert-warning mb-2">帳號停用中，不能訂位。</div>
 	<?php elseif ($suspendedUntil !== null): ?>
 <div class="alert alert-danger mb-2">違規暫停訂位至 <?= e($suspendedUntil) ?>。</div>
 	<?php elseif ($gradeError !== ''): ?>
@@ -152,9 +153,9 @@ require __DIR__ . '/../src/booking.php';
 	<?php if ($room === ''): ?>
 		<p class="text-muted">目前沒有場館。</p>
 	<?php elseif (empty($roomOpen[$room]) && !$isAdmin): ?>
-		<div class="alert alert-secondary">本時段未開放<?= !empty($roomReasons[$room]) ? '：' . e($roomReasons[$room]) : '' ?>。</div>
+		<div class="alert alert-warning">本時段未開放<?= !empty($roomReasons[$room]) ? '：' . e($roomReasons[$room]) : '' ?>。</div>
 	<?php elseif ($slotEnded): ?>
-		<div class="alert alert-secondary">這個時段已經結束。</div>
+		<div class="alert alert-warning">這個時段已經結束。</div>
 	<?php else: ?>
 		<div class="overflow-auto d-grid seat-grid-wrap">
 			<div class="d-flex flex-wrap gap-2 mb-2 small">

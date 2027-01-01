@@ -87,6 +87,20 @@ function validDate($date) {
 	return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $date, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1]);
 }
 
+// 提示訊息：success 自動消失，info／warning／danger 留著。
+function setNotice($text, $type = 'success') {
+	$_SESSION['notice'] = $text;
+	$_SESSION['notice_type'] = $type;
+}
+function showNotice($text = null, $type = null) {
+	if ($text === null) {
+		$text = (string) ($_SESSION['notice'] ?? '');
+		$type ??= (string) ($_SESSION['notice_type'] ?? 'success');
+		unset($_SESSION['notice'], $_SESSION['notice_type']);
+	}
+	if ($text !== '') echo '<div class="alert alert-' . e($type ?? 'success') . '">' . e($text) . '</div>';
+}
+
 // 跳轉到指定網址後結束，不會漏寫 exit。
 function redirect($url) {
 	header("Location: {$url}");

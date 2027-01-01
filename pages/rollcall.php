@@ -10,8 +10,6 @@ $defaultRule = null;
 foreach ($rules as $rule) {
 	if ($rule['title'] === '點名時未在座位') $defaultRule = $rule;
 }
-$notice = $_SESSION['notice'] ?? '';
-unset($_SESSION['notice']);
 $error = '';
 
 function ruleById($rules, $id) {
@@ -61,7 +59,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				$cancelled++;
 			}
 			writeLog($pdo, $currentUser['account'], 'rollcall', "{$postDate} {$slotNames[$postSlot]} {$postRoom}館 缺席 " . count($absent) . " 人，新增違規 {$added} 筆，取消 {$cancelled} 筆");
-			$_SESSION['notice'] = "點名儲存完成：缺席 " . count($absent) . " 人，新增違規 {$added} 筆，改回出席取消 {$cancelled} 筆。";
+			setNotice("點名儲存完成：缺席 " . count($absent) . " 人，新增違規 {$added} 筆，改回出席取消 {$cancelled} 筆。");
 			redirect("rollcall?date={$postDate}&slot={$postSlot}&room={$postRoom}");
 		}
 	} elseif ($action === 'add_violation') {
@@ -85,7 +83,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$stmt = $pdo->prepare('INSERT INTO violations (account, seat_no, vio_date, slot, vio_rule, points, suspend_days, cancel_days, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
 			$stmt->execute([$account, $seatNo === '' ? null : $seatNo, $postDate, $postSlot, $rule['title'], $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
 			writeLog($pdo, $currentUser['account'], 'violation', "{$account} {$rule['title']} {$postDate} {$slotNames[$postSlot]} {$seatNo}");
-			$_SESSION['notice'] = "已登記 {$account}「{$rule['title']}」。";
+			setNotice("已登記 {$account}「{$rule['title']}」。");
 			redirect("rollcall?date={$postDate}&slot={$postSlot}&room={$postRoom}");
 		}
 	}
@@ -119,8 +117,8 @@ $seatList = $pdo->query("SELECT seat_no FROM seats WHERE cell_type = '" . SEAT .
 		<button type="button" class="btn btn-danger ms-auto" data-bs-toggle="modal" data-bs-target="#manualVioModal">新增違規</button>
 	</div>
 	<div class="card-body p-0">
-<?php if ($notice !== ''): ?><div class="alert alert-info"><?= e($notice) ?></div><?php endif; ?>
-<?php if ($error !== ''): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+<?php showNotice(); ?>
+<?php showNotice($error, 'danger'); ?>
 
 <form method="get" class="d-flex flex-wrap align-items-end gap-2 p-3 pb-0">
 	<div>

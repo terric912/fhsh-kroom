@@ -16,11 +16,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	}
 	$message = 'google_client_id 不能空白。';
 }
+showNotice($message, 'danger');
 ?>
-
-<?php if ($message !== ''): ?>
-<p class="alert alert-warning"><?= e($message) ?></p>
-<?php endif; ?>
 
 <div class="card">
 	<div class="card-header h3">第一次設定</div>

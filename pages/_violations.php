@@ -195,9 +195,11 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 ?>
 
 <h1 class="h3 mb-3">違規管理</h1>
-<?php if ($error !== ''): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
-<?php if ($notice !== ''): ?><div class="alert alert-success"><?= e($notice) ?>
-<?php if ($failedList): ?><details class="small mt-2"><summary>無法還原的列表</summary><ul class="mb-0 mt-1"><?php foreach ($failedList as $failedItem): ?><li><?= e($failedItem) ?></li><?php endforeach; ?></ul></details><?php endif; ?>
+<?php showNotice($error, 'danger'); ?>
+<?php if ($notice !== ''): ?><div class="alert alert-<?= $failedList ? 'warning' : 'success' ?>"><?= e($notice) ?>
+	<?php if ($failedList): ?><details class="small mt-2"><summary>無法還原的列表</summary><ul class="mb-0 mt-1">
+		<?php foreach ($failedList as $failedItem): ?><li><?= e($failedItem) ?></li><?php endforeach; ?>
+	</ul></details><?php endif; ?>
 </div><?php endif; ?>
 <div class="card mb-4">
 	<div class="card-header fw-semibold d-flex align-items-center">違規紀錄
@@ -264,7 +266,7 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 					</form>
 					<?php elseif ($appealEnabled && $v['appeal_result'] === 'pending'): ?>
 					<button type="button" class="btn btn-sm btn-warning" onclick="openAppeal(this)" <?php
-						printf("data-id='%d' data-student='%s(%s)' data-rule='%s' data-reason='%s' data-points='%d' data-suspend='%d' data-cancel='%d'", 
+						printf("data-id='%d' data-student='%s(%s)' data-rule='%s' data-reason='%s' data-points='%d' data-suspend='%d' data-cancel='%d'",
 							$v['id'], e($v['name'] ?? ''), e($v['account']), e($v['vio_rule']), e($v['appeal_reason'] ?? ''), $v['points'], $v['suspend_days'], $v['cancel_days']);
 					?>>審核</button>
 					<?php else: ?>
@@ -372,7 +374,7 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
 			</div>
 			<div class="modal-body">
-				<?php if ($vioError !== ''): ?><div class="alert alert-danger"><?= e($vioError) ?></div><?php endif; ?>
+				<?php showNotice($vioError, 'danger'); ?>
 				<form method="post" id="violationForm">
 					<input type="hidden" name="action" value="add_violation">
 					<div class="mb-3"><input class="form-control" name="account" required placeholder="學號(6)或班級座號(5)" value="<?= e($vioAccount) ?>"></div>
@@ -412,7 +414,7 @@ $queryBase = http_build_query(['q' => $q, 'from' => $from, 'to' => $to, 'status'
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
 			</div>
 			<div class="modal-body">
-				<?php if ($ruleError !== ''): ?><div class="alert alert-danger"><?= e($ruleError) ?></div><?php endif; ?>
+				<?php showNotice($ruleError, 'danger'); ?>
 				<form method="post" id="ruleForm">
 					<input type="hidden" name="action" value="save_rule">
 					<input type="hidden" name="id" id="ruleId" value="<?= e($ruleId) ?>">

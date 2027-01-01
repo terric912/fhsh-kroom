@@ -1,7 +1,5 @@
 <?php
 $slotNames = array_map(fn($slot) => $slot['name'], SLOTS);
-$notice = (string) ($_SESSION['notice'] ?? '');
-unset($_SESSION['notice']);
 $account = $currentUser['account'];
 $from = (string) ($_GET['from'] ?? '');
 $to = (string) ($_GET['to'] ?? '');
@@ -46,9 +44,9 @@ unset($v);
 $queryBase = http_build_query(['from' => $from, 'to' => $to, 'per' => $per, 'tab' => $tab]);
 $pages = $tab === 'violations' ? $vioPages : $bookPages;
 $curPage = $tab === 'violations' ? $vioPage : $bookPage;
-?>
 
-<?php if ($notice !== ''): ?><div class="alert alert-info"><?= e($notice) ?></div><?php endif; ?>
+showNotice();
+?>
 
 <div class="card mb-3">
 	<div class="card-header fw-bold">個人專區</div>

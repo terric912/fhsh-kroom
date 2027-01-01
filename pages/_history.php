@@ -1,7 +1,5 @@
 <?php
 $slotNames = array_map(fn($slot) => $slot['name'], SLOTS);
-$notice = (string) ($_SESSION['notice'] ?? '');
-unset($_SESSION['notice']);
 
 $tab = ($_GET['tab'] ?? 'bookings') === 'logs' ? 'logs' : 'bookings';
 $q = trimStr($_GET, 'q');
@@ -21,22 +19,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	$stmt->execute([$id]);
 	$booking = $stmt->fetch();
 	if ($booking === false) {
-		$_SESSION['notice'] = '找不到這筆訂位。';
+		setNotice('找不到這筆訂位。', 'danger');
 	} elseif ($action === 'cancel_booking' && $booking['cancelled_at'] === null) {
 		$stmt = $pdo->prepare('UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE id = ? AND cancelled_at IS NULL');
 		$stmt->execute([$currentUser['account'], $id]);
 		$detail = "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}";
 		writeLog($pdo, $booking['account'], 'cancel', "{$detail} (管理員取消)");
 		writeLog($pdo, $currentUser['account'], 'cancel', "{$detail} ({$booking['account']})");
-		$_SESSION['notice'] = "已取消 {$booking['account']} {$detail}。";
+		setNotice("已取消 {$booking['account']} {$detail}。");
 	} elseif ($action === 'delete_booking' && $booking['cancelled_at'] !== null) {
 		$stmt = $pdo->prepare('DELETE FROM bookings WHERE id = ? AND cancelled_at IS NOT NULL');
 		$stmt->execute([$id]);
 		$detail = "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}";
 		writeLog($pdo, $currentUser['account'], 'delete_booking', "{$detail} ({$booking['account']})");
-		$_SESSION['notice'] = "已刪除 {$booking['account']} {$detail}。";
+		setNotice("已刪除 {$booking['account']} {$detail}。");
 	} else {
-		$_SESSION['notice'] = '這筆訂位目前不能這樣處理。';
+		setNotice('這筆訂位目前不能這樣處理。', 'danger');
 	}
 	redirect('_history?' . http_build_query($query));
 }
@@ -95,9 +93,9 @@ if (validDate($to)) {
 
 $pages = $tab === 'logs' ? $logPages : $bookPages;
 $curPage = $tab === 'logs' ? $logPage : $bookPage;
-?>
 
-<?php if ($notice !== ''): ?><div class="alert alert-success"><?= e($notice) ?></div><?php endif; ?>
+showNotice();
+?>
 
 <div class="card mb-3">
 	<div class="card-header fw-bold">紀錄管理</div>

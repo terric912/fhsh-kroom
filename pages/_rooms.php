@@ -300,7 +300,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 ?>
 <h1 class="h3 mb-3">場館管理</h1>
-<?php if ($error !== ''): ?><div class="alert alert-danger"><?= e($error) ?></div><?php endif; ?>
+<?php showNotice($error, 'danger'); ?>
 
 <div class="card mb-4<?= ($rooms) ? '' : ' d-none' ?>">
 	<div class="card-header fw-semibold d-flex align-items-center">基本開放規則
@@ -418,7 +418,7 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 				<button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="關閉"></button>
 			</div>
 			<div class="modal-body">
-				<?php if ($excError !== ''): ?><div class="alert alert-danger"><?= e($excError) ?></div><?php endif; ?>
+				<?php showNotice($excError, 'danger'); ?>
 				<form method="post" id="exceptionForm">
 					<input type="hidden" name="action" value="save_exception">
 					<input type="hidden" name="ids" id="excIds" value="<?= e($excIds) ?>">

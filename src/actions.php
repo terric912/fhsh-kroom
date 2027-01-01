@@ -48,7 +48,7 @@ if ($action === 'appeal_violation' && $appealEnabled && $currentUser !== null) {
 			if ($impersonator) writeLog($pdo, $impersonator['account'], 'appeal_vio', "#{$id} (切換成 {$currentUser['account']} 申訴)");
 		}
 	}
-	$_SESSION['notice'] = $notice ?? '申訴未送出：處分已生效、已申訴過，或原因不正確。';
+	setNotice($notice ?? '申訴未送出：處分已生效、已申訴過，或原因不正確。', isset($notice) ? 'success' : 'danger');
 	redirect($_SERVER['REQUEST_URI']);
 }
 
@@ -72,8 +72,9 @@ if ($action === 'cancel' && $currentUser !== null) {
 		$slotName = SLOTS[$booking['slot']]['name'];
 		writeLog($pdo, $account, 'cancel', "{$booking['book_date']} {$slotName} {$booking['seat_no']}" . ($impersonator ? ' (管理員代操作)' : ''));
 		if ($impersonator) writeLog($pdo, $impersonator['account'], 'cancel', "{$booking['book_date']} {$slotName} {$booking['seat_no']} (切換成 {$account} 取消)");
+		$noticeType = 'success';
 		$notice = "已取消 {$booking['book_date']} {$slotName} {$booking['seat_no']}。";
 	}
-	$_SESSION['notice'] = $notice;
+	setNotice($notice, $noticeType ?? 'danger');
 	redirect($_SERVER['REQUEST_URI']);
 }

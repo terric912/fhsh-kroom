@@ -98,17 +98,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 				if ($proxyStudent) {
 					writeLog($pdo, $target, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo} (管理員代訂)");
 					writeLog($pdo, $account, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo} (代 {$target} 訂位)");
+					$noticeType = 'success';
 					$notice = "代訂成功：{$proxyStudent['name']} {$bookDate} {$slotNames[$bookSlot]} {$seatNo}。";
 				} else {
 					writeLog($pdo, $account, 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo}" . ($impersonator ? ' (管理員代操作)' : ''));
 					if ($impersonator) writeLog($pdo, $impersonator['account'], 'book', "{$bookDate} {$slotNames[$bookSlot]} {$seatNo} (切換成 {$account} 訂位)");
+					$noticeType = 'success';
 					$notice = "訂位成功：{$bookDate} {$slotNames[$bookSlot]} {$seatNo}。";
 				}
 			} catch (PDOException $e) {
 				$notice = '訂位失敗，座位已被訂走，或你這個時段已經訂了座位。';
 			}
 		}
-		$_SESSION['notice'] = $notice;
+		setNotice($notice, $noticeType ?? 'danger');
 		redirect('./?' . http_build_query(['date' => $bookDate, 'slot' => $bookSlot, 'room' => $roomCode, 'proxy' => $proxyCode]) . '#booking');
 	} elseif ($action === 'proxy_cancel') {
 		$id = (int) ($_POST['id'] ?? 0);
@@ -121,14 +123,13 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 			$pdo->prepare('UPDATE bookings SET cancelled_at = NOW(), cancel_by = ? WHERE id = ? AND cancelled_at IS NULL')->execute([$account, $id]);
 			writeLog($pdo, $booking['account'], 'cancel', "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']} (管理員代訂取消)");
 			writeLog($pdo, $account, 'cancel', "{$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']} (代 {$booking['account']} 取消)");
+			$noticeType = 'success';
 			$notice = "已取消代訂 {$booking['book_date']} {$slotNames[$booking['slot']]} {$booking['seat_no']}。";
 		}
-		$_SESSION['notice'] = $notice;
+		setNotice($notice, $noticeType ?? 'danger');
 		redirect('./?' . http_build_query(['date' => $_POST['date'] ?? '', 'slot' => $_POST['slot'] ?? '', 'room' => $_POST['room'] ?? '', 'proxy' => $proxyCode]) . '#booking');
 	}
 }
-$notice = (string) ($_SESSION['notice'] ?? '');
-unset($_SESSION['notice']);
 
 // 我的訂位：當天三個時段
 $stmt = $pdo->prepare('SELECT id, seat_no, slot FROM bookings WHERE account = ? AND book_date = ? AND cancelled_at IS NULL ORDER BY slot');

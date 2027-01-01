@@ -32,6 +32,7 @@ $currentPage = $page;
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.9/dist/css/bootstrap.min.css" rel="stylesheet">
 	<link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.13.2/font/bootstrap-icons.min.css" rel="stylesheet">
 	<style>
+		.alert-success { transition: opacity .5s; }
 		.table thead th { background-color: #f8f9fa; }
 		.table :is(th, td):first-child { padding-left: 1rem; }
 		.google-circle { width:40px; height:40px; border-radius:50%; background:white; display:grid; place-items:center; transition: all 0.2s; }
@@ -184,6 +185,10 @@ $currentPage = $page;
 	}
 
 	document.addEventListener('DOMContentLoaded', ()=>{
+		queryAll('.alert-success').forEach(el => setTimeout(() => {
+			el.style.opacity = '0';
+			setTimeout(() => el.remove(), 500);
+		}, 4500));
 		if (getElm('booking')) {
 			const openBooking = () => bootstrap.Collapse.getOrCreateInstance(getElm('bookingBody')).show();
 			queryOne('.bottom-nav a[data-nav="booking"]')?.addEventListener('click', openBooking);
