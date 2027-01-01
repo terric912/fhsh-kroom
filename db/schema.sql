@@ -87,6 +87,7 @@ CREATE TABLE violations (
 	vio_date DATE NOT NULL COMMENT '發生日期',
 	slot CHAR(2) NULL COMMENT '時段代碼，缺席才有',
 	vio_rule VARCHAR(50) NOT NULL COMMENT '違規名稱快照',
+	source VARCHAR(20) NOT NULL DEFAULT 'manual' COMMENT '來源：manual 手動登記、rollcall 點名缺席',
 	points SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '記點快照',
 	suspend_days SMALLINT UNSIGNED NOT NULL DEFAULT 0 COMMENT '暫停訂位天數快照',
 	cancel_days SMALLINT NOT NULL DEFAULT 0 COMMENT '清除未來訂位天數快照，-1 全部清除',

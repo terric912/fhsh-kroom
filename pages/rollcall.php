@@ -33,30 +33,36 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 	if ($action === 'save_rollcall') {
 		$rule = ruleById($rules, $_POST['rule_id'] ?? 0) ?? $defaultRule;
 		$absent = array_values(array_unique(array_map('strval', $_POST['absent'] ?? [])));
-		if ($rule === null) {
+		if (!in_array($postRoom, array_column($rooms, 'code'), true)) {
+			$error = '場館資料不正確。';
+		} elseif ($rule === null) {
 			$error = '請先在違規管理建立違規規則。';
 		} else {
 			$stmt = $pdo->prepare('SELECT account, seat_no FROM bookings WHERE book_date = ? AND slot = ? AND cancelled_at IS NULL AND seat_no LIKE ?');
 			$stmt->execute([$postDate, $postSlot, "{$postRoom}%"]);
 			$booked = [];
 			foreach ($stmt->fetchAll() as $b) $booked[$b['seat_no']] = $b['account'];
-			$stmt = $pdo->prepare('SELECT id, seat_no, executed_at FROM violations WHERE vio_date = ? AND slot = ? AND seat_no LIKE ? AND cleared_at IS NULL');
-			$stmt->execute([$postDate, $postSlot, "{$postRoom}%"]);
+			$absent = array_values(array_filter($absent, fn($seatNo) => isset($booked[$seatNo])));
+			$stmt = $pdo->prepare('SELECT id, seat_no, executed_at FROM violations WHERE vio_date = ? AND slot = ? AND seat_no LIKE ? AND source = ? AND cleared_at IS NULL');
+			$stmt->execute([$postDate, $postSlot, "{$postRoom}%", 'rollcall']);
 			$existing = [];
-			foreach ($stmt->fetchAll() as $v) $existing[$v['seat_no']] = $v;
+			foreach ($stmt->fetchAll() as $v) $existing[$v['seat_no']][] = $v;
 			$added = 0;
 			$cancelled = 0;
 			foreach ($absent as $seatNo) {
 				if (!isset($booked[$seatNo]) || isset($existing[$seatNo])) continue;
-				$stmt = $pdo->prepare('INSERT INTO violations (account, seat_no, vio_date, slot, vio_rule, points, suspend_days, cancel_days, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
-				$stmt->execute([$booked[$seatNo], $seatNo, $postDate, $postSlot, $rule['title'], $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
+				$stmt = $pdo->prepare('INSERT INTO violations (account, seat_no, vio_date, slot, vio_rule, source, points, suspend_days, cancel_days, created_by, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NOW())');
+				$stmt->execute([$booked[$seatNo], $seatNo, $postDate, $postSlot, $rule['title'], 'rollcall', $rule['points'], $rule['suspend_days'], $rule['cancel_days'], $currentUser['account']]);
 				$added++;
 			}
-			foreach ($existing as $seatNo => $v) {
-				if (in_array($seatNo, $absent, true) || $v['executed_at'] !== null) continue;
-				$stmt = $pdo->prepare('UPDATE violations SET cleared_by = ?, cleared_at = NOW(), clear_reason = ? WHERE id = ?');
-				$stmt->execute([$currentUser['account'], '點名改回出席', $v['id']]);
-				$cancelled++;
+			foreach ($existing as $seatNo => $list) {
+				if (in_array($seatNo, $absent, true)) continue;
+				foreach ($list as $v) {
+					if ($v['executed_at'] !== null) continue;
+					$stmt = $pdo->prepare('UPDATE violations SET cleared_by = ?, cleared_at = NOW(), clear_reason = ? WHERE id = ?');
+					$stmt->execute([$currentUser['account'], '點名改回出席', $v['id']]);
+					$cancelled++;
+				}
 			}
 			writeLog($pdo, $currentUser['account'], 'rollcall', "{$postDate} {$slotNames[$postSlot]} {$postRoom}館 缺席 " . count($absent) . " 人，新增違規 {$added} 筆，取消 {$cancelled} 筆");
 			setNotice("點名儲存完成：缺席 " . count($absent) . " 人，新增違規 {$added} 筆，改回出席取消 {$cancelled} 筆。");
@@ -105,9 +111,9 @@ $stmt->execute([$date, $slot, "{$room}%"]);
 $bookings = $stmt->fetchAll();
 $bookedBySeat = [];
 foreach ($bookings as $b) $bookedBySeat[$b['seat_no']] = $b;
-$stmt = $pdo->prepare('SELECT seat_no FROM violations WHERE vio_date = ? AND slot = ? AND seat_no LIKE ? AND cleared_at IS NULL');
-$stmt->execute([$date, $slot, "{$room}%"]);
-$absentSeats = array_column($stmt->fetchAll(), 'seat_no');
+$stmt = $pdo->prepare('SELECT DISTINCT seat_no FROM violations WHERE vio_date = ? AND slot = ? AND seat_no LIKE ? AND source = ? AND cleared_at IS NULL');
+$stmt->execute([$date, $slot, "{$room}%", 'rollcall']);
+$absentSeats = array_filter(array_column($stmt->fetchAll(), 'seat_no'), fn($seatNo) => isset($bookedBySeat[$seatNo]));
 $seatList = $pdo->query("SELECT seat_no FROM seats WHERE cell_type = '" . SEAT . "' AND seat_no IS NOT NULL ORDER BY seat_no")->fetchAll(PDO::FETCH_COLUMN);
 ?>
 
@@ -174,7 +180,9 @@ $seatList = $pdo->query("SELECT seat_no FROM seats WHERE cell_type = '" . SEAT .
 					<button type="button" class="btn px-0 seat-btn rollcall-seat btn-<?= $b === null ? 'light border' : ($isAbsent ? 'danger' : 'success') ?>"
 						data-seat="<?= e($seatNo) ?>" data-account="<?= e($b['account'] ?? '') ?>" data-name="<?= e($b['name'] ?? '') ?>"
 						<?= $b === null ? 'disabled' : '' ?> title="<?= e($b ? "{$b['cls_no']} {$b['name']}" : '') ?>"><?= e($seatNo) ?></button>
+					<?php if ($b !== null): ?>
 					<input type="checkbox" class="d-none absent-check" name="absent[]" value="<?= e($seatNo) ?>" <?= $isAbsent ? 'checked' : '' ?>>
+					<?php endif; ?>
 				<?php endif; ?>
 				<?php endforeach; ?>
 				</div>
@@ -281,6 +289,7 @@ $seatList = $pdo->query("SELECT seat_no FROM seats WHERE cell_type = '" . SEAT .
 <script>
 function syncAbsent(seat) {
 	const check = queryOne(`.absent-check[value="${seat}"]`);
+	if (!check) return;
 	const absent = check.checked;
 	const btn = queryOne(`.rollcall-seat[data-seat="${seat}"]`);
 	if (btn) btn.className = btn.className.replace(/btn-(success|danger)/, absent ? 'btn-danger' : 'btn-success');
@@ -291,10 +300,11 @@ function syncAbsent(seat) {
 	}
 	const absentTotal = queryAll('.absent-check:checked').length;
 	getElm('absentCount').textContent = absentTotal;
-	getElm('presentCount').textContent = queryAll('.absent-check').length - absentTotal;
+	getElm('presentCount').textContent = <?= count($bookings) ?> - absentTotal;
 }
 function toggleAbsent(seat) {
 	const check = queryOne(`.absent-check[value="${seat}"]`);
+	if (!check) return;
 	check.checked = !check.checked;
 	syncAbsent(seat);
 }
